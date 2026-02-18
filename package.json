@@ -14,7 +14,8 @@
     "test": "npm run test --workspaces"
   },
   "devDependencies": {
+    "@prisma/client": "^5.22.0",
     "concurrently": "^8.2.2",
-    "prisma": "^7.4.0"
+    "prisma": "^5.22.0"
   }
 }
