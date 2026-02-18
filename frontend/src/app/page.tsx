@@ -40,7 +40,7 @@ export default function HomePage() {
       {/*  */}
       <div className="container mx-auto px-6 py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-          {tours?.map((tour: any) => (
+          {Array.isArray(tours) ? tours.map((tour: any) => (
             <div key={tour.id} className="group cursor-pointer">
               <div className="relative h-64 rounded-3xl overflow-hidden mb-4 shadow-md">
                 <img 
@@ -55,7 +55,7 @@ export default function HomePage() {
                 {Number(tour.price).toLocaleString()} ฿
               </p>
             </div>
-          ))}
+          )): <p>ไม่พบข้อมูลทัวร์ในขณะนี้</p>}
         </div>
       </div>
     </main>
