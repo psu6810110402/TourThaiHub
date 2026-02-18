@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
 
 interface User {
   id: string;
@@ -16,28 +15,10 @@ interface AuthState {
   logout: () => void;
 }
 
-export const useAuthStore = create<AuthState>()(
-  persist(
-    (set) => ({
-      user: null,
-      token: null,
-      setUser: (user) => set({ user }),
-      setToken: (token) => set({ token }),
-      logout: () => set({ user: null, token: null }),
-    }),
-    {
-      name: 'tour-auth-storage', // ชื่อ Key ใน LocalStorage
-      storage: createJSONStorage(() => localStorage),
-    }
-  )
-);
-
-/*โค้ดเก่า
-export const useAuthStore = create<AuthState>(set) => ({
+export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: null,
   setUser: (user) => set({ user }),
   setToken: (token) => set({ token }),
   logout: () => set({ user: null, token: null }),
 }));
-*/

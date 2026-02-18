@@ -14,8 +14,15 @@
     "test": "npm run test --workspaces"
   },
   "devDependencies": {
+<<<<<<< HEAD
     "@prisma/client": "^5.22.0",
     "concurrently": "^8.2.2",
     "prisma": "^5.22.0"
+=======
+    "concurrently": "^8.2.2"
+  },
+  "dependencies": {
+    "sdk": "^0.5.0"
+>>>>>>> ac4cce9febc7f4a510c85ef7c7a2b28b7b9d4f11
   }
 }
