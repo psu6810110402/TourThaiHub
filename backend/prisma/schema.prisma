@@ -138,9 +138,29 @@ model Promotion {
   deletedAt DateTime?
 
   bookings Booking[]
+  events   PromotionEvent[] // Added relation
 
   @@index([code, isActive, deletedAt])
   @@index([startDate, endDate])
+}
+
+enum PromotionEventType {
+  APPLIED_SUCCESS
+  APPLIED_FAILED
+  CONVERTED
+}
+
+model PromotionEvent {
+  id          String             @id @default(uuid())
+  promotionId String
+  promotion   Promotion          @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  eventType   PromotionEventType
+  sessionId   String?            @db.VarChar(255)
+
+  createdAt DateTime @default(now())
+
+  @@index([promotionId, eventType])
+  @@index([createdAt])
 }
 
 model Booking {
