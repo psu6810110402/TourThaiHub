@@ -52,7 +52,7 @@ cp .env.example .env
 แก้ไขไฟล์ `backend/.env`:
 
 ```env
-DATABASE_URL="postgresql://user:password@localhost:5432/tourthaihub"
+DATABASE_URL="mysql://user:password@localhost:3306/tourthaihub"
 JWT_SECRET="your-secret-key"
 PORT=8000
 ```
