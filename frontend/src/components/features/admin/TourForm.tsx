@@ -39,7 +39,7 @@ const tourSchema = z.object({
   ]),
   minPeople: z.coerce.number().min(1, "Min people must be at least 1"),
   maxPeople: z.coerce.number().min(1, "Max people must be at least 1"),
-  isActive: z.boolean().default(true),
+  isActive: z.boolean().optional(),
 });
 
 type TourFormValues = z.infer<typeof tourSchema>;
@@ -61,7 +61,7 @@ export default function TourForm() {
   } = useForm<TourFormValues>({
     resolver: zodResolver(tourSchema),
     defaultValues: {
-      type: "PACKAGE", // เปลี่ยน Default ให้ตรงกับ DB
+      type: "PACKAGE",
       isActive: true,
       minPeople: 1,
       maxPeople: 10,
@@ -74,6 +74,7 @@ export default function TourForm() {
       // ✅ รวมข้อมูลจาก Form (React Hook Form) เข้ากับ State ที่แยกไว้
       const payload = {
         ...data,
+        isActive: data.isActive ?? true, // Default to true if undefined
         images:
           images.length > 0
             ? images
@@ -110,21 +111,28 @@ export default function TourForm() {
       setIncluded([]);
       setExcluded([]);
       router.push("/admin/tours"); // ไปหน้าตารางจัดการทัวร์ดีกว่าหน้า Home นะครับ
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Submit Error:", error);
-      toast.error(error.message || "Error creating tour");
+      if (error instanceof Error) {
+        toast.error(error.message || "Error creating tour");
+      } else {
+        toast.error("Error creating tour");
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleAddItem = (setter: any, currentInit: string[]) => {
+  const handleAddItem = (
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
+    currentInit: string[],
+  ) => {
     const item = prompt("Enter item:");
     if (item && item.trim() !== "") setter([...currentInit, item.trim()]);
   };
 
   const handleRemoveItem = (
-    setter: any,
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
     currentInit: string[],
     index: number,
   ) => {
