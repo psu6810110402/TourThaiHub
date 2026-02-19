@@ -1,4 +1,5 @@
 // Tours Service - Business Logic
+import { CreateTourInput, UpdateTourInput } from './tours.dto';
 
 export const toursService = {
   async findAll() {
@@ -11,12 +12,12 @@ export const toursService = {
     return null;
   },
 
-  async create(data: any) {
+  async create(data: CreateTourInput) {
     // TODO: Create tour in database
     return { id: '1', ...data };
   },
 
-  async update(id: string, data: any) {
+  async update(id: string, data: UpdateTourInput) {
     // TODO: Update tour in database
     return { id, ...data };
   },

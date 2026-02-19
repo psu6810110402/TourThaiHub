@@ -5,6 +5,12 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 
+export interface JwtPayload {
+  sub: string;
+  email: string;
+  role: string;
+}
+
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
@@ -18,7 +24,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: any) {
+  async validate(payload: JwtPayload) {
     if (!payload) {
       throw new UnauthorizedException();
     }
@@ -27,7 +33,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     //   throw new UnauthorizedException();
     // }
     // return user; 
-    
+
     // For demo/performance, we can just return the payload or minimal user object
     // mimicking the user structure
     return { userId: payload.sub, email: payload.email, role: payload.role };
