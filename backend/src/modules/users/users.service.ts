@@ -1,4 +1,5 @@
 // Users Service - Business Logic
+import { UpdateUserInput } from './users.dto';
 
 export const usersService = {
   async findAll() {
@@ -11,7 +12,7 @@ export const usersService = {
     return null;
   },
 
-  async update(id: string, data: any) {
+  async update(id: string, data: UpdateUserInput) {
     // TODO: Update user in database
     return { id, ...data };
   },

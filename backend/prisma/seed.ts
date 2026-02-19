@@ -1,4 +1,4 @@
-
+import * as bcrypt from 'bcrypt';
 import { PrismaClient, TourType } from '@prisma/client';
 
 const prisma = new PrismaClient();
@@ -13,12 +13,16 @@ async function main() {
 
   // 1. Create Admin User
   const adminEmail = 'admin@tourthaihub.com';
+  const hashedPassword = await bcrypt.hash('admin123', 10);
+  
   const admin = await prisma.user.upsert({
     where: { email: adminEmail },
-    update: {},
+    update: {
+      password: hashedPassword, // Ensure password is updated if user exists
+    },
     create: {
       email: adminEmail,
-      password: 'hashed_password_placeholder', // In real app, hash this!
+      password: hashedPassword,
       firstName: 'Admin',
       lastName: 'User',
       role: 'ADMIN',
