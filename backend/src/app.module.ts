@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module';
-import { ToursModule } from './tours/tours.module';
-import { AuthModule } from './auth/auth.module';
+import { ToursModule } from './modules/tours/tours.module';
+import { AuthModule } from './modules/auth/auth.module';
 
 @Module({
   imports: [
