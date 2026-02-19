@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "types": ["node"],
     "target": "es2019",
     "module": "commonjs",
     "lib": ["es2019", "esnext.asynciterable"],
@@ -11,7 +12,7 @@
     "noImplicitAny": true,
     "strictNullChecks": true,
     "strictFunctionTypes": true,
-    "noImplicitThis": true,
+    "noImplicitThis": true, 
     "noUnusedLocals": false,
     "noUnusedParameters": false,
     "noImplicitReturns": true,
@@ -27,5 +28,6 @@
     }
   },
   "exclude": ["node_modules", "test"],
-  "include": ["src/**/*"]
+  "include": ["src/**/*", 
+    "prisma/seed.ts"]//ถ้าไม่ใส่ seed.ts จะไม่สามารถรันคำสั่ง npx ts-node prisma/seed.ts ได้
 }
