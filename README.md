@@ -386,3 +386,37 @@ git commit -m "asdfasdf"
 ---
 
 > 💡 **มีปัญหา?** สร้าง Issue หรือถาม PM ได้เลย!
+
+---
+
+## 📝 Development Log (Demo Version 1)
+
+บันทึกการพัฒนาสำหรับการส่งงาน Demo Version 1 (25 คะแนน)
+
+### ✅ Phase 1: Database & Initial Setup
+
+- [x] ออกแบบ Enterprise Schema (User, Tour, Booking, Schedule, Promotion)
+- [x] เพิ่ม SQL Check Constraints เพื่อความถูกต้องของข้อมูล
+- [x] ตั้งค่า Prisma และ Database Connection
+- [x] Seed Data สำหรับ Demo (Admin User & Sample Tours)
+
+### ✅ Phase 2: Tour API (Backend) - Implemented in `feat/tour-api-phase2`
+
+- [x] **Architecture:** Migrated to NestJS Modular Architecture
+- [x] **Auth:** Implemented `JWT_SECRET`, `JwtAuthGuard`, `RolesGuard` (RBAC)
+- [x] **Tour Module:**
+  - `GET /tours` (Public): Fetch active tours with schedules
+  - `POST /tours` (Admin Only): Secure creation with DTO Validation
+- [x] **Security:** Strict DTO Validation (Class Validator), Soft Delete Filtering
+
+### ⏳ Phase 3: Product Gallery (Frontend)
+
+- [ ] ดึงข้อมูลจาก API มาแสดงหน้าแรก
+- [ ] ใช้ Emerald Green Theme
+- [ ] แสดงผลรูปภาพจาก JSON
+
+### ⏳ Phase 4: Admin Create Tour (Frontend)
+
+- [ ] ฟอร์มสร้างทัวร์ (ชื่อ, ราคา, รูปภาพ)
+- [ ] เชื่อมต่อ API `POST /tours`
+- [ ] แจ้งเตือนเมื่อบันทึกสำเร็จ

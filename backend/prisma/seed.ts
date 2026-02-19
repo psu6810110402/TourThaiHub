@@ -1,31 +1,106 @@
-import { prisma } from '../src/shared/config/database';
+
+import { PrismaClient, TourType } from '@prisma/client';
+
+const prisma = new PrismaClient();
 
 async function main() {
-  // Seed Tours
-  await prisma.tour.createMany({
-    data: [
-      {
-        title: 'เกาะสมุย 3 วัน 2 คืน',
-        description: 'ทัวร์เกาะสมุย พักโรงแรม 5 ดาว รวมอาหาร 3 มื้อ',
-        price: 5990,
-        duration: 3,
-        location: 'เกาะสมุย, สุราษฎร์ธานี',
-        startDate: new Date('2026-03-01'),
-        endDate: new Date('2026-03-03'),
-      },
-      {
-        title: 'เชียงใหม่ดอยอินทนนท์ 2 วัน 1 คืน',
-        description: 'สัมผัสความหนาวบนยอดดอยสูงที่สุดในไทย',
-        price: 3490,
-        duration: 2,
-        location: 'เชียงใหม่',
-        startDate: new Date('2026-03-15'),
-        endDate: new Date('2026-03-16'),
-      },
-    ],
-  });
+  console.log('🌱 Starting seed...');
 
-  console.log('Seed completed!');
+  // 1. Create Admin User
+  const adminEmail = 'admin@tourthaihub.com';
+  const admin = await prisma.user.upsert({
+    where: { email: adminEmail },
+    update: {},
+    create: {
+      email: adminEmail,
+      password: 'hashed_password_placeholder', // In real app, hash this!
+      firstName: 'Admin',
+      lastName: 'User',
+      role: 'ADMIN',
+      phone: '0812345678',
+    },
+  });
+  console.log(`👤 Admin created: ${admin.email}`);
+
+  // 2. Create Sample Tours
+  const tours = [
+    {
+      name: 'ทัวร์ไหว้พระวัดพระแก้ว & ล่องเรือแม่น้ำเจ้าพระยา',
+      description: 'ชมความงามของวัดพระศรีรัตนศาสดาราม และสัมผัสบรรยากาศริมแม่น้ำเจ้าพระยา พร้อมบุฟเฟต์อาหารค่ำสุดหรู',
+      price: 1590.00,
+      duration: '1 วัน',
+      location: 'กรุงเทพมหานคร',
+      images: JSON.stringify([
+        'https://images.unsplash.com/photo-1563492065599-3520f775eeed?auto=format&fit=crop&q=80&w=800',
+        'https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&q=80&w=800'
+      ]),
+      highlights: JSON.stringify(['วัดพระแก้ว', 'ล่องเรือ', 'บุฟเฟต์']),
+      included: JSON.stringify(['บัตรเข้าชม', 'อาหารค่ำ', 'ไกด์']),
+      excluded: JSON.stringify(['ค่าเดินทางมาท่าเรือ']),
+      type: TourType.ONE_DAY,
+      minPeople: 1,
+      maxPeople: 50,
+      isActive: true,
+    },
+    {
+      name: 'ดำน้ำเกาะเต่า & นางยวน (3 วัน 2 คืน)',
+      description: 'สัมผัสโลกใต้ทะเลที่สวยงามที่สุดในอ่าวไทย พักรีสอร์ทหรูติดหาด พร้อมอุปกรณ์ดำน้ำครบชุด',
+      price: 5900.00,
+      duration: '3 วัน 2 คืน',
+      location: 'สุราษฎร์ธานี',
+      images: JSON.stringify([
+        'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&q=80&w=800',
+        'https://images.unsplash.com/photo-1544551763-46a42a463658?auto=format&fit=crop&q=80&w=800'
+      ]),
+      highlights: JSON.stringify(['เกาะเต่า', 'เกาะนางยวน', 'ปะการัง']),
+      included: JSON.stringify(['ที่พัก 2 คืน', 'อาหาร 6 มื้อ', 'เรือ Speedboat']),
+      excluded: JSON.stringify(['ตั๋วเครื่องบิน']),
+      type: TourType.PACKAGE,
+      minPeople: 2,
+      maxPeople: 20,
+      isActive: true,
+    },
+    {
+      name: 'เดินป่าดอยอินทนนท์ สัมผัสอากาศหนาว',
+      description: 'พิชิตยอดเขาที่สูงที่สุดในประเทศไทย เดินเส้นทางศึกษาธรรมชาติกิ่วแม่ปาน ชมทะเลหมอกยามเช้า',
+      price: 2500.00,
+      duration: '2 วัน 1 คืน',
+      location: 'เชียงใหม่',
+      images: JSON.stringify([
+        'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&q=80&w=800',
+        'https://images.unsplash.com/photo-1533246714080-60580436d418?auto=format&fit=crop&q=80&w=800'
+      ]),
+      highlights: JSON.stringify(['ดอยอินทนนท์', 'กิ่วแม่ปาน', 'ทะเลหมอก']),
+      included: JSON.stringify(['รถตู้ VIP', 'ที่พัก', 'อาหาร 4 มื้อ']),
+      excluded: JSON.stringify(['ของใช้ส่วนตัว']),
+      type: TourType.PACKAGE,
+      minPeople: 4,
+      maxPeople: 10,
+      isActive: true,
+    },
+  ];
+
+  for (const tourData of tours) {
+    const tour = await prisma.tour.create({
+      data: tourData,
+    });
+    console.log(`🏝️ Tour created: ${tour.name}`);
+
+    // Create a schedule for each tour
+    await prisma.tourSchedule.create({
+      data: {
+        tourId: tour.id,
+        startDate: new Date(new Date().setDate(new Date().getDate() + 7)), // Next week
+        endDate: tourData.type === TourType.PACKAGE ? new Date(new Date().setDate(new Date().getDate() + 9)) : null,
+        maxSeats: 20,
+        price: tourData.price,
+        status: 'AVAILABLE',
+      },
+    });
+    console.log(`   📅 Schedule added for: ${tour.name}`);
+  }
+
+  console.log('✅ Seed completed successfully.');
 }
 
 main()
