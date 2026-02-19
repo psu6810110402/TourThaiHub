@@ -6,6 +6,11 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Starting seed...');
 
+  // --- เพิ่ม 2 บรรทัดนี้เพื่อล้างข้อมูลเก่าทุกครั้งที่รัน Seed ---
+  await prisma.tourSchedule.deleteMany({}); // ลบตารางลูกก่อน
+  await prisma.tour.deleteMany({});         // แล้วค่อยลบตารางแม่
+  // -------------------------------------------------------
+
   // 1. Create Admin User
   const adminEmail = 'admin@tourthaihub.com';
   const hashedPassword = await bcrypt.hash('admin123', 10);
@@ -34,13 +39,13 @@ async function main() {
       price: 1590.00,
       duration: '1 วัน',
       location: 'กรุงเทพมหานคร',
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1563492065599-3520f775eeed?auto=format&fit=crop&q=80&w=800',
         'https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&q=80&w=800'
-      ]),
-      highlights: JSON.stringify(['วัดพระแก้ว', 'ล่องเรือ', 'บุฟเฟต์']),
-      included: JSON.stringify(['บัตรเข้าชม', 'อาหารค่ำ', 'ไกด์']),
-      excluded: JSON.stringify(['ค่าเดินทางมาท่าเรือ']),
+      ],
+      highlights: ['วัดพระแก้ว', 'ล่องเรือ', 'บุฟเฟต์'],
+      included: ['บัตรเข้าชม', 'อาหารค่ำ', 'ไกด์'],
+      excluded: ['ค่าเดินทางมาท่าเรือ'],
       type: TourType.ONE_DAY,
       minPeople: 1,
       maxPeople: 50,
@@ -52,13 +57,13 @@ async function main() {
       price: 5900.00,
       duration: '3 วัน 2 คืน',
       location: 'สุราษฎร์ธานี',
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&q=80&w=800',
         'https://images.unsplash.com/photo-1544551763-46a42a463658?auto=format&fit=crop&q=80&w=800'
-      ]),
-      highlights: JSON.stringify(['เกาะเต่า', 'เกาะนางยวน', 'ปะการัง']),
-      included: JSON.stringify(['ที่พัก 2 คืน', 'อาหาร 6 มื้อ', 'เรือ Speedboat']),
-      excluded: JSON.stringify(['ตั๋วเครื่องบิน']),
+      ],
+      highlights: ['เกาะเต่า', 'เกาะนางยวน', 'ปะการัง'],
+      included: ['ที่พัก 2 คืน', 'อาหาร 6 มื้อ', 'เรือ Speedboat'],
+      excluded: ['ตั๋วเครื่องบิน'],
       type: TourType.PACKAGE,
       minPeople: 2,
       maxPeople: 20,
@@ -70,13 +75,13 @@ async function main() {
       price: 2500.00,
       duration: '2 วัน 1 คืน',
       location: 'เชียงใหม่',
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&q=80&w=800',
         'https://images.unsplash.com/photo-1533246714080-60580436d418?auto=format&fit=crop&q=80&w=800'
-      ]),
-      highlights: JSON.stringify(['ดอยอินทนนท์', 'กิ่วแม่ปาน', 'ทะเลหมอก']),
-      included: JSON.stringify(['รถตู้ VIP', 'ที่พัก', 'อาหาร 4 มื้อ']),
-      excluded: JSON.stringify(['ของใช้ส่วนตัว']),
+      ],
+      highlights: ['ดอยอินทนนท์', 'กิ่วแม่ปาน', 'ทะเลหมอก'],
+      included: ['รถตู้ VIP', 'ที่พัก', 'อาหาร 4 มื้อ'],
+      excluded: ['ของใช้ส่วนตัว'],
       type: TourType.PACKAGE,
       minPeople: 4,
       maxPeople: 10,
