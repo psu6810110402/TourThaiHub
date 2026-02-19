@@ -44,10 +44,25 @@ export default function HomePage() {
             <div key={tour.id} className="group cursor-pointer">
               <div className="relative h-64 rounded-3xl overflow-hidden mb-4 shadow-md">
                 <img 
-                  src={tour.images?.[0] || '/placeholder.jpg'} 
-                  alt={tour.name}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" 
-                />
+                src={tour.images && tour.images.length > 0 ? tour.images[0] : ""} 
+                alt={tour.name}
+                className="w-full h-48 object-cover rounded-t-3xl"
+                
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  const retryCount = parseInt(target.getAttribute('data-retry') || '0');
+
+                  if (retryCount < 3) {
+                    target.setAttribute('data-retry', (retryCount + 1).toString());
+                    target.src = '/images/placeholder-tour.jpg'; 
+                    console.warn(`[Retry ${retryCount + 1}] กำลังพยายามโหลดรูปใหม่สำหรับ: ${tour.name}`);
+                  } else {
+                    target.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+                    target.className += " bg-gray-100"; 
+                    console.error(`หยุดการโหลดรูปภาพของ ${tour.name} หลังจากพยายามครบ 3 ครั้ง`);
+                  }
+                }}
+              />
               </div>
               <h3 className="font-bold text-lg mb-1">{tour.name}</h3>
               <p className="text-gray-500 text-sm mb-2">📍 {tour.location}</p>
