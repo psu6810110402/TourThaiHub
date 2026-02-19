@@ -31,6 +31,11 @@ export class ToursService {
     });
   }
 
+  async findById(id: string) {
+    // TODO: Fetch single tour from database
+    return null;
+  }
+
   async create(data: CreateTourDto) {
     return this.prisma.tour.create({
       data: {
@@ -42,4 +47,6 @@ export class ToursService {
       },
     });
   }
+
+  // TODO: Task 3 — implement update + soft delete
 }
