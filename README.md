@@ -409,11 +409,15 @@ git commit -m "asdfasdf"
   - `POST /tours` (Admin Only): Secure creation with DTO Validation
 - [x] **Security:** Strict DTO Validation (Class Validator), Soft Delete Filtering
 
-### ⏳ Phase 3: Product Gallery (Frontend)
+### ✅ Phase 3: Product Gallery (Frontend) - Implemented in `feat/frontend-gallery-phase3`
 
-- [ ] ดึงข้อมูลจาก API มาแสดงหน้าแรก
-- [ ] ใช้ Emerald Green Theme
-- [ ] แสดงผลรูปภาพจาก JSON
+- [x] **Data Fetching:** Implemented `TourGrid` to fetch data from `GET /tours`
+- [x] **UI/UX:** Created `TourCard` with **Emerald Green Theme**
+- [x] **Features:**
+  - Responsive Grid Layout
+  - Loading Skeletons & Error Handling
+  - Image Fallback (Placeholders)
+  - Price Formatting (THB)
 
 ### ⏳ Phase 4: Admin Create Tour (Frontend)
 
