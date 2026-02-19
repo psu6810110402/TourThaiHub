@@ -202,7 +202,8 @@ frontend/
 │   │   │   └── 📁 register/   # หน้า Register
 │   │   ├── 📁 (public)/   # Public Routes (ไม่ต้อง login)
 │   │   │   ├── 📁 tours/      # หน้ารายการทัวร์
-│   │   │   └── 📁 about/      # หน้าเกี่ยวกับเรา
+│   │   │   ├── 📁 about/      # หน้าเกี่ยวกับเรา
+│   │   │   └── 📁 contact/    # หน้าติดต่อเรา
 │   │   ├── 📁 admin/      # 👑 Admin Dashboard
 │   │   │   ├── 📁 tours/      # จัดการทัวร์
 │   │   │   └── layout.tsx     # Admin Layout
@@ -236,12 +237,12 @@ frontend/
 
 #### 📐 Route Groups
 
-| Group      | Path                  | คำอธิบาย                 |
-| ---------- | --------------------- | ------------------------ |
-| `(public)` | `/tours`, `/about`    | หน้าสาธารณะ ใครก็เข้าได้ |
-| `(auth)`   | `/login`, `/register` | หน้า Authentication      |
-| `(app)`    | `/profile`            | หน้าที่ต้อง Login ก่อน   |
-| `admin`    | `/admin/*`            | Admin Dashboard เท่านั้น |
+| Group      | Path                           | คำอธิบาย                 |
+| ---------- | ------------------------------ | ------------------------ |
+| `(public)` | `/tours`, `/about`, `/contact` | หน้าสาธารณะ ใครก็เข้าได้ |
+| `(auth)`   | `/login`, `/register`          | หน้า Authentication      |
+| `(app)`    | `/profile`                     | หน้าที่ต้อง Login ก่อน   |
+| `admin`    | `/admin/*`                     | Admin Dashboard เท่านั้น |
 
 ---
 
@@ -457,3 +458,9 @@ git commit -m "asdfasdf"
 - [ ] ฟอร์มสร้างทัวร์ (ชื่อ, ราคา, รูปภาพ)
 - [ ] เชื่อมต่อ API `POST /tours`
 - [ ] แจ้งเตือนเมื่อบันทึกสำเร็จ
+
+### ✅ Feature: Public Pages (About & Contact) - Implemented in `feat/add-public-pages`
+
+- [x] **About Us:** Hero Section & Company Story
+- [x] **Contact Us:** Contact Form & Information Panel
+- [x] **Layout:** Shared Navbar & Footer for public routes
