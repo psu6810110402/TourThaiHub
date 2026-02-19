@@ -94,6 +94,39 @@ npm run dev
 
 ---
 
+## 🛠️ เทคโนโลยีและไลบรารีที่ใช้ (Technologies & Libraries)
+
+### 🖥️ Backend (NestJS)
+
+- **Framework:** [NestJS](https://nestjs.com/) (Modular Architecture)
+- **Language:** TypeScript
+- **Database ORM:** [Prisma](https://www.prisma.io/) (MySQL)
+- **Authentication:**
+  - `passport`, `passport-jwt` (Strategy Pattern)
+  - `bcrypt` (Password Hashing)
+  - `jsonwebtoken` (JWT Generation)
+- **Validation:** `class-validator`, `class-transformer` (DTO Validation)
+- **Security:** `helmet` (HTTP Headers)
+- **Logging:** `morgan` (HTTP Request Logger)
+- **File Upload:** `multer`
+
+### 🎨 Frontend (Next.js)
+
+- **Framework:** [Next.js 14](https://nextjs.org/) (App Router)
+- **Styling:** [TailwindCSS](https://tailwindcss.com/)
+- **UI Components:** [ShadCN UI](https://ui.shadcn.com/) (Radix UI + CVA)
+- **State Management:** [Zustand](https://github.com/pmndrs/zustand)
+- **Data Fetching:** [React Query](https://tanstack.com/query/v5) (`@tanstack/react-query`)
+- **Forms & Validation:**
+  - [React Hook Form](https://react-hook-form.com/)
+  - [Zod](https://zod.dev/) (Schema Validation)
+- **Utilities:**
+  - `clsx`, `tailwind-merge` (Class Management)
+  - `lucide-react` (Icons)
+  - `react-hot-toast` (Notifications)
+
+---
+
 ## 🏗️ โครงสร้างโปรเจกต์ (Architecture)
 
 ```
