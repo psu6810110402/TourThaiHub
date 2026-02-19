@@ -1,17 +1,16 @@
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
+
 export default function PublicLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen">
-      {/* Public Navigation */}
-      <nav className="border-b">
-        <div className="container mx-auto px-4 py-4">
-          <h1 className="text-xl font-bold">TourThaiHub</h1>
-        </div>
-      </nav>
-      <main>{children}</main>
+    <div className="flex flex-col min-h-screen">
+      <Navbar />
+      <main className="flex-grow">{children}</main>
+      <Footer />
     </div>
   );
 }
