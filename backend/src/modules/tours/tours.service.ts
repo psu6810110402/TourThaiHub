@@ -1,28 +1,45 @@
-// Tours Service - Business Logic
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import { CreateTourDto } from './dto/create-tour.dto';
 
-export const toursService = {
+@Injectable()
+export class ToursService {
+  constructor(private prisma: PrismaService) {}
+
   async findAll() {
-    // TODO: Fetch from database via Prisma
-    return [];
-  },
+    return this.prisma.tour.findMany({
+      where: {
+        isActive: true,
+        deletedAt: null,
+      },
+      include: {
+        schedules: {
+            where: {
+                deletedAt: null,
+                endDate: {
+                    gt: new Date()
+                }
+            },
+            orderBy: {
+                startDate: 'asc'
+            }
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+  }
 
-  async findById(id: string) {
-    // TODO: Fetch single tour from database
-    return null;
-  },
-
-  async create(data: any) {
-    // TODO: Create tour in database
-    return { id: '1', ...data };
-  },
-
-  async update(id: string, data: any) {
-    // TODO: Update tour in database
-    return { id, ...data };
-  },
-
-  async delete(id: string) {
-    // TODO: Delete tour from database
-    return { success: true };
-  },
-};
+  async create(data: CreateTourDto) {
+    return this.prisma.tour.create({
+      data: {
+        ...data,
+        images: JSON.stringify(data.images),
+        highlights: JSON.stringify(data.highlights),
+        included: JSON.stringify(data.included),
+        excluded: JSON.stringify(data.excluded),
+      },
+    });
+  }
+}

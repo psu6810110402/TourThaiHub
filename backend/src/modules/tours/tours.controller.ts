@@ -1,9 +1,25 @@
-import { Request, Response } from 'express';
+import { Body, Controller, Get, Post, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { ToursService } from './tours.service';
+import { CreateTourDto } from './dto/create-tour.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { Role } from '@prisma/client';
 
-export const getTours = async (req: Request, res: Response) => {
-  res.json({ message: 'Get all tours' });
-};
+@Controller('tours')
+export class ToursController {
+  constructor(private readonly toursService: ToursService) {}
 
-export const getTourById = async (req: Request, res: Response) => {
-  res.json({ message: `Get tour ${req.params.id}` });
-};
+  @Get()
+  findAll() {
+    return this.toursService.findAll();
+  }
+
+  @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  create(@Body() createTourDto: CreateTourDto) {
+    return this.toursService.create(createTourDto);
+  }
+}
