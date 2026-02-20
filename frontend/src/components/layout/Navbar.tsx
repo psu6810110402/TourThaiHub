@@ -8,6 +8,7 @@ const NAV_LINKS = [
   { href: "/", label: "หน้าหลัก" },
   { href: "/about", label: "เกี่ยวกับเรา" },
   { href: "/contact", label: "ติดต่อเรา" },
+  { href: "/test-booking", label: "Booking Test" },
 ];
 
 const Navbar = () => {

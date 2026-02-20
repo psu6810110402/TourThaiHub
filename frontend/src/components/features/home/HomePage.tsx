@@ -1,309 +1,414 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { useRouter } from "next/navigation";
+import {
+  Star,
+  MapPin,
+  Heart,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  Clock,
+} from "lucide-react";
 
-/* ─── Static Data ─── */
-const CATEGORIES = [
-  {
-    id: "beach",
-    name: "ทะเล & หมู่เกาะ",
-    image:
-      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80",
-    slug: "beach",
-  },
-  {
-    id: "mountain",
-    name: "ดอย & ภูเขา",
-    image:
-      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=800&q=80",
-    slug: "mountain",
-  },
-  {
-    id: "culture",
-    name: "วัด & วัฒนธรรม",
-    image:
-      "https://images.unsplash.com/photo-1563492065599-3520f775eeed?auto=format&fit=crop&w=800&q=80",
-    slug: "culture",
-  },
-  {
-    id: "city",
-    name: "ในเมือง",
-    image:
-      "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=800&q=80",
-    slug: "city",
-  },
-];
-
-const FEATURED_TOURS = [
+const TOUR_CARDS = [
   {
     id: 1,
-    name: "ทริปเกาะพีพี — อ่าวมาหยา เต็มวัน",
-    location: "กระบี่",
-    duration: "1 วัน",
-    price: "฿1,200",
-    img: "/pp.png",
+    title: "ภูเก็ต",
+    location: "ภูเก็ต, ประเทศไทย",
+    time: "3 วัน 2 คืน",
+    rating: 4.8,
+    reviews: "1.2k",
+    price: 3500,
+    img: "https://images.unsplash.com/photo-1589394815804-964ce0ff9657?q=80&w=800&auto=format&fit=crop",
   },
   {
     id: 2,
-    name: "ทริปกระบี่ — ทะเลแหวก เรือหางยาว",
-    location: "กระบี่",
-    duration: "8 ชั่วโมง",
-    price: "฿980",
-    img: "/็Krabi.png",
+    title: "กระบี่",
+    location: "กระบี่, ประเทศไทย",
+    time: "2 วัน 1 คืน",
+    rating: 4.9,
+    reviews: "850",
+    price: 2800,
+    img: "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?q=80&w=800&auto=format&fit=crop",
   },
   {
     id: 3,
-    name: "ทริปเชียงใหม่ — ดอยสุเทพ & ม่อนแจ่ม",
-    location: "เชียงใหม่",
-    duration: "6 ชั่วโมง",
-    price: "฿750",
-    img: "/chiangmai.png",
+    title: "พังงา",
+    location: "พังงา, ประเทศไทย",
+    time: "1 วันเต็ม",
+    rating: 4.7,
+    reviews: "200",
+    price: 1500,
+    img: "https://images.unsplash.com/photo-1518391846015-55a9cc003b25?q=80&w=800&auto=format&fit=crop",
   },
   {
     id: 4,
-    name: "ทริปกรุงเทพ — วัดอรุณ & ล่องเรือ",
-    location: "กรุงเทพ",
-    duration: "4 ชั่วโมง",
-    price: "฿500",
-    img: "/bangkok.png",
+    title: "เกาะพีพี",
+    location: "กระบี่, ประเทศไทย",
+    time: "4 วัน 3 คืน",
+    rating: 5.0,
+    reviews: "3k",
+    price: 5200,
+    img: "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?q=80&w=800&auto=format&fit=crop",
   },
 ];
 
-const WHY_CHOOSE_US = [
-  {
-    title: "จองง่าย จ่ายสะดวก",
-    description: "ระบบจองที่รวดเร็ว รองรับทุกช่องทางชำระเงิน",
-    icon: (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-        strokeWidth={1.5}
-        stroke="currentColor"
-        className="w-8 h-8"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M9 12.75 11.25 15 15 9.75M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9 9 4.03 9 9Z"
-        />
-      </svg>
-    ),
-  },
-  {
-    title: "ราคาคุ้มค่า",
-    description: "คัดสรรทัวร์คุณภาพในราคาที่ดีที่สุดสำหรับคุณ",
-    icon: (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-        strokeWidth={1.5}
-        stroke="currentColor"
-        className="w-8 h-8"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z"
-        />
-      </svg>
-    ),
-  },
-  {
-    title: "เชื่อถือได้ 100%",
-    description: "ผู้ประกอบการที่ผ่านการตรวจสอบและยืนยันตัวตน",
-    icon: (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-        strokeWidth={1.5}
-        stroke="currentColor"
-        className="w-8 h-8"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
-        />
-      </svg>
-    ),
-  },
-  {
-    title: "ดูแลตลอดทริป",
-    description: "ทีมงาน Support พร้อมช่วยเหลือคุณทุกขั้นตอน",
-    icon: (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        fill="none"
-        viewBox="0 0 24 24"
-        strokeWidth={1.5}
-        stroke="currentColor"
-        className="w-8 h-8"
-      >
-        <path
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"
-        />
-      </svg>
-    ),
-  },
+const GALLERY_IMAGES = [
+  "https://images.unsplash.com/photo-1506929197314-ec2982ec838a?q=80&w=600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1433086966358-54859d0ed716?q=80&w=600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1472214103451-9374bd1c798e?q=80&w=600&auto=format&fit=crop",
+  "https://images.unsplash.com/photo-1504280741562-6022832ce71d?q=80&w=600&auto=format&fit=crop",
 ];
 
 export default function HomePage() {
-  async function searchAction(formData: FormData) {
-    "use server";
-    const query = formData.get("q") as string;
-    if (query) {
-      redirect(`/tours?search=${encodeURIComponent(query)}`);
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery) {
+      router.push(`/tours?search=${encodeURIComponent(searchQuery)}`);
     } else {
-      redirect("/tours");
+      router.push("/tours");
     }
-  }
+  };
 
   return (
-    <div className="flex flex-col w-full min-h-screen overflow-x-hidden bg-white">
+    <div className="flex flex-col w-full min-h-screen bg-white font-sans">
       {/* ════════════════════════════════════════════
           Section 1 — HERO
           ════════════════════════════════════════════ */}
-      <section className="relative min-h-[85vh] flex items-center justify-center overflow-hidden">
-        {/* Background Image */}
-        <div className="absolute inset-0 z-0">
-          <Image
-            src="/Background.png"
-            alt="Hero Background"
-            fill
-            className="object-cover"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-white/5" />
-        </div>
+      <section className="relative w-full h-[65vh] min-h-[500px] flex items-center justify-center">
+        <Image
+          src="https://images.unsplash.com/photo-1506929197314-ec2982ec838a?q=80&w=2000&auto=format&fit=crop"
+          alt="Beautiful Beach Hero"
+          fill
+          className="object-cover object-top"
+          priority
+        />
+        {/* Soft gradient fading to white at the bottom */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-white/90" />
+        <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#f8fafc] to-transparent" />
 
-        {/* Content */}
-        <div className="relative z-10 w-full max-w-5xl px-4 flex flex-col items-center text-center space-y-8">
-          <div className="animate-fade-in-up space-y-4">
-            <span className="inline-block px-4 py-1.5 rounded-full border border-white/20 bg-white/10 backdrop-blur-md text-emerald-200 text-xs font-semibold tracking-wider uppercase">
-              🌿 Discover Amazing Thailand
-            </span>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-white leading-[1.1] drop-shadow-lg">
-              เปิดโลกกว้าง
-              <br />
-              <span className="text-gradient-emerald">
-                สัมผัสไทยในมุมมองใหม่
-              </span>
-            </h1>
-            <p className="text-gray-200 text-lg sm:text-xl max-w-2xl mx-auto leading-relaxed drop-shadow-md">
-              ค้นหาทัวร์และกิจกรรมท่องเที่ยวทั่วไทย จองง่าย ปลอดภัย
-              พร้อมประสบการณ์ที่คุณจะประทับใจไม่รู้ลืม
+        {/* Search Bar Floating Container */}
+        <div className="absolute -bottom-8 w-full max-w-4xl px-4 z-20">
+          <form
+            onSubmit={handleSearch}
+            className="bg-white rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-3 flex flex-col md:flex-row gap-3 items-center mx-auto border border-gray-100"
+          >
+            <div className="flex-1 w-full flex items-center px-4 py-3.5 focus-within:bg-gray-50/50 rounded-xl transition-all">
+              <MapPin className="text-[#00A99D] w-5 h-5 mr-3 shrink-0" />
+              <input
+                type="text"
+                placeholder="สถานที่, หรือชื่อทัวร์..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="bg-transparent border-none outline-none w-full text-gray-700 placeholder:text-gray-400 font-medium"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full md:w-auto px-10 py-3.5 bg-[#00A99D] hover:bg-teal-500 text-white font-bold rounded-xl transition-colors shadow-lg shadow-teal-500/30 whitespace-nowrap h-full"
+            >
+              ค้นหา
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <div className="bg-[#f8fafc]">
+        {/* ════════════════════════════════════════════
+            Section 2 — TOP DESTINATIONS
+            ════════════════════════════════════════════ */}
+        <section className="pt-32 pb-16 px-4 max-w-7xl mx-auto w-full">
+          <div className="text-center mb-10">
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-3">
+              ค้นหาสถานที่ยอดฮิต
+            </h2>
+            <p className="text-gray-500 text-sm md:text-base font-medium">
+              ยอดฮิตในช่วงเวลานี้ เตรียมตัวออกเดินทางไปกับเรา
             </p>
           </div>
 
-          {/* Search Bar */}
-          <div className="animate-fade-in-up-delay-1 w-full max-w-3xl relative z-20">
-            <form
-              action={searchAction}
-              className="glass p-2 rounded-2xl flex flex-col sm:flex-row items-stretch gap-2 shadow-2xl"
-            >
-              <div className="flex-1 flex items-center px-4 h-14 bg-white/80 rounded-xl focus-within:bg-white transition-colors duration-200">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                  className="w-5 h-5 text-emerald-600 mr-3"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-                <input
-                  type="text"
-                  name="q"
-                  placeholder="ค้นหา... (เช่น ภูเก็ต, ดอยอินทนนท์)"
-                  className="flex-1 bg-transparent border-none outline-none text-gray-900 placeholder:text-gray-400 font-medium"
-                />
-              </div>
+          {/* Filter Pills */}
+          <div className="flex flex-wrap justify-center gap-3 mb-10">
+            {[
+              "ทั้งหมด",
+              "ทะเล",
+              "ภูเขา",
+              "ธรรมชาติ",
+              "แคมป์ปิ้ง",
+              "วัด",
+              "ในเมือง",
+            ].map((tag, i) => (
               <button
-                type="submit"
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold h-14 px-8 rounded-xl transition-all duration-200 shadow-md flex items-center justify-center gap-2"
+                key={i}
+                className={`px-6 py-2 rounded-full border text-sm font-semibold transition-colors
+                ${i === 1 ? "bg-[#00A99D] text-white border-[#00A99D] shadow-md shadow-teal-500/20" : "bg-white text-gray-600 border-teal-500/30 hover:bg-teal-50 hover:border-teal-400"}`}
               >
-                <span>ค้นหา</span>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={2}
-                  stroke="currentColor"
-                  className="w-5 h-5"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"
-                  />
-                </svg>
+                {tag}
               </button>
-            </form>
+            ))}
           </div>
+
+          {/* Featured Destination Banner */}
+          <div className="bg-white rounded-[2rem] overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100 flex flex-col mb-12">
+            <div className="relative w-full h-[250px] md:h-[350px]">
+              <Image
+                src="https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?q=80&w=1200&auto=format&fit=crop"
+                alt="phang nga banner"
+                fill
+                className="object-cover"
+              />
+            </div>
+            <div className="p-8 md:px-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 bg-white">
+              <div className="max-w-3xl">
+                <h3 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">
+                  ภูเก็ต
+                </h3>
+                <p className="text-gray-500 text-sm max-w-2xl leading-relaxed">
+                  จังหวัดท่องเที่ยวทางทะเลที่ได้รับความนิยมระดับโลก มีหาดทรายขาว
+                  น้ำทะเลใสราวคริสตัล พร้อมสิ่งอำนวยความสะดวกครบครัน
+                  สัมผัสวิถีชีวิตคนท้องถิ่นและอาหารรสเลิศ
+                  สวรรค์ของการพักผ่อนที่แท้จริง
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3 shrink-0">
+                <Link
+                  href="/tours?search=phuket"
+                  className="flex items-center gap-2 px-6 py-2.5 rounded-full border border-[#00A99D] text-[#00A99D] hover:bg-teal-50 font-bold text-sm transition-colors"
+                >
+                  <MapPin className="w-4 h-4" /> แผนที่
+                </Link>
+                <Link
+                  href="/tours?search=phuket"
+                  className="flex items-center gap-2 px-6 py-2.5 rounded-full border border-[#00A99D] text-[#00A99D] hover:bg-teal-50 font-bold text-sm transition-colors"
+                >
+                  ดูเพิ่มเติม
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* 4 Cards Grid Component */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {TOUR_CARDS.map((tour) => (
+              <Link
+                href={`/tours`}
+                key={`dest-${tour.id}`}
+                className="bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col h-full"
+              >
+                <div className="relative h-44 rounded-2xl overflow-hidden mb-4">
+                  <Image
+                    src={tour.img}
+                    alt={tour.title}
+                    fill
+                    className="object-cover group-hover:scale-110 transition-transform duration-500"
+                  />
+                  <div className="absolute top-3 right-3 bg-white/90 backdrop-blur p-2 rounded-full text-gray-400 hover:text-red-500 transition-colors z-10 shadow-sm">
+                    <Heart className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="px-1.5 flex flex-col flex-1">
+                  <h3 className="font-bold text-lg text-gray-900 mb-1">
+                    {tour.title}
+                  </h3>
+
+                  <div className="flex items-center gap-1.5 text-gray-500 text-xs mb-3">
+                    <MapPin className="w-3.5 h-3.5 shrink-0 text-gray-400" />
+                    <span className="truncate">{tour.location}</span>
+                  </div>
+
+                  <div className="flex items-center flex-wrap gap-y-2 justify-between text-xs mb-4 mt-auto">
+                    <div className="flex items-center text-gray-600">
+                      <Clock className="w-3.5 h-3.5 text-[#00A99D] mr-1.5 shrink-0" />
+                      <span>{tour.time}</span>
+                    </div>
+                    <div className="flex items-center">
+                      <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400 mr-1 shrink-0" />
+                      <span className="font-bold text-gray-700">
+                        {tour.rating}
+                      </span>
+                      <span className="text-gray-400 ml-1">
+                        ({tour.reviews})
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
+                    <div className="text-gray-400 text-[11px] font-medium">
+                      ราคาเริ่มต้น
+                    </div>
+                    <div className="text-[#00A99D] font-bold text-lg">
+                      {tour.price.toLocaleString()} ฿
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* ════════════════════════════════════════════
+          Section 3 — HIGHLIGHT (SPLIT BG)
+          ════════════════════════════════════════════ */}
+      <section
+        className="relative py-20 overflow-hidden text-white flex items-center"
+        style={{ minHeight: "600px" }}
+      >
+        {/* Split Background Layers */}
+        <div className="absolute inset-0 z-0 flex">
+          {/* Left dark side */}
+          <div className="w-full md:w-5/12 bg-[#5d4061] relative">
+            <div className="absolute right-0 top-0 bottom-0 w-64 bg-gradient-to-r from-transparent to-[#2cb6af]/90 translate-x-1/2 blur-3xl mix-blend-screen opacity-60"></div>
+          </div>
+          {/* Right green side */}
+          <div className="w-full md:w-7/12 bg-gradient-to-r from-[#219593] to-[#2cb6af]" />
         </div>
 
-        {/* Scroll Indicator */}
-        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 text-white/50 animate-bounce">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            strokeWidth={1.5}
-            stroke="currentColor"
-            className="w-8 h-8"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M19.5 8.25l-7.5 7.5-7.5-7.5"
-            />
-          </svg>
+        <div className="relative z-10 max-w-7xl mx-auto px-6 w-full flex flex-col md:flex-row items-center gap-10 md:gap-20">
+          {/* Left Abstract Blob Image */}
+          <div className="w-full md:w-5/12 flex justify-center md:justify-end relative pb-10 md:pb-0">
+            {/* Decorative blob behind */}
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[110%] h-[110%] bg-[#fdbd67] rounded-[40%_60%_70%_30%/40%_50%_60%_50%] opacity-80 blur-lg animate-pulse"></div>
+
+            {/* Custom shaped mask using border-radius */}
+            <div className="relative w-72 h-72 md:w-[380px] md:h-[380px] bg-white rounded-[40%_60%_70%_30%/40%_50%_60%_50%] overflow-hidden shadow-2xl p-2 border-4 border-white/20">
+              <div className="w-full h-full rounded-[38%_62%_68%_32%/38%_52%_58%_48%] overflow-hidden relative">
+                <Image
+                  src="https://images.unsplash.com/photo-1589394815804-964ce0ff9657?q=80&w=1000&auto=format&fit=crop"
+                  fill
+                  className="object-cover"
+                  alt="phuket highlight"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Right Content */}
+          <div className="w-full md:w-7/12 space-y-5 md:pl-6 text-center md:text-left">
+            <span className="inline-block px-4 py-1.5 bg-[#00A99D] rounded-full text-[11px] font-bold text-white tracking-widest shadow-md">
+              แนะนำ
+            </span>
+            <h2 className="text-5xl md:text-6xl font-bold drop-shadow-md text-white">
+              ภูเก็ต
+            </h2>
+
+            {/* Rating */}
+            <div className="flex items-center justify-center md:justify-start text-yellow-400 gap-1.5 mt-1">
+              {[...Array(5)].map((_, i) => (
+                <Star key={i} className="w-4 h-4 fill-current" />
+              ))}
+              <span className="text-white ml-1 text-sm font-medium">
+                4.8 (2.5k Reviews)
+              </span>
+            </div>
+
+            <p className="text-white/90 text-sm md:text-base leading-relaxed max-w-lg mx-auto md:mx-0 font-light mt-4">
+              ไข่มุกอันดามัน สวรรค์เมืองใต้ หาดทรายสีทองและน้ำทะเลสีฟ้าใส
+              สัมผัสความงามของเกาะพีพี อ่าวพังงา
+              และวัฒนธรรมเมืองเก่าชิโนโปรตุกีส เสน่ห์ที่รอให้คุณมาค้นหา
+              พร้อมความประทับใจที่คุณไม่รู้ลืม
+            </p>
+
+            <div className="flex items-center justify-center md:justify-start gap-4 pt-6">
+              <Link
+                href="/tours"
+                className="px-8 py-3.5 bg-[#00A99D] hover:bg-teal-400 text-white font-bold rounded-full shadow-lg shadow-teal-900/40 transition-transform hover:-translate-y-1 text-sm"
+              >
+                จองตั๋วเลย
+              </Link>
+              <button className="p-3 bg-white/10 hover:bg-white/20 rounded-full backdrop-blur-md transition-colors border border-white/20">
+                <Heart className="w-5 h-5 text-white" />
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
       {/* ════════════════════════════════════════════
-          Section 2 — CATEGORIES
+          Section 4 — ADDITIONAL TRIPS
           ════════════════════════════════════════════ */}
       <section className="py-20 px-4 max-w-7xl mx-auto w-full">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900">
-            เลือกเที่ยวตามสไตล์คุณ
-          </h2>
-          <p className="text-gray-500 mt-2">
-            หลากหลายรูปแบบการท่องเที่ยวที่รอให้คุณมาสัมผัส
-          </p>
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-10 gap-4">
+          <div>
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
+              ทริปเพิ่มเติม
+            </h2>
+            <p className="text-gray-500 text-sm font-medium">
+              ค้นหาทัวร์น่าสนใจ จัดราคาโดนใจสำหรับคุณ
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <button className="p-2.5 rounded-full border-2 border-gray-200 text-gray-400 hover:text-[#00A99D] hover:border-[#00A99D] transition-colors">
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button className="p-2.5 rounded-full bg-[#00A99D] text-white hover:bg-teal-500 shadow-md shadow-teal-500/20 transition-colors">
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-          {CATEGORIES.map((cat) => (
+        {/* 4 Cards Grid Component */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {TOUR_CARDS.map((tour) => (
             <Link
-              href={`/tours?category=${cat.slug}`}
-              key={cat.id}
-              className="group relative h-48 md:h-64 rounded-2xl overflow-hidden cursor-pointer shadow-md hover:shadow-xl transition-all duration-300"
+              href="/tours"
+              key={`more-${tour.id}`}
+              className="bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col h-full"
             >
-              <Image
-                src={cat.image}
-                alt={cat.name}
-                fill
-                className="object-cover group-hover:scale-110 transition-transform duration-700"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
-              <div className="absolute bottom-0 left-0 p-4 md:p-6 w-full">
-                <span className="text-white font-bold text-lg md:text-xl block group-hover:-translate-y-1 transition-transform duration-300">
-                  {cat.name}
-                </span>
-                <span className="text-emerald-300 text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity duration-300 transform translate-y-2 group-hover:translate-y-0 block">
-                  ดูทั้งหมด &rarr;
-                </span>
+              <div className="relative h-44 rounded-2xl overflow-hidden mb-4">
+                <Image
+                  src={tour.img}
+                  alt={tour.title}
+                  fill
+                  className="object-cover group-hover:scale-110 transition-transform duration-500"
+                />
+                <div className="absolute top-3 right-3 bg-white/90 backdrop-blur p-2 rounded-full text-gray-400 hover:text-red-500 transition-colors z-10 shadow-sm">
+                  <Heart className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="px-1.5 flex flex-col flex-1">
+                <h3 className="font-bold text-lg text-gray-900 mb-1">
+                  {tour.title}
+                </h3>
+
+                <div className="flex items-center gap-1.5 text-gray-500 text-xs mb-3">
+                  <MapPin className="w-3.5 h-3.5 shrink-0 text-gray-400" />
+                  <span className="truncate">{tour.location}</span>
+                </div>
+
+                <div className="flex items-center flex-wrap gap-y-2 justify-between text-xs mb-4 mt-auto">
+                  <div className="flex items-center text-gray-600">
+                    <Clock className="w-3.5 h-3.5 text-[#00A99D] mr-1.5 shrink-0" />
+                    <span>{tour.time}</span>
+                  </div>
+                  <div className="flex items-center">
+                    <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400 mr-1 shrink-0" />
+                    <span className="font-bold text-gray-700">
+                      {tour.rating}
+                    </span>
+                    <span className="text-gray-400 ml-1">({tour.reviews})</span>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
+                  <div className="text-gray-400 text-[11px] font-medium">
+                    ราคาเริ่มต้น
+                  </div>
+                  <div className="text-[#00A99D] font-bold text-lg">
+                    {tour.price.toLocaleString()} ฿
+                  </div>
+                </div>
               </div>
             </Link>
           ))}
@@ -311,147 +416,40 @@ export default function HomePage() {
       </section>
 
       {/* ════════════════════════════════════════════
-          Section 3 — FEATURED TOURS
+          Section 5 — GALLERY
           ════════════════════════════════════════════ */}
-      <section className="py-20 bg-gray-50 px-4">
-        <div className="max-w-7xl mx-auto w-full">
-          <div className="flex justify-between items-end mb-10">
-            <div>
-              <h2 className="text-3xl font-bold text-gray-900">ทริปแนะนำ</h2>
-              <p className="text-gray-500 mt-2">
-                คัดสรรทัวร์ยอดนิยมที่คุณไม่ควรพลาด
-              </p>
-            </div>
-            <Link
-              href="/tours"
-              className="text-emerald-600 font-bold hover:text-emerald-700 flex items-center gap-1 transition-colors"
-            >
-              ดูทั้งหมด
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={2}
-                stroke="currentColor"
-                className="w-4 h-4"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M8.25 4.5l7.5 7.5-7.5 7.5"
-                />
-              </svg>
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            {FEATURED_TOURS.map((tour) => (
-              <div
-                key={tour.id}
-                className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-100 group"
-              >
-                <div className="relative h-56 overflow-hidden">
-                  <Image
-                    src={tour.img}
-                    alt={tour.name}
-                    fill
-                    className="object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-lg text-xs font-bold text-emerald-700 shadow-sm">
-                    {tour.location}
-                  </div>
-                </div>
-
-                <div className="p-5 flex flex-col h-[calc(100%-14rem)]">
-                  <h3 className="font-bold text-gray-900 text-lg line-clamp-2 mb-2 group-hover:text-emerald-700 transition-colors">
-                    {tour.name}
-                  </h3>
-
-                  <div className="mt-auto pt-4 flex items-center justify-between border-t border-gray-50">
-                    <div className="flex items-center text-gray-500 text-sm">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        strokeWidth={1.5}
-                        stroke="currentColor"
-                        className="w-4 h-4 mr-1.5"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-                        />
-                      </svg>
-                      {tour.duration}
-                    </div>
-                    <div className="text-xl font-bold text-emerald-600">
-                      {tour.price}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ════════════════════════════════════════════
-          Section 4 — WHY CHOOSE US
-          ════════════════════════════════════════════ */}
-      <section className="py-24 px-4 bg-white">
-        <div className="max-w-7xl mx-auto text-center">
-          <h2 className="text-3xl font-bold text-gray-900 mb-16">
-            ทำไมต้องเลือก <span className="text-emerald-600">TourThaiHub</span>
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-            {WHY_CHOOSE_US.map((item, index) => (
-              <div
-                key={index}
-                className="flex flex-col items-center text-center space-y-4"
-              >
-                <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-2">
-                  {item.icon}
-                </div>
-                <h3 className="text-lg font-bold text-gray-900">
-                  {item.title}
-                </h3>
-                <p className="text-gray-500 text-sm leading-relaxed">
-                  {item.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ════════════════════════════════════════════
-          Section 5 — CTA
-          ════════════════════════════════════════════ */}
-      <section className="py-20 px-4">
-        <div className="max-w-5xl mx-auto bg-gray-900 rounded-[2rem] p-8 md:p-16 text-center relative overflow-hidden">
-          {/* Decorative Elements */}
-          <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/20 rounded-full blur-3xl translate-x-1/2 -translate-y-1/2" />
-          <div className="absolute bottom-0 left-0 w-64 h-64 bg-emerald-900/40 rounded-full blur-3xl -translate-x-1/2 translate-y-1/2" />
-
-          <div className="relative z-10 space-y-6">
-            <h2 className="text-3xl md:text-5xl font-bold text-white">
-              พร้อมออกเดินทางแล้วหรือยัง?
+      <section className="py-16 px-4 max-w-7xl mx-auto w-full mb-10">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-10 gap-5">
+          <div>
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
+              รูปภาพจากแกลลอรี่
             </h2>
-            <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-              อย่ารอช้าที่จะเปิดประสบการณ์ใหม่ๆ
-              ค้นหาทริปที่คุณถูกใจและจองได้เลยวันนี้
+            <p className="text-gray-500 text-sm font-medium">
+              ผลงานภาพถ่ายความประทับใจที่คุณไม่ควรพลาด
             </p>
-            <div className="pt-4">
-              <Link
-                href="/tours"
-                className="inline-flex h-14 items-center justify-center px-10 rounded-xl bg-emerald-600 text-white font-bold text-lg hover:bg-emerald-500 transition-colors shadow-lg shadow-emerald-900/20"
-              >
-                เริ่มต้นค้นหาทัวร์
-              </Link>
-            </div>
           </div>
+          <button className="px-6 py-2.5 bg-gray-200 text-gray-700 font-bold hover:bg-gray-300 rounded-xl transition-colors shrink-0 text-sm">
+            ดูทั้งหมด
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-5">
+          {GALLERY_IMAGES.map((imgUrl, i) => (
+            <div
+              key={`gallery-${i}`}
+              className="relative aspect-square rounded-2xl overflow-hidden group cursor-pointer bg-gray-100 shadow-sm border border-gray-100"
+            >
+              <Image
+                src={imgUrl}
+                fill
+                className="object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+                alt={`Gallery Image ${i + 1}`}
+              />
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
+                <Search className="text-white w-8 h-8 opacity-0 group-hover:opacity-100 transform scale-50 group-hover:scale-100 transition-all duration-300 drop-shadow-lg" />
+              </div>
+            </div>
+          ))}
         </div>
       </section>
     </div>
