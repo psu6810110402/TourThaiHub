@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
-import { Mail, Lock, User, Loader2, AlertCircle } from "lucide-react";
+import { Mail, Lock, User, Loader2, ArrowRight } from "lucide-react";
+import { motion } from "framer-motion";
 
 export function RegisterForm() {
   const [firstName, setFirstName] = useState("");
@@ -68,171 +69,228 @@ export function RegisterForm() {
   };
 
   return (
-    <div className="w-full max-w-[540px] mx-auto p-8 lg:p-12">
-      <div className="text-center mb-10">
-        <h2 className="text-4xl font-extrabold tracking-tight text-gray-900 mb-3">
-          สร้างบัญชีผู้ใช้
+    <div className="w-full max-w-lg mx-auto p-8 sm:p-10 bg-white/80 backdrop-blur-xl rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/20">
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="text-center mb-10"
+      >
+        <div className="w-16 h-16 bg-slate-50 rounded-2xl mx-auto flex items-center justify-center mb-6 shadow-sm border border-slate-100/50">
+          <svg
+            className="w-8 h-8 text-slate-800"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
+            />
+          </svg>
+        </div>
+        <h2 className="text-3xl font-bold tracking-tight text-slate-900 mb-2">
+          Create an account
         </h2>
-        <p className="text-base text-gray-500">
-          เข้าร่วม TourThaiHub เพื่อค้นหาทริปที่คุณใฝ่ฝัน
+        <p className="text-sm text-slate-500 font-medium">
+          Join TourThaiHub and start exploring today.
         </p>
-      </div>
+      </motion.div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          <div className="bg-red-50 text-red-600 p-4 rounded-2xl text-sm font-medium border border-red-100 flex items-start">
-            <AlertCircle className="w-5 h-5 mr-2 shrink-0" />
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-red-50 text-red-600 p-4 rounded-xl text-sm font-medium flex items-center gap-3 border border-red-100/50"
+          >
+            <div className="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0"></div>
             <span>{error}</span>
-          </div>
+          </motion.div>
         )}
 
-        <div className="grid grid-cols-2 gap-5">
-          <div>
-            <label className="block text-sm font-semibold text-gray-800 mb-2">
-              ชื่อ
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <User className="h-5 w-5 text-gray-400" />
+        <div className="space-y-4">
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+            className="grid grid-cols-2 gap-4"
+          >
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                First Name
+              </label>
+              <div className="relative group">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
+                  <User className="h-4 w-4 text-slate-400 group-focus-within:text-slate-600 transition-colors" />
+                </div>
+                <input
+                  type="text"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                  placeholder="John"
+                  required
+                />
               </div>
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                Last Name
+              </label>
               <input
                 type="text"
-                value={firstName}
-                onChange={(e) => setFirstName(e.target.value)}
-                className="block w-full pl-12 pr-4 py-3.5 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-[#00A99D] focus:border-transparent transition-all text-base bg-gray-50 focus:bg-white"
-                placeholder="สมชาย"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                className="block w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                placeholder="Doe"
                 required
               />
             </div>
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-gray-800 mb-2">
-              นามสกุล
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+          >
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              Email Address
             </label>
-            <input
-              type="text"
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-              className="block w-full px-5 py-3.5 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-[#00A99D] focus:border-transparent transition-all text-base bg-gray-50 focus:bg-white"
-              placeholder="ใจดี"
-              required
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="block text-sm font-semibold text-gray-800 mb-2">
-            อีเมล
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <Mail className="h-5 w-5 text-gray-400" />
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
+                <Mail className="h-4 w-4 text-slate-400 group-focus-within:text-slate-600 transition-colors" />
+              </div>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                placeholder="john@example.com"
+                required
+              />
             </div>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="block w-full pl-12 pr-4 py-3.5 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-[#00A99D] focus:border-transparent transition-all text-base bg-gray-50 focus:bg-white"
-              placeholder="you@example.com"
-              required
-            />
-          </div>
-        </div>
+          </motion.div>
 
-        <div>
-          <label className="block text-sm font-semibold text-gray-800 mb-2">
-            รหัสผ่าน
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <Lock className="h-5 w-5 text-gray-400" />
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+          >
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              Password
+            </label>
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
+                <Lock className="h-4 w-4 text-slate-400 group-focus-within:text-slate-600 transition-colors" />
+              </div>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                placeholder="At least 6 characters"
+                minLength={6}
+                required
+              />
             </div>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="block w-full pl-12 pr-4 py-3.5 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-[#00A99D] focus:border-transparent transition-all text-base bg-gray-50 focus:bg-white"
-              placeholder="อย่างน้อย 6 ตัวอักษร"
-              minLength={6}
-              required
-            />
-          </div>
-        </div>
+          </motion.div>
 
-        <div>
-          <label className="block text-sm font-semibold text-gray-800 mb-2">
-            ยืนยันรหัสผ่าน
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <Lock className="h-5 w-5 text-gray-400" />
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.4 }}
+          >
+            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              Confirm Password
+            </label>
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
+                <Lock className="h-4 w-4 text-slate-400 group-focus-within:text-slate-600 transition-colors" />
+              </div>
+              <input
+                type="password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                placeholder="Confirm password"
+                minLength={6}
+                required
+              />
             </div>
-            <input
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="block w-full pl-12 pr-4 py-3.5 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-[#00A99D] focus:border-transparent transition-all text-base bg-gray-50 focus:bg-white"
-              placeholder="กรอกรหัสผ่านอีกครั้ง"
-              minLength={6}
-              required
-            />
-          </div>
+          </motion.div>
         </div>
 
         {/* Terms of Service Checkbox */}
-        <div className="flex items-start mt-6">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5 }}
+          className="flex items-start pt-2"
+        >
           <div className="flex items-center flex-shrink-0 mt-0.5">
             <input
               id="tos"
               type="checkbox"
               checked={tosAccepted}
               onChange={(e) => setTosAccepted(e.target.checked)}
-              className="w-5 h-5 text-[#00A99D] bg-gray-100 border-gray-300 rounded focus:ring-[#00A99D] focus:ring-2 transition-colors cursor-pointer"
+              className="w-4 h-4 text-slate-900 bg-white border-slate-300 rounded focus:ring-slate-900/30 focus:ring-2 transition-colors cursor-pointer accent-slate-900"
             />
           </div>
           <div className="ml-3 text-sm leading-relaxed">
             <label
               htmlFor="tos"
-              className="font-medium text-gray-600 hover:cursor-pointer"
+              className="font-medium text-slate-600 hover:cursor-pointer select-none"
             >
-              ฉันยอมรับ{" "}
-              <a
+              I agree to the{" "}
+              <Link
                 href="/terms"
-                className="text-[#00A99D] font-bold hover:underline"
+                className="text-slate-900 font-bold hover:underline underline-offset-4"
                 target="_blank"
-                rel="noopener noreferrer"
               >
-                ข้อกำหนดและเงื่อนไขการใช้งาน
-              </a>{" "}
-              และนโยบายความเป็นส่วนตัว
+                Terms of Service
+              </Link>{" "}
+              and Privacy Policy
             </label>
           </div>
-        </div>
+        </motion.div>
 
-        <button
+        <motion.button
           type="submit"
           disabled={isLoading}
-          className="w-full mt-8 flex justify-center items-center py-4 px-4 border border-transparent rounded-2xl shadow-sm text-base font-bold text-white bg-[#00A99D] hover:bg-teal-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-all disabled:opacity-70 disabled:cursor-not-allowed"
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.99 }}
+          className="w-full flex justify-center items-center gap-2 py-3.5 px-4 rounded-xl shadow-lg shadow-slate-900/20 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-4"
         >
           {isLoading ? (
             <>
-              <Loader2 className="animate-spin -ml-1 mr-2 h-5 w-5 text-white" />
-              กำลังสร้างบัญชี...
+              <Loader2 className="animate-spin h-5 w-5 text-slate-400" />
+              Creating account...
             </>
           ) : (
-            "สมัครสมาชิก"
+            <>
+              Create account
+              <ArrowRight className="w-4 h-4 text-slate-400" />
+            </>
           )}
-        </button>
+        </motion.button>
 
-        <p className="text-center text-base text-gray-600 font-medium mt-8 pt-4 border-t border-gray-100">
-          มีบัญชีผู้ใช้แล้ว?{" "}
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.6 }}
+          className="text-center text-sm text-slate-500 font-medium pt-4"
+        >
+          Already have an account?{" "}
           <Link
             href="/login"
-            className="text-[#00A99D] font-bold hover:text-teal-600 transition-colors"
+            className="text-slate-900 font-bold hover:text-slate-700 transition-colors hover:underline underline-offset-4"
           >
-            เข้าสู่ระบบ
+            Sign in instead
           </Link>
-        </p>
+        </motion.p>
       </form>
     </div>
   );

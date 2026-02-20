@@ -142,12 +142,12 @@ export default function HomePage() {
           <div className="flex flex-wrap justify-center gap-3 mb-10">
             {[
               "ทั้งหมด",
-              "ทะเล",
-              "ภูเขา",
-              "ธรรมชาติ",
-              "แคมป์ปิ้ง",
-              "วัด",
-              "ในเมือง",
+              "ภูเก็ต",
+              "เชียงใหม่",
+              "กระบี่",
+              "พังงา",
+              "กรุงเทพมหานคร",
+              "อยุธยา",
             ].map((tag, i) => (
               <button
                 key={i}

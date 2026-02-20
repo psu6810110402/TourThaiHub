@@ -2,80 +2,84 @@
 import React from "react";
 import Link from "next/link";
 import { RegisterForm } from "@/components/features/auth/RegisterForm";
+import { ArrowLeft } from "lucide-react";
+import { motion } from "framer-motion";
 
-export default function RegisterPage() {
+const RegisterPage: React.FC = () => {
   return (
-    <div className="flex min-h-screen w-full bg-white overflow-hidden">
-      {/* Left Side - Image Section */}
-      <div className="hidden lg:flex w-1/2 relative bg-gray-50">
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent z-10" />
-        <img
-          src="https://images.unsplash.com/photo-1540304453527-62f0cefcbf24?q=80&w=1200&auto=format&fit=crop"
-          alt="Register Background"
-          className="w-full h-full object-cover"
-        />
-        {/* Menu Button (Back) */}
-        <div className="absolute top-8 left-8 text-white flex items-center gap-2 z-20">
+    <div className="flex min-h-screen w-full bg-slate-50 font-sans">
+      {/* 1. Left Side - Image/Brand Section (Hidden on Mobile) */}
+      <div className="hidden lg:flex w-[45%] relative overflow-hidden bg-slate-900">
+        <motion.div
+          initial={{ scale: 1.05 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 1.5, ease: "easeOut" }}
+          className="absolute inset-0 z-0"
+        >
+          <img
+            src="https://images.unsplash.com/photo-1540304453527-62f0cefcbf24?auto=format&fit=crop&q=80&w=1200"
+            alt="Register Background - Thai Scenery"
+            className="w-full h-full object-cover opacity-80"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent"></div>
+        </motion.div>
+
+        {/* Navigation & Branding Overlay */}
+        <div className="relative z-10 p-12 flex flex-col justify-between h-full w-full">
           <Link
             href="/"
-            className="flex items-center gap-2 text-white hover:text-gray-200 transition-colors bg-black/20 px-4 py-2 rounded-full backdrop-blur-md border border-white/20"
+            className="flex items-center gap-2 text-white/80 hover:text-white transition-colors w-fit group"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={2}
-              stroke="currentColor"
-              className="w-5 h-5"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"
-              />
-            </svg>
-            กลับสู่หน้าหลัก
+            <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+            <span className="font-medium text-sm">Back to website</span>
           </Link>
-        </div>
 
-        <div className="absolute bottom-16 left-12 z-20 text-white max-w-lg">
-          <h2 className="text-4xl font-bold mb-4 drop-shadow-md">
-            เดินทางไปกับเรา
-          </h2>
-          <p className="text-lg opacity-90 drop-shadow-sm leading-relaxed">
-            ค้นพบสถานที่ท่องเที่ยวที่สวยงามและประสบการณ์ที่น่าจดจำทั่วประเทศไทย
-            สมัครสมาชิกวันนี้เพื่อรับข้อเสนอสุดพิเศษจาก TourThaiHub
-          </p>
+          <div className="mb-12">
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="text-4xl lg:text-5xl font-bold text-white leading-tight mb-4"
+            >
+              Start your journey <br />
+              with us today.
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5 }}
+              className="text-slate-300 text-lg max-w-md"
+            >
+              Join thousands of travelers exploring the hidden gems and
+              unforgettable experiences of Thailand.
+            </motion.p>
+          </div>
         </div>
       </div>
 
-      {/* Right Side - Form Section */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center bg-white relative h-full overflow-y-auto py-12 lg:py-0">
+      {/* 2. Right Side - Form Section */}
+      <div className="w-full lg:w-[55%] flex items-center justify-center relative p-6 sm:p-12 overflow-y-auto">
         {/* Mobile Back Button */}
-        <div className="lg:hidden absolute top-6 left-6">
+        <div className="lg:hidden absolute top-6 left-6 z-20">
           <Link
             href="/"
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors bg-gray-100 px-4 py-2 rounded-full border border-gray-200"
+            className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors bg-white/50 backdrop-blur-md px-4 py-2 rounded-full border border-slate-200 shadow-sm text-sm font-medium"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={2}
-              stroke="currentColor"
-              className="w-5 h-5"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"
-              />
-            </svg>
-            กลับสู่หน้าหลัก
+            <ArrowLeft className="w-4 h-4" />
+            Back
           </Link>
         </div>
-        <RegisterForm />
+
+        {/* Subtle Background Elements */}
+        <div className="absolute top-[10%] left-[-5%] w-96 h-96 bg-indigo-400/10 blur-[100px] rounded-full pointer-events-none"></div>
+        <div className="absolute bottom-[-10%] right-[-5%] w-96 h-96 bg-purple-400/10 blur-[100px] rounded-full pointer-events-none"></div>
+
+        <div className="w-full max-w-lg relative z-10 py-12 lg:py-0">
+          <RegisterForm />
+        </div>
       </div>
     </div>
   );
-}
+};
+
+export default RegisterPage;

@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
-import { Mail, Lock, Loader2 } from "lucide-react";
+import { Mail, Lock, Loader2, ArrowRight } from "lucide-react";
+import { motion } from "framer-motion";
 
 export default function LoginForm() {
   const [email, setEmail] = useState("");
@@ -48,95 +49,138 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="w-full max-w-[480px] mx-auto p-8 lg:p-12">
-      <div className="text-center mb-10">
-        <h2 className="text-4xl font-extrabold tracking-tight text-gray-900 mb-3">
-          ยินดีต้อนรับ
+    <div className="w-full max-w-md mx-auto p-8 sm:p-10 bg-white/80 backdrop-blur-xl rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/20">
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="text-center mb-10"
+      >
+        <div className="w-16 h-16 bg-teal-50 rounded-2xl mx-auto flex items-center justify-center mb-6 shadow-sm border border-teal-100/50">
+          <svg
+            className="w-8 h-8 text-teal-600"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+        </div>
+        <h2 className="text-3xl font-bold tracking-tight text-slate-900 mb-2">
+          Welcome back
         </h2>
-        <p className="text-base text-gray-500">
-          เข้าสู่ระบบเพื่อดำเนินการต่อกับ TourThaiHub
+        <p className="text-sm text-slate-500 font-medium">
+          Enter your credentials to access TourThaiHub
         </p>
-      </div>
+      </motion.div>
 
-      <form onSubmit={handleSubmit} className="space-y-7">
+      <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          <div className="bg-red-50 text-red-600 p-4 rounded-2xl text-sm font-medium border border-red-100 flex items-start">
-            <span>{error}</span>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-red-50 text-red-600 p-4 rounded-xl text-sm font-medium flex items-center gap-3 border border-red-100/50"
+          >
+            <div className="w-1.5 h-1.5 rounded-full bg-red-600"></div>
+            {error}
+          </motion.div>
         )}
 
         <div className="space-y-5">
-          <div>
-            <label className="block text-sm font-semibold text-gray-800 mb-2">
-              อีเมล
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+          >
+            <label className="block text-sm font-semibold text-slate-700 mb-2">
+              Email Address
             </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <Mail className="h-5 w-5 text-gray-400" />
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors group-focus-within:text-teal-600">
+                <Mail className="h-5 w-5 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
               </div>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="block w-full pl-12 pr-4 py-3.5 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-[#00A99D] focus:border-transparent transition-all text-base bg-gray-50 focus:bg-white"
-                placeholder="you@example.com"
+                className="block w-full pl-12 pr-4 py-3.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                placeholder="name@example.com"
                 required
               />
             </div>
-          </div>
+          </motion.div>
 
-          <div>
+          <motion.div
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+          >
             <div className="flex items-center justify-between mb-2">
-              <label className="block text-sm font-semibold text-gray-800">
-                รหัสผ่าน
+              <label className="block text-sm font-semibold text-slate-700">
+                Password
               </label>
               <Link
                 href="/forgot-password"
-                className="text-sm font-bold text-[#00A99D] hover:text-teal-600 transition-colors"
+                className="text-xs font-semibold text-teal-600 hover:text-teal-700 transition-colors hover:underline underline-offset-4"
               >
-                ลืมรหัสผ่าน?
+                Forgot password?
               </Link>
             </div>
-            <div className="relative">
+            <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                <Lock className="h-5 w-5 text-gray-400" />
+                <Lock className="h-5 w-5 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
               </div>
               <input
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="block w-full pl-12 pr-4 py-3.5 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-[#00A99D] focus:border-transparent transition-all text-base bg-gray-50 focus:bg-white"
+                className="block w-full pl-12 pr-4 py-3.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
                 placeholder="••••••••"
                 required
               />
             </div>
-          </div>
+          </motion.div>
         </div>
 
-        <button
+        <motion.button
           type="submit"
           disabled={isLoading}
-          className="w-full flex justify-center items-center py-4 px-4 border border-transparent rounded-2xl shadow-sm text-base font-bold text-white bg-[#00A99D] hover:bg-teal-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-all disabled:opacity-70 disabled:cursor-not-allowed"
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.99 }}
+          className="w-full flex justify-center items-center gap-2 py-3.5 px-4 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 transition-all disabled:opacity-70 disabled:cursor-not-allowed shadow-lg shadow-slate-900/20"
         >
           {isLoading ? (
             <>
-              <Loader2 className="animate-spin -ml-1 mr-2 h-5 w-5 text-white" />
-              กำลังเข้าสู่ระบบ...
+              <Loader2 className="animate-spin h-5 w-5 text-teal-400" />
+              Signing in...
             </>
           ) : (
-            "เข้าสู่ระบบ"
+            <>
+              Sign in to account
+              <ArrowRight className="w-4 h-4 text-slate-400" />
+            </>
           )}
-        </button>
+        </motion.button>
 
-        <p className="text-center text-base text-gray-600 font-medium pt-2">
-          ยังไม่มีบัญชีผู้ใช้?{" "}
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.4 }}
+          className="text-center text-sm text-slate-500 font-medium pt-4"
+        >
+          Don't have an account?{" "}
           <Link
             href="/register"
-            className="text-[#00A99D] font-bold hover:text-teal-600 transition-colors"
+            className="text-teal-600 font-bold hover:text-teal-700 transition-colors hover:underline underline-offset-4"
           >
-            สมัครสมาชิก
+            Create one now
           </Link>
-        </p>
+        </motion.p>
       </form>
     </div>
   );
