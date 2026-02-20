@@ -397,8 +397,7 @@ END;
 -- ใช้ตอน Reject สลิป หรือ Cancel Booking
 CREATE PROCEDURE `sp_release_seats`(
     IN p_schedule_id VARCHAR(36),
-    IN p_seats       INT,
-    IN p_version     INT
+    IN p_seats       INT
 )
 BEGIN
     UPDATE `TourSchedule`
@@ -406,12 +405,11 @@ BEGIN
         `bookedSeats` = `bookedSeats` - p_seats,
         `version`     = `version` + 1
     WHERE `id`                        = p_schedule_id
-      AND `version`                   = p_version
       AND `bookedSeats` - p_seats     >= 0;
 
     IF ROW_COUNT() = 0 THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'ERR_RELEASE_SEATS: ไม่สามารถคืนที่นั่งได้ (version conflict หรือ bookedSeats ติดลบ)';
+            SET MESSAGE_TEXT = 'ERR_RELEASE_SEATS: ไม่สามารถคืนที่นั่งได้ (bookedSeats ติดลบ)';
     END IF;
 END;
 
@@ -508,5 +506,5 @@ INSERT INTO `Allergy` (`id`, `name`, `description`) VALUES
     (UUID(), 'ไข่',          'แพ้ไข่ทุกประเภท'),
     (UUID(), 'กลูเตน',       'แพ้แป้งสาลี ข้าวบาร์เลย์'),
     (UUID(), 'วีแกน',        'ไม่รับประทานผลิตภัณฑ์จากสัตว์ทุกชนิด'),
-    (UUID(), 'มังสวิรัติ',   'ไม่รับประทานเนื้อสัตว์');
+    (UUID(), 'มังสวิรัติ',   'ไม่รับประทานเนื้อสัตว์'),
     (UUID(), 'อื่นๆ',        'โปรดระบุเพิ่มเติม');
