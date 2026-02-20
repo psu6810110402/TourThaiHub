@@ -1,0 +1,35 @@
+import { Module, forwardRef } from '@nestjs/common';
+import { BullModule } from '@nestjs/bullmq';
+import { BookingProcessor } from './processors/booking.processor';
+import { BookingsModule } from '../bookings/bookings.module';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+
+@Module({
+  imports: [
+    BullModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        connection: {
+          host: configService.get('REDIS_HOST') || 'localhost',
+          port: parseInt(configService.get('REDIS_PORT') || '6379', 10),
+          connectTimeout: 10000, 
+          maxRetriesPerRequest: 3,
+        },
+        defaultJobOptions: {
+          attempts: 5,
+          backoff: { type: 'exponential', delay: 5000 },
+          removeOnComplete: 1000,
+          removeOnFail: false, // Keep failed jobs in DLQ
+        },
+      }),
+      inject: [ConfigService],
+    }),
+    BullModule.registerQueue({
+      name: 'auto-cancel-queue',
+    }),
+    forwardRef(() => BookingsModule),
+  ],
+  providers: [BookingProcessor],
+  exports: [BullModule],
+})
+export class QueuesModule {}
