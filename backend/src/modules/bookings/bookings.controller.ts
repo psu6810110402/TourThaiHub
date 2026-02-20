@@ -1,0 +1,87 @@
+import {
+  Controller,
+  Post,
+  Body,
+  Param,
+  UseGuards,
+  Req,
+  HttpCode,
+  HttpStatus,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
+} from '@nestjs/common';
+import { BookingsService } from './bookings.service';
+import { RejectBookingDto } from './dto/update-booking.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { Role } from '@prisma/client';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { fileTypeFromBuffer } from 'file-type';
+
+@ApiTags('bookings')
+@Controller('bookings')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@ApiBearerAuth()
+export class BookingsController {
+  constructor(private readonly bookingsService: BookingsService) {}
+
+  @Post(':id/payment')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Upload payment slip' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        slip: { type: 'string', format: 'binary' },
+        version: { type: 'integer' },
+      },
+    },
+  })
+  @UseInterceptors(FileInterceptor('slip', { limits: { fileSize: 5 * 1024 * 1024 } })) // 5MB Limit
+  async uploadPaymentSlip(
+    @Param('id') bookingId: string,
+    @UploadedFile() file: any, // Express.Multer.File
+    @Body('version') currentVersion: string, // Multer parses body as string
+    @Req() req: any,
+  ) {
+    if (!file) throw new BadRequestException('ไม่พบไฟล์สลิป');
+
+    const versionInt = parseInt(currentVersion, 10);
+    if (isNaN(versionInt)) {
+      throw new BadRequestException('Version must be a number');
+    }
+
+    // Security: Check Magic Bytes
+    const fileType = await fileTypeFromBuffer(file.buffer);
+    if (!fileType || !['image/jpeg', 'image/png'].includes(fileType.mime)) {
+      throw new BadRequestException('อนุญาตเฉพาะไฟล์รูปภาพ (JPG, PNG) ที่ถูกต้องเท่านั้น');
+    }
+
+    return this.bookingsService.submitPaymentSlip(
+      bookingId, 
+      req.user.userId, 
+      versionInt, 
+      file
+    );
+  }
+
+  @Post(':id/reject')
+  @Roles(Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Reject a booking payment slip' })
+  @ApiResponse({ status: 200, description: 'Booking rejected successfully.' })
+  @ApiResponse({ status: 409, description: 'Concurrent modification or invalid state.' })
+  async rejectBooking(
+    @Param('id') id: string,
+    @Body() dto: RejectBookingDto,
+    @Req() req: any,
+  ) {
+    // req.user from JwtStrategy: { userId, email, role }
+    await this.bookingsService.rejectBooking(id, dto, req.user.userId);
+    return { message: 'Booking rejected successfully' };
+  }
+}

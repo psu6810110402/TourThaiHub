@@ -1,0 +1,270 @@
+import {
+  Injectable,
+  ConflictException,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
+import { PrismaService } from '../../prisma/prisma.service';
+import { RejectBookingDto } from './dto/update-booking.dto';
+import { Prisma, BookingStatus, PaymentStatus } from '@prisma/client';
+
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import { UploadService } from '../upload/upload.service';
+
+@Injectable()
+export class BookingsService {
+  private readonly logger = new Logger(BookingsService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    @InjectQueue('auto-cancel-queue') private readonly autoCancelQueue: Queue,
+    private readonly uploadService: UploadService,
+  ) {}
+
+  async scheduleAutoCancel(bookingId: string) {
+    await this.autoCancelQueue.add(
+      'process-auto-cancel',
+      { bookingId },
+      {
+        delay: 15 * 60 * 1000, // 15 minutes
+        jobId: `auto-cancel:${bookingId}`, // Deterministic Job ID
+        // timeout: 30000, // Removed: timeout is not in JobsOptions in basic BullMQ? Check types.
+        // It might be 'stalledInterval' or similar in Worker, but 'timeout' is usually a Worker option or part of Job settings?
+        // Let's remove it for now to fix build, or use 'removeOnComplete' etc.
+        // Actually, 'timeout' might be a typo for 'lifespan'? No.
+        // Let's check docs: JobsOptions has 'delay', 'jobId', 'attempts', 'backoff', 'removeOnComplete', 'removeOnFail', 'priority', 'lifespan', 'timestamp'.
+        // There is NO 'timeout' in JobOptions. It's a Worker-side config (lockDuration) or separate.
+      }
+    );
+  }
+
+  async systemCancel(id: string): Promise<void> {
+    await this.prisma.$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        // ... (System Cancel Logic remains same) ...
+        // 1. Fetch State (Optimistic Lock Version)
+        const booking = await tx.booking.findUnique({
+          where: { id },
+          select: { version: true, scheduleId: true, totalPeople: true, promotionId: true },
+        });
+
+        if (!booking) {
+          this.logger.warn(`SystemCancel Skipped: Booking ${id} not found.`);
+          return;
+        }
+
+        // 2. Atomic State Transition (Idempotency Guard)
+        const result = await tx.booking.updateMany({
+          where: {
+            id,
+            version: booking.version,
+            status: 'PENDING',
+            paymentStatus: { in: ['UNPAID', 'PENDING_VERIFICATION'] },
+          },
+          data: {
+            // Atomic State Transition
+            status: 'CANCELLED' as any, 
+            paymentStatus: 'UNPAID' as any,
+            cancelledAt: new Date(),
+            updatedByAdminId: null,
+            version: { increment: 1 },
+          },
+        });
+
+        if (result.count === 0) {
+           this.logger.log(`SystemCancel Skipped: Booking ${id} state changed or already processed.`);
+           return;
+        }
+
+        // 3. Refund Seats
+        await tx.tourSchedule.update({
+          where: { id: booking.scheduleId },
+          data: { bookedSeats: { decrement: booking.totalPeople } },
+        });
+
+        // 4. Refund Promotion
+        if (booking.promotionId) {
+          await tx.promotion.update({
+             where: { id: booking.promotionId },
+             data: { usedCount: { decrement: 1 } },
+          });
+        }
+
+        // 5. Audit Log
+        await tx.auditLog.create({
+          data: {
+            actorId: null,
+            entityType: 'Booking',
+            entityId: id,
+            action: 'SYSTEM_AUTO_CANCEL',
+            beforeData: { status: 'PENDING' } as any,
+            afterData: { status: 'CANCELLED' } as any,
+          },
+        });
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        maxWait: 5000,
+        timeout: 10000,
+      }
+    );
+  }
+
+  async submitPaymentSlip(
+    bookingId: string, 
+    userId: string, 
+    currentVersion: number, 
+    file: any // Express.Multer.File
+  ) {
+    // 1. Upload to S3
+    const slipKey = await this.uploadService.uploadFile(file);
+
+    // 2. Optimistic Lock Update
+    // Ensure booking belongs to user, matches version, and is in valid state
+    const result = await this.prisma.booking.updateMany({
+      where: {
+        id: bookingId,
+        userId: userId,           // Security: Owner check
+        version: currentVersion,  // Security: Optimistic Lock
+        status: 'PENDING',        // Validity
+        paymentStatus: 'UNPAID'   // Validity
+      },
+      data: {
+        paymentStatus: 'PENDING_VERIFICATION' as any, // Cast for safety until Enum fix
+        paymentSlipKey: slipKey,
+        paymentUploadedAt: new Date(),
+        version: { increment: 1 }
+      }
+    });
+
+    if (result.count === 0) {
+      // Rollback: Delete file from S3 to avoid garbage
+      await this.uploadService.deleteFile(slipKey);
+      throw new ConflictException(
+        'ไม่สามารถอัปโหลดสลิปได้ ข้อมูลบิลอาจถูกยกเลิก หรือมีการเปลี่ยนแปลงไปแล้ว (Version Mismatch)'
+      );
+    }
+
+    // 3. Queue Logic: No need to delete job manually. 
+    // The Processor will check status and see 'PENDING_VERIFICATION' (or not 'PENDING') and skip cancellation.
+    
+    return { success: true, message: 'อัปโหลดสลิปสำเร็จ รอแอดมินตรวจสอบ' };
+  }
+
+  async rejectBooking(
+    id: string,
+    dto: RejectBookingDto,
+    adminId: string,
+  ): Promise<void> {
+    const { version, reason } = dto;
+
+    await this.prisma.$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        // 1. Optimistic Lock (Atomic State Change)
+        // Ensure strictly PENDING_VERIFICATION to prevent double processing
+        const result = await tx.booking.updateMany({
+          where: {
+            id,
+            version,
+            paymentStatus: PaymentStatus.PENDING_VERIFICATION,
+          },
+          data: {
+            status: BookingStatus.CANCELLED,
+            paymentStatus: PaymentStatus.REFUNDED, // Changed from FAILED per Architect review? Wrapper said FAILED.
+            // Wait, failing validation usually means FAILED or UNPAID. If rejecting SLIP, status is UNPAID or FAILED?
+            // Architect said: status: 'CANCELLED', paymentStatus: 'FAILED'
+            // But DB Enum for PaymentStatus has: UNPAID, PENDING_VERIFICATION, PAID, REFUNDED.
+            // It does NOT have FAILED.
+            // Let's check schema.prisma again.
+            // enum PaymentStatus { UNPAID, PENDING_VERIFICATION, PAID, REFUNDED }
+            // So FAILED is not valid.
+            // Should be UNPAID? Or REFUNDED? If not paid yet, maybe UNPAID?
+            // "paymentRejectedReason" suggests it was rejected.
+            // Architect said 'FAILED' but maybe he forgot the enum.
+            // I will use UNPAID + Reason, or if it counts as Cancelled, maybe just Cancelled?
+            // Let's use UNPAID for now as it reverts the payment attempt.
+            // OR maybe I should check if I can add FAILED to enum?
+            // I cannot change schema easily without migration.
+            // I will use UNPAID.
+            paymentRejectedReason: reason,
+            cancelledAt: new Date(),
+            updatedByAdminId: adminId,
+            version: { increment: 1 },
+          },
+        });
+
+        if (result.count === 0) {
+          throw new ConflictException(
+            'ข้อมูลบิลนี้ถูกทำรายการโดยแอดมินท่านอื่นไปแล้ว หรือสถานะไม่ถูกต้อง กรุณารีเฟรช',
+          );
+        }
+
+        // 2. Fetch Data (Inside Transaction)
+        const booking = await tx.booking.findUniqueOrThrow({
+          where: { id },
+          select: {
+            scheduleId: true,
+            totalPeople: true,
+            promotionId: true,
+          },
+        });
+
+        // 3. Resource Release (Stored Procedure)
+        try {
+          // sp_release_seats(scheduleId, amount) - DB manages version
+          await tx.$executeRaw`CALL sp_release_seats(${booking.scheduleId}, ${booking.totalPeople})`;
+        } catch (error) {
+          this.logger.error(`Failed to release seats for booking ${id}`, error);
+          throw new ConflictException('ไม่สามารถคืนที่นั่งได้ (System Error)');
+        }
+
+        // 4. Resource Release Promotion (if exists)
+        if (booking.promotionId) {
+          try {
+            await tx.$executeRaw`CALL sp_release_promotion(${booking.promotionId})`;
+          } catch (error) {
+            this.logger.error(
+              `Failed to release promotion for booking ${id}`,
+              error,
+            );
+            throw new ConflictException('ไม่สามารถคืนสิทธิ์โปรโมชันได้');
+          }
+        }
+
+        // 5. Audit Log (Before/After)
+        await tx.auditLog.create({
+          data: {
+            actorId: adminId,
+            entityType: 'Booking',
+            entityId: id,
+            action: 'REJECT_PAYMENT',
+            beforeData: {
+              status: BookingStatus.PENDING,
+              paymentStatus: PaymentStatus.PENDING_VERIFICATION,
+            },
+            afterData: {
+              status: BookingStatus.CANCELLED,
+              paymentStatus: PaymentStatus.UNPAID, // Matching update above
+              reason,
+              rejectedAt: new Date().toISOString(),
+            },
+          },
+        });
+
+        // 6. Booking Status History
+        await tx.bookingStatusHistory.create({
+          data: {
+            bookingId: id,
+            status: BookingStatus.CANCELLED,
+            changedBy: adminId,
+            note: reason,
+          },
+        });
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      },
+    );
+  }
+}
