@@ -11,6 +11,7 @@ import { Prisma, BookingStatus, PaymentStatus } from '@prisma/client';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { UploadService } from '../upload/upload.service';
+import { RedisService } from '../../shared/redis/redis.service';
 
 @Injectable()
 export class BookingsService {
@@ -20,6 +21,7 @@ export class BookingsService {
     private prisma: PrismaService,
     @InjectQueue('auto-cancel-queue') private readonly autoCancelQueue: Queue,
     private readonly uploadService: UploadService,
+    private redis: RedisService,
   ) {}
 
   async scheduleAutoCancel(bookingId: string) {
@@ -109,6 +111,9 @@ export class BookingsService {
         timeout: 10000,
       }
     );
+
+    // Invalidate KPI Cache on Booking Cancelled (Pending/AvailableSeats changed)
+    await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidatation Failed', err));
   }
 
   async submitPaymentSlip(
@@ -149,6 +154,9 @@ export class BookingsService {
     // 3. Queue Logic: No need to delete job manually. 
     // The Processor will check status and see 'PENDING_VERIFICATION' (or not 'PENDING') and skip cancellation.
     
+    // Invalidate KPI Cache on Payment Uploaded (Pending Verification increased)
+    await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidatation Failed', err));
+
     return { success: true, message: 'อัปโหลดสลิปสำเร็จ รอแอดมินตรวจสอบ' };
   }
 
@@ -266,5 +274,8 @@ export class BookingsService {
         isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
       },
     );
+
+    // Invalidate KPI Cache on Booking Rejected (Pending/AvailableSeats changed)
+    await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidatation Failed', err));
   }
 }
