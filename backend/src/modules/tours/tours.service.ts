@@ -13,16 +13,12 @@ export class ToursService {
   async findAll() {
     return this.prisma.tour.findMany({
       where: {
-        isActive: true,
         deletedAt: null,
       },
       include: {
         schedules: {
             where: {
                 deletedAt: null,
-                endDate: {
-                    gt: new Date()
-                }
             },
             orderBy: {
                 startDate: 'asc'
@@ -33,6 +29,20 @@ export class ToursService {
         createdAt: 'desc',
       },
     });
+  }
+
+  async findOne(id: string) {
+    const tour = await this.prisma.tour.findUnique({
+      where: { id },
+      include: {
+        schedules: {
+          where: { deletedAt: null },
+          orderBy: { startDate: 'asc' },
+        },
+      },
+    });
+    if (!tour) throw new NotFoundException('Tour not found');
+    return tour;
   }
 
   async create(data: CreateTourDto, files: any[]) {
@@ -65,6 +75,23 @@ export class ToursService {
         isActive: false,
         deletedAt: new Date(),
       }
+    });
+  }
+
+  async update(id: string, data: any) {
+    const tour = await this.prisma.tour.findUnique({ where: { id } });
+    if (!tour) throw new NotFoundException('Tour not found');
+
+    // Handle JSON fields
+    const updateData = { ...data };
+    if (data.highlights) updateData.highlights = JSON.stringify(data.highlights);
+    if (data.included) updateData.included = JSON.stringify(data.included);
+    if (data.excluded) updateData.excluded = JSON.stringify(data.excluded);
+    if (data.images) updateData.images = JSON.stringify(data.images);
+
+    return this.prisma.tour.update({
+      where: { id },
+      data: updateData,
     });
   }
 }

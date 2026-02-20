@@ -24,7 +24,12 @@ export default function LoginForm() {
     setError(null);
 
     try {
-      const response = await api.post("/auth/login", { email, password });
+      const trimmedEmail = email.trim();
+      const trimmedPassword = password.trim();
+      const response = await api.post("/auth/login", {
+        email: trimmedEmail,
+        password: trimmedPassword,
+      });
       const { user, access_token } = response.data;
 
       setUser(user);
@@ -72,10 +77,10 @@ export default function LoginForm() {
           </svg>
         </div>
         <h2 className="text-3xl font-bold tracking-tight text-slate-900 mb-2">
-          Welcome back
+          ยินดีต้อนรับกลับมา
         </h2>
         <p className="text-sm text-slate-500 font-medium">
-          Enter your credentials to access TourThaiHub
+          กรอกข้อมูลเพื่อเข้าสู่ระบบ TourThaiHub
         </p>
       </motion.div>
 
@@ -98,7 +103,7 @@ export default function LoginForm() {
             transition={{ duration: 0.5, delay: 0.1 }}
           >
             <label className="block text-sm font-semibold text-slate-700 mb-2">
-              Email Address
+              อีเมล
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors group-focus-within:text-teal-600">
@@ -122,13 +127,13 @@ export default function LoginForm() {
           >
             <div className="flex items-center justify-between mb-2">
               <label className="block text-sm font-semibold text-slate-700">
-                Password
+                รหัสผ่าน
               </label>
               <Link
                 href="/forgot-password"
                 className="text-xs font-semibold text-teal-600 hover:text-teal-700 transition-colors hover:underline underline-offset-4"
               >
-                Forgot password?
+                ลืมรหัสผ่าน?
               </Link>
             </div>
             <div className="relative group">
@@ -157,11 +162,11 @@ export default function LoginForm() {
           {isLoading ? (
             <>
               <Loader2 className="animate-spin h-5 w-5 text-teal-400" />
-              Signing in...
+              กำลังเข้าสู่ระบบ...
             </>
           ) : (
             <>
-              Sign in to account
+              เข้าสู่ระบบ
               <ArrowRight className="w-4 h-4 text-slate-400" />
             </>
           )}
@@ -173,12 +178,12 @@ export default function LoginForm() {
           transition={{ delay: 0.4 }}
           className="text-center text-sm text-slate-500 font-medium pt-4"
         >
-          Don't have an account?{" "}
+          ยังไม่มีบัญชี?{" "}
           <Link
             href="/register"
             className="text-teal-600 font-bold hover:text-teal-700 transition-colors hover:underline underline-offset-4"
           >
-            Create one now
+            สมัครสมาชิก
           </Link>
         </motion.p>
       </form>

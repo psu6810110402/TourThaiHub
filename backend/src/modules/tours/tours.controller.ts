@@ -2,6 +2,7 @@ import { Body, Controller, Get, Patch, Post, Param, UseGuards, UsePipes, Validat
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ToursService } from './tours.service';
 import { CreateTourDto } from './dto/create-tour.dto';
+import { UpdateTourDto } from './dto/update-tour.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -26,6 +27,19 @@ export class ToursController {
     @UploadedFiles() files: any[], // Array of Express.Multer.File
   ) {
     return this.toursService.create(createTourDto, files);
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.toursService.findOne(id);
+  }
+
+  @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  update(@Param('id') id: string, @Body() updateTourDto: UpdateTourDto) {
+    return this.toursService.update(id, updateTourDto);
   }
 
   @Patch(':id/soft-delete')

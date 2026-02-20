@@ -31,7 +31,7 @@ const RegisterPage: React.FC = () => {
             className="flex items-center gap-2 text-white/80 hover:text-white transition-colors w-fit group"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-            <span className="font-medium text-sm">Back to website</span>
+            <span className="font-medium text-sm">กลับสู่หน้าหลัก</span>
           </Link>
 
           <div className="mb-12">
@@ -41,8 +41,8 @@ const RegisterPage: React.FC = () => {
               transition={{ delay: 0.3 }}
               className="text-4xl lg:text-5xl font-bold text-white leading-tight mb-4"
             >
-              Start your journey <br />
-              with us today.
+              เริ่มต้นการเดินทางของคุณ <br />
+              กับเราวันนี้
             </motion.h1>
             <motion.p
               initial={{ opacity: 0 }}
@@ -50,8 +50,7 @@ const RegisterPage: React.FC = () => {
               transition={{ delay: 0.5 }}
               className="text-slate-300 text-lg max-w-md"
             >
-              Join thousands of travelers exploring the hidden gems and
-              unforgettable experiences of Thailand.
+              ร่วมเป็นส่วนหนึ่งของนักเดินทางหลายพันคนที่ค้นพบสถานที่ซ่อนเร้นและประสบการณ์ที่ไม่มีวันลืมทั่วประเทศไทย
             </motion.p>
           </div>
         </div>
@@ -66,7 +65,7 @@ const RegisterPage: React.FC = () => {
             className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors bg-white/50 backdrop-blur-md px-4 py-2 rounded-full border border-slate-200 shadow-sm text-sm font-medium"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back
+            กลับ
           </Link>
         </div>
 

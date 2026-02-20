@@ -31,7 +31,7 @@ const Login: React.FC = () => {
             className="flex items-center gap-2 text-white/80 hover:text-white transition-colors w-fit group"
           >
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
-            <span className="font-medium text-sm">Back to website</span>
+            <span className="font-medium text-sm">กลับสู่หน้าหลัก</span>
           </Link>
 
           <div className="mb-12">
@@ -51,8 +51,8 @@ const Login: React.FC = () => {
               transition={{ delay: 0.5 }}
               className="text-slate-300 text-lg max-w-md"
             >
-              Login to manage your bookings, browse exclusive packages, and
-              start your next adventure.
+              เข้าสู่ระบบเพื่อจัดการการจอง ค้นหาแพ็คเกจสุดพิเศษ
+              และเริ่มต้นการเดินทางครั้งต่อไปของคุณ
             </motion.p>
           </div>
         </div>
@@ -67,7 +67,7 @@ const Login: React.FC = () => {
             className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors bg-white/50 backdrop-blur-md px-4 py-2 rounded-full border border-slate-200 shadow-sm text-sm font-medium"
           >
             <ArrowLeft className="w-4 h-4" />
-            Back
+            กลับ
           </Link>
         </div>
 

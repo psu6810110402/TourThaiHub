@@ -8,6 +8,9 @@ const secretKey = new TextEncoder().encode(
 );
 
 export async function middleware(request: NextRequest) {
+  // --- TEMPORARILY DISABLED FOR DEVELOPMENT ---
+  return NextResponse.next();
+  /*
   // 1. Get the access token from cookies
   const token = request.cookies.get('access_token')?.value;
 
@@ -31,6 +34,7 @@ export async function middleware(request: NextRequest) {
     // 6. Token is invalid or expired
     return NextResponse.redirect(new URL('/login', request.url));
   }
+  */
 }
 
 // Ensure middleware only runs on /admin routes

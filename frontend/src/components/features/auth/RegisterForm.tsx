@@ -92,10 +92,10 @@ export function RegisterForm() {
           </svg>
         </div>
         <h2 className="text-3xl font-bold tracking-tight text-slate-900 mb-2">
-          Create an account
+          สร้างบัญชีผู้ใช้
         </h2>
         <p className="text-sm text-slate-500 font-medium">
-          Join TourThaiHub and start exploring today.
+          เข้าร่วม TourThaiHub เพื่อค้นหาทริปที่คุณใฝ่ฝัน
         </p>
       </motion.div>
 
@@ -120,7 +120,7 @@ export function RegisterForm() {
           >
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                First Name
+                ชื่อ
               </label>
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
@@ -131,21 +131,21 @@ export function RegisterForm() {
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
-                  placeholder="John"
+                  placeholder="สมชาย"
                   required
                 />
               </div>
             </div>
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-                Last Name
+                นามสกุล
               </label>
               <input
                 type="text"
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
                 className="block w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
-                placeholder="Doe"
+                placeholder="ใจดี"
                 required
               />
             </div>
@@ -157,7 +157,7 @@ export function RegisterForm() {
             transition={{ duration: 0.5, delay: 0.2 }}
           >
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-              Email Address
+              อีเมล
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
@@ -180,7 +180,7 @@ export function RegisterForm() {
             transition={{ duration: 0.5, delay: 0.3 }}
           >
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-              Password
+              รหัสผ่าน
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
@@ -191,7 +191,7 @@ export function RegisterForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
-                placeholder="At least 6 characters"
+                placeholder="อย่างน้อย 6 ตัวอักษร"
                 minLength={6}
                 required
               />
@@ -215,7 +215,7 @@ export function RegisterForm() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
-                placeholder="Confirm password"
+                placeholder="กรอกรหัสผ่านอีกครั้ง"
                 minLength={6}
                 required
               />
@@ -244,15 +244,15 @@ export function RegisterForm() {
               htmlFor="tos"
               className="font-medium text-slate-600 hover:cursor-pointer select-none"
             >
-              I agree to the{" "}
+              ฉันยอมรับ{" "}
               <Link
                 href="/terms"
                 className="text-slate-900 font-bold hover:underline underline-offset-4"
                 target="_blank"
               >
-                Terms of Service
+                ข้อกำหนดและเงื่อนไขการใช้งาน
               </Link>{" "}
-              and Privacy Policy
+              และนโยบายความเป็นส่วนตัว
             </label>
           </div>
         </motion.div>
@@ -267,11 +267,11 @@ export function RegisterForm() {
           {isLoading ? (
             <>
               <Loader2 className="animate-spin h-5 w-5 text-slate-400" />
-              Creating account...
+              กำลังสร้างบัญชี...
             </>
           ) : (
             <>
-              Create account
+              สมัครสมาชิก
               <ArrowRight className="w-4 h-4 text-slate-400" />
             </>
           )}
@@ -283,12 +283,12 @@ export function RegisterForm() {
           transition={{ delay: 0.6 }}
           className="text-center text-sm text-slate-500 font-medium pt-4"
         >
-          Already have an account?{" "}
+          มีบัญชีอยู่แล้ว?{" "}
           <Link
             href="/login"
             className="text-slate-900 font-bold hover:text-slate-700 transition-colors hover:underline underline-offset-4"
           >
-            Sign in instead
+            เข้าสู่ระบบ
           </Link>
         </motion.p>
       </form>
