@@ -94,6 +94,7 @@ export default function BookingForm({ tour }: { tour: Tour }) {
       const data = await res.json();
       localStorage.removeItem("booking_idempotency_key"); // Clear key on success
       router.push(`/payment/${data.id}`);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
       alert(error.message || "An error occurred");
     } finally {

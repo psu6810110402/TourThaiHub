@@ -27,12 +27,12 @@ export const fetchTours = async (category?: string) => {
   return response.data;
 };
 
-export const loginApi = async (credentials: any) => {
+export const loginApi = async (credentials: Record<string, unknown>) => {
   const response = await api.post('/auth/login', credentials);
   return response.data; 
 };
 
-export const registerApi = async (userData: any) => {
+export const registerApi = async (userData: Record<string, unknown>) => {
   const response = await api.post('/auth/register', userData);
   return response.data;
 };

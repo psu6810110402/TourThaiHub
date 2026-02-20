@@ -1,4 +1,5 @@
 interface TourFiltersProps {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   onFilterChange?: (filters: any) => void;
 }
 
