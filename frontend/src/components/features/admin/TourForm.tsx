@@ -46,7 +46,7 @@ type TourFormValues = z.infer<typeof tourSchema>;
 
 export default function TourForm() {
   const { token } = useAuthStore();
-  const [images, setImages] = useState<string[]>([]);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [highlights, setHighlights] = useState<string[]>([]);
   const [included, setIncluded] = useState<string[]>([]); // Added state for included
   const [excluded, setExcluded] = useState<string[]>([]); // Added state for excluded
@@ -71,31 +71,33 @@ export default function TourForm() {
   const onSubmit = async (data: TourFormValues) => {
     setIsLoading(true);
     try {
-      // ✅ รวมข้อมูลจาก Form (React Hook Form) เข้ากับ State ที่แยกไว้
-      const payload = {
-        ...data,
-        isActive: data.isActive ?? true, // Default to true if undefined
-        images:
-          images.length > 0
-            ? images
-            : [
-                "https://images.unsplash.com/photo-1544551763-46a42a463658?auto=format&fit=crop&q=80&w=800",
-              ], // กันเหนียวเผื่อลืมใส่รูป
-        highlights,
-        included,
-        excluded,
-      };
+      const formData = new FormData();
+      formData.append("name", data.name);
+      formData.append("description", data.description);
+      formData.append("price", data.price.toString());
+      formData.append("duration", data.duration);
+      formData.append("location", data.location);
+      formData.append("type", data.type);
+      formData.append("minPeople", data.minPeople.toString());
+      formData.append("maxPeople", data.maxPeople.toString());
+      formData.append("isActive", (data.isActive ?? true).toString());
 
-      // ✅ แก้ Port เป็น 3000
+      formData.append("highlights", JSON.stringify(highlights));
+      formData.append("included", JSON.stringify(included));
+      formData.append("excluded", JSON.stringify(excluded));
+
+      imageFiles.forEach((file) => {
+        formData.append("images", file);
+      });
+
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api"}/tours`,
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`, // ต้องมี Token นี้นะ
+            Authorization: `Bearer ${token}`, // Let browser set Content-Type w/ boundary
           },
-          body: JSON.stringify(payload),
+          body: formData,
         },
       );
 
@@ -106,7 +108,7 @@ export default function TourForm() {
 
       toast.success("Tour created successfully!");
       reset();
-      setImages([]);
+      setImageFiles([]);
       setHighlights([]);
       setIncluded([]);
       setExcluded([]);
@@ -242,38 +244,32 @@ export default function TourForm() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Images Array */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-medium">Images (URLs)</label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleAddItem(setImages, images)}
-                >
-                  <Plus className="h-4 w-4 mr-1" /> Add
-                </Button>
-              </div>
-              <div className="space-y-2">
-                {images.map((img, idx) => (
+              <label className="text-sm font-medium">Images (Upload)</label>
+              <Input
+                type="file"
+                multiple
+                accept="image/*"
+                onChange={(e) => {
+                  if (e.target.files) {
+                    setImageFiles(Array.from(e.target.files));
+                  }
+                }}
+              />
+              <div className="space-y-2 mt-2">
+                {imageFiles.map((file, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center gap-2 p-2 border rounded-md"
+                    className="flex items-center gap-2 p-2 border rounded-md bg-slate-50"
                   >
                     <ImageIcon className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-xs truncate flex-1">{img}</span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleRemoveItem(setImages, images, idx)}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+                    <span className="text-xs truncate flex-1">
+                      {file.name} ({(file.size / 1024).toFixed(1)} KB)
+                    </span>
                   </div>
                 ))}
-                {images.length === 0 && (
+                {imageFiles.length === 0 && (
                   <p className="text-xs text-muted-foreground italic">
-                    No images added
+                    No images selected
                   </p>
                 )}
               </div>

@@ -1,5 +1,5 @@
-import { IsArray, IsBoolean, IsEnum, IsInt, IsNotEmpty, IsNumber, IsString, Min, ValidateIf, ValidateNested } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsArray, IsBoolean, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min, ValidateIf } from 'class-validator';
+import { Type, Transform } from 'class-transformer';
 import { TourType } from '@prisma/client';
 
 export class CreateTourDto {
@@ -13,6 +13,7 @@ export class CreateTourDto {
 
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Type(() => Number)
   price: number;
 
   @IsString()
@@ -25,18 +26,22 @@ export class CreateTourDto {
 
   @IsArray()
   @IsString({ each: true })
-  images: string[];
+  @IsOptional()
+  images?: string[];
 
   @IsArray()
   @IsString({ each: true })
+  @Transform(({ value }) => (typeof value === 'string' ? JSON.parse(value) : value))
   highlights: string[];
 
   @IsArray()
   @IsString({ each: true })
+  @Transform(({ value }) => (typeof value === 'string' ? JSON.parse(value) : value))
   included: string[];
 
   @IsArray()
   @IsString({ each: true })
+  @Transform(({ value }) => (typeof value === 'string' ? JSON.parse(value) : value))
   excluded: string[];
 
   @IsEnum(TourType)
@@ -44,13 +49,16 @@ export class CreateTourDto {
 
   @IsInt()
   @Min(1)
+  @Type(() => Number)
   minPeople: number;
 
   @IsInt()
   @Min(1)
+  @Type(() => Number)
   @ValidateIf((o) => o.maxPeople >= o.minPeople)
   maxPeople: number;
 
   @IsBoolean()
+  @Transform(({ value }) => value === 'true' || value === true || value === 1)
   isActive: boolean;
 }

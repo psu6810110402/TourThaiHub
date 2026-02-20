@@ -26,5 +26,19 @@ export const adminApi = {
   rejectBooking: async (bookingId: string, data: { version: number; reason: string }) => {
     const response = await api.post(`/bookings/${bookingId}/reject`, data);
     return response.data;
+  },
+  
+  // Tours & Schedules Methods
+  getTours: async () => {
+    const response = await api.get('/tours');
+    return response.data;
+  },
+  softDeleteTour: async (tourId: string) => {
+    const response = await api.patch(`/tours/${tourId}/soft-delete`);
+    return response.data;
+  },
+  massCancelSchedule: async (scheduleId: string, reason: string) => {
+    const response = await api.post(`/schedules/${scheduleId}/mass-cancel`, { reason });
+    return response.data;
   }
 };
