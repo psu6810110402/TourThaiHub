@@ -278,4 +278,112 @@ export class BookingsService {
     // Invalidate KPI Cache on Booking Rejected (Pending/AvailableSeats changed)
     await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidatation Failed', err));
   }
+
+  async approveBooking(id: string, version: number, adminId: string): Promise<void> {
+    const result = await this.prisma.booking.updateMany({
+      where: {
+        id,
+        version,
+        paymentStatus: PaymentStatus.PENDING_VERIFICATION,
+        status: BookingStatus.PENDING,
+      },
+      data: {
+        status: BookingStatus.CONFIRMED,
+        paymentStatus: PaymentStatus.PAID,
+        confirmedAt: new Date(),
+        paymentVerifiedAt: new Date(),
+        paymentVerifiedBy: adminId,
+        updatedByAdminId: adminId,
+        version: { increment: 1 },
+      },
+    });
+
+    if (result.count === 0) {
+      throw new ConflictException(
+        'ไม่สามารถอนุมัติได้ ข้อมูลเวอร์ชันไม่ตรงกัน หรือรายการถูกจัดการไปแล้ว',
+      );
+    }
+
+    // Insert Audit Log manually outside transaction for simplicity
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: adminId,
+        entityType: 'Booking',
+        entityId: id,
+        action: 'APPROVE_PAYMENT',
+        beforeData: { status: 'PENDING', paymentStatus: 'PENDING_VERIFICATION' },
+        afterData: { status: 'CONFIRMED', paymentStatus: 'PAID' },
+      }
+    });
+
+    await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidatation Failed', err));
+  }
+
+  async findAllAdmin(params: {
+    page: number;
+    limit: number;
+    status?: BookingStatus;
+    paymentStatus?: PaymentStatus;
+    search?: string;
+  }) {
+    const { page, limit, status, paymentStatus, search } = params;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.BookingWhereInput = {
+      ...(status && { status }),
+      ...(paymentStatus && { paymentStatus }),
+      ...(search && {
+        OR: [
+          { bookingCode: { contains: search } },
+          { user: { email: { contains: search } } },
+          { contactName: { contains: search } },
+        ],
+      }),
+    };
+
+    const [total, data] = await Promise.all([
+      this.prisma.booking.count({ where }),
+      this.prisma.booking.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          user: { select: { id: true, email: true, firstName: true, lastName: true } },
+          schedule: { 
+            select: { 
+              id: true, startDate: true, endDate: true, timeSlotName: true,
+              tour: { select: { id: true, name: true } }
+            } 
+          },
+          promotion: { select: { id: true, code: true } }
+        },
+      }),
+    ]);
+
+    // Format S3 URLs for viewing if a slip exists
+    const enhancedData = await Promise.all(
+      data.map(async (booking) => {
+        let presignedUrl = null;
+        if (booking.paymentSlipKey) {
+           try {
+             presignedUrl = await this.uploadService.getPresignedUrl(booking.paymentSlipKey);
+           } catch {
+             this.logger.warn(`Failed to generate URL for slip ${booking.paymentSlipKey}`);
+           }
+        }
+        return { ...booking, paymentSlipUrl: presignedUrl };
+      })
+    );
+
+    return {
+      data: enhancedData,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
 }

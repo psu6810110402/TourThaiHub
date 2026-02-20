@@ -16,10 +16,11 @@ import { RejectBookingDto } from './dto/update-booking.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
-import { Role } from '@prisma/client';
+import { Role, BookingStatus, PaymentStatus } from '@prisma/client';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { fileTypeFromBuffer } from 'file-type';
+import { Get, Query } from '@nestjs/common';
 
 @ApiTags('bookings')
 @Controller('bookings')
@@ -27,6 +28,25 @@ import { fileTypeFromBuffer } from 'file-type';
 @ApiBearerAuth()
 export class BookingsController {
   constructor(private readonly bookingsService: BookingsService) {}
+
+  @Get('admin')
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: 'Get all bookings for admin dashboard' })
+  async getAdminBookings(
+    @Query('page') page: string = '1',
+    @Query('limit') limit: string = '10',
+    @Query('status') status?: BookingStatus,
+    @Query('paymentStatus') paymentStatus?: PaymentStatus,
+    @Query('search') search?: string,
+  ) {
+    return this.bookingsService.findAllAdmin({
+      page: parseInt(page, 10),
+      limit: parseInt(limit, 10),
+      status,
+      paymentStatus,
+      search,
+    });
+  }
 
   @Post(':id/payment')
   @HttpCode(HttpStatus.OK)
@@ -83,5 +103,18 @@ export class BookingsController {
     // req.user from JwtStrategy: { userId, email, role }
     await this.bookingsService.rejectBooking(id, dto, req.user.userId);
     return { message: 'Booking rejected successfully' };
+  }
+
+  @Post(':id/approve')
+  @Roles(Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Approve a booking payment slip' })
+  async approveBooking(
+    @Param('id') id: string,
+    @Body('version') version: number,
+    @Req() req: any,
+  ) {
+    await this.bookingsService.approveBooking(id, version, req.user.userId);
+    return { message: 'Booking approved successfully' };
   }
 }

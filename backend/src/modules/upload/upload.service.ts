@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { ConfigService } from '@nestjs/config';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -44,5 +45,19 @@ export class UploadService {
   async deleteFile(fileKey: string): Promise<void> {
     // Implement delete logic if needed for rollback
     // For now, we focus on upload
+  }
+
+  async getPresignedUrl(fileKey: string, expiresIn: number = 3600): Promise<string> {
+    try {
+      const command = new GetObjectCommand({
+        Bucket: this.bucketName,
+        Key: fileKey,
+      });
+      // URL expires in 1 hour by default
+      return await getSignedUrl(this.s3Client, command, { expiresIn });
+    } catch (error) {
+       this.logger.error(`Failed to generate presigned URL for ${fileKey}: ${error.message}`, error.stack);
+       throw error;
+    }
   }
 }
