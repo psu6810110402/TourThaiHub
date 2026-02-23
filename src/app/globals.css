@@ -1,1 +1,13 @@
 @import "tailwindcss";
+
+/* ซ่อน Scrollbar สำหรับทุกเบราว์เซอร์ */
+.hide-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.hide-scrollbar {
+    -ms-overflow-style: none;
+    /* IE and Edge */
+    scrollbar-width: none;
+    /* Firefox */
+}

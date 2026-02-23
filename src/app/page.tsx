@@ -76,15 +76,15 @@ const Home: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { name: 'ทริปเกาะพีพี - อ่าวมาหยา', img: '/pp.png' },
-              { name: 'ทริปกระบี่ - ทะเลแหวก', img: '/pp.png' },
-              { name: 'ทริปเชียงใหม่ - ดอยสุเทพ', img: '/pp.png' },
-              { name: 'ทริปกรุงเทพ - วัดอรุณ', img: '/pp.png' }
+              { name: 'ทริปเกาะพีพี - อ่าวมาหยา', url: '/maya.jpg' },
+              { name: 'ทริปกระบี่ - ทะเลแหวก', url: '/wang.jpg' },
+              { name: 'ทริปเชียงใหม่ - ดอยสุเทพ', url: '/suthep.jpg' },
+              { name: 'ทริปกรุงเทพ - วัดอรุณ', url: '/wat.jpg' }
             ].map((trip, index) => (
               <div key={index} className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all border border-gray-100 group cursor-pointer">
                 <div className="overflow-hidden h-48">
                   <img
-                    src={trip.img}
+                    src={trip.url}
                     className="w-full h-full object-cover group-hover:scale-110 transition duration-500"
                     alt={trip.name}
                   />
