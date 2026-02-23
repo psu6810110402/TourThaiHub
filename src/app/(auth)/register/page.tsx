@@ -56,7 +56,7 @@ export default function RegisterPage() {
                     <form className="space-y-5">
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">ชื่อเต็มของคุณ</label>
-                            <input type="text" placeholder="สมุทร สาคร" className="w-full px-5 py-4 rounded-full border border-gray-300 focus:outline-none focus:border-[#17C671] focus:ring-1 focus:ring-[#17C671] transition" />
+                            <input type="text" placeholder="ชื่อ-นามสกุล" className="w-full px-5 py-4 rounded-full border border-gray-300 focus:outline-none focus:border-[#17C671] focus:ring-1 focus:ring-[#17C671] transition" />
                         </div>
 
                         <div>

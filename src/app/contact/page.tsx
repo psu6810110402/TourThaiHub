@@ -32,11 +32,16 @@ export default function ContactPage() {
                         </div>
                     </div>
 
-                    {/* Social Icons */}
+                    {/* Social Icons (ปรับให้เหลือแค่ Google และ Facebook) */}
                     <div className="flex gap-4 z-10 mt-8">
-                        <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center">G</div>
-                        <div className="w-10 h-10 bg-white text-emerald-500 rounded-full flex items-center justify-center font-bold">IG</div>
-                        <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center">Fa</div>
+                        {/* Google Logo */}
+                        <div className="w-10 h-10 bg-white text-[#10B981] rounded-full flex items-center justify-center font-bold text-xl cursor-pointer hover:bg-gray-100 transition-colors">
+                            G
+                        </div>
+                        {/* Facebook Logo */}
+                        <div className="w-10 h-10 bg-white text-[#10B981] rounded-full flex items-center justify-center font-bold text-xl cursor-pointer hover:bg-gray-100 transition-colors">
+                            f
+                        </div>
                     </div>
 
                     {/* Decorative Circles (ตกแต่งลวดลายมุมขวาล่าง) */}
@@ -51,11 +56,11 @@ export default function ContactPage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div className="flex flex-col border-b border-gray-300">
                                 <label className="text-sm text-gray-500 mb-1">ชื่อจริง</label>
-                                <input type="text" className="focus:outline-none py-2 w-full text-gray-800" />
+                                <input type="text" className="focus:outline-none py-2 w-full text-gray-800 bg-transparent" />
                             </div>
                             <div className="flex flex-col border-b border-gray-300">
                                 <label className="text-sm text-gray-500 mb-1">นามสกุล</label>
-                                <input type="text" className="focus:outline-none py-2 w-full text-gray-800" />
+                                <input type="text" className="focus:outline-none py-2 w-full text-gray-800 bg-transparent" />
                             </div>
                         </div>
 
@@ -63,11 +68,11 @@ export default function ContactPage() {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                             <div className="flex flex-col border-b border-gray-300">
                                 <label className="text-sm text-gray-500 mb-1">อีเมล</label>
-                                <input type="email" className="focus:outline-none py-2 w-full text-gray-800" />
+                                <input type="email" className="focus:outline-none py-2 w-full text-gray-800 bg-transparent" />
                             </div>
                             <div className="flex flex-col border-b border-gray-300">
                                 <label className="text-sm text-gray-500 mb-1">หมายเลขโทรศัพท์</label>
-                                <input type="tel" className="focus:outline-none py-2 w-full text-gray-800" />
+                                <input type="tel" className="focus:outline-none py-2 w-full text-gray-800 bg-transparent" />
                             </div>
                         </div>
 
@@ -93,7 +98,7 @@ export default function ContactPage() {
                         {/* Message Area */}
                         <div className="flex flex-col border-b border-gray-300 pt-4">
                             <label className="text-sm text-gray-500 mb-1">ข้อความ</label>
-                            <input type="text" placeholder="ส่งข้อความของคุณ" className="focus:outline-none py-2 w-full text-gray-800" />
+                            <input type="text" placeholder="ส่งข้อความของคุณ" className="focus:outline-none py-2 w-full text-gray-800 bg-transparent" />
                         </div>
 
                         {/* Submit Button */}
