@@ -5,7 +5,7 @@ import LoginForm from "@/components/features/auth/LoginForm";
 
 const Login: React.FC = () => {
   return (
-    <div className="flex h-screen w-full bg-white overflow-hidden">
+    <div className="flex min-h-screen w-full bg-white overflow-hidden">
       {/* 1. Left Side - Image Section */}
       <div className="hidden md:flex w-1/2 relative">
         <img
