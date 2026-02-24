@@ -25,6 +25,7 @@ export function useAuth() {
     checkAuth();
   }, []);
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const login = async (email: string, password: string) => {
     // TODO: Implement login
   };

@@ -4,7 +4,7 @@ import { jwtVerify } from 'jose';
 // Get the secret from environment variable (ensure it matches the NestJS backend JWT secret)
 // Note: Since this is edge runtime, we must encode the secret.
 const secretKey = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'super-secret-key-please-change-in-production' 
+  process.env.JWT_SECRET || 'super-secret-key-please-change-in-production'
 );
 
 export async function middleware(request: NextRequest) {
@@ -27,7 +27,7 @@ export async function middleware(request: NextRequest) {
 
     // 5. Authorized! Let them proceed
     return NextResponse.next();
-  } catch (error) {
+  } catch {
     // 6. Token is invalid or expired
     return NextResponse.redirect(new URL('/login', request.url));
   }
