@@ -14,6 +14,8 @@ import {
   Clock,
 } from "lucide-react";
 
+import { useTours, Tour } from "@/hooks/useTours";
+
 const TOUR_CARDS = [
   {
     id: 1,
@@ -71,6 +73,7 @@ const GALLERY_IMAGES = [
 export default function HomePage() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
+  const { tours, loading, error } = useTours();
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -198,63 +201,87 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* 4 Cards Grid Component */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {TOUR_CARDS.map((tour) => (
-              <Link
-                href={`/tours`}
-                key={`dest-${tour.id}`}
-                className="bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col h-full"
-              >
-                <div className="relative h-44 rounded-2xl overflow-hidden mb-4">
-                  <Image
-                    src={tour.img}
-                    alt={tour.title}
-                    fill
-                    className="object-cover group-hover:scale-110 transition-transform duration-500"
-                  />
-                  <div className="absolute top-3 right-3 bg-white/90 backdrop-blur p-2 rounded-full text-gray-400 hover:text-red-500 transition-colors z-10 shadow-sm">
-                    <Heart className="w-4 h-4" />
+          {/* 4 Cards Grid Component (Data Fetching with React Query) */}
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm flex flex-col h-72 animate-pulse">
+                  <div className="h-44 bg-gray-200 rounded-2xl mb-4 w-full"></div>
+                  <div className="h-4 bg-gray-200 w-3/4 mb-3 rounded"></div>
+                  <div className="h-3 bg-gray-200 w-1/2 mb-4 rounded"></div>
+                  <div className="mt-auto pt-3 border-t border-gray-100 flex justify-between">
+                    <div className="h-3 bg-gray-200 w-1/4 rounded"></div>
+                    <div className="h-4 bg-gray-200 w-1/3 rounded"></div>
                   </div>
                 </div>
-                <div className="px-1.5 flex flex-col flex-1">
-                  <h3 className="font-bold text-lg text-gray-900 mb-1">
-                    {tour.title}
-                  </h3>
-
-                  <div className="flex items-center gap-1.5 text-gray-500 text-xs mb-3">
-                    <MapPin className="w-3.5 h-3.5 shrink-0 text-gray-400" />
-                    <span className="truncate">{tour.location}</span>
-                  </div>
-
-                  <div className="flex items-center flex-wrap gap-y-2 justify-between text-xs mb-4 mt-auto">
-                    <div className="flex items-center text-gray-600">
-                      <Clock className="w-3.5 h-3.5 text-[#00A99D] mr-1.5 shrink-0" />
-                      <span>{tour.time}</span>
-                    </div>
-                    <div className="flex items-center">
-                      <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400 mr-1 shrink-0" />
-                      <span className="font-bold text-gray-700">
-                        {tour.rating}
-                      </span>
-                      <span className="text-gray-400 ml-1">
-                        ({tour.reviews})
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
-                    <div className="text-gray-400 text-[11px] font-medium">
-                      ราคาเริ่มต้น
-                    </div>
-                    <div className="text-[#00A99D] font-bold text-lg">
-                      {tour.price.toLocaleString()} ฿
+              ))}
+            </div>
+          ) : error ? (
+            <div className="text-center py-10 bg-red-50 text-red-500 rounded-2xl border border-red-100">
+              ไม่สามารถโหลดข้อมูลทัวร์ได้: {error}
+            </div>
+          ) : tours.length === 0 ? (
+            <div className="text-center py-10 text-gray-500 border border-gray-100 rounded-2xl bg-white">
+              ยังไม่มีแพ็กเกจทัวร์เปิดให้บริการในขณะนี้
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {tours.slice(0, 4).map((tour: Tour) => (
+                <Link
+                  href={`/tours/${tour.id}`}
+                  key={`dest-${tour.id}`}
+                  className="bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col h-full"
+                >
+                  <div className="relative h-44 rounded-2xl overflow-hidden mb-4">
+                    <Image
+                      src={tour.img || tour.images?.[0] || "https://placehold.co/600x400?text=No+Image"}
+                      alt={tour.title || tour.name || "Tour"}
+                      fill
+                      className="object-cover group-hover:scale-110 transition-transform duration-500"
+                    />
+                    <div className="absolute top-3 right-3 bg-white/90 backdrop-blur p-2 rounded-full text-gray-400 hover:text-red-500 transition-colors z-10 shadow-sm">
+                      <Heart className="w-4 h-4" />
                     </div>
                   </div>
-                </div>
-              </Link>
-            ))}
-          </div>
+                  <div className="px-1.5 flex flex-col flex-1">
+                    <h3 className="font-bold text-lg text-gray-900 mb-1 line-clamp-1">
+                      {tour.title || tour.name}
+                    </h3>
+
+                    <div className="flex items-center gap-1.5 text-gray-500 text-xs mb-3">
+                      <MapPin className="w-3.5 h-3.5 shrink-0 text-gray-400" />
+                      <span className="truncate">{tour.location || "ประเทศไทย"}</span>
+                    </div>
+
+                    <div className="flex items-center flex-wrap gap-y-2 justify-between text-xs mb-4 mt-auto">
+                      <div className="flex items-center text-gray-600">
+                        <Clock className="w-3.5 h-3.5 text-[#00A99D] mr-1.5 shrink-0" />
+                        <span>{tour.time || tour.duration || "1 วัน"}</span>
+                      </div>
+                      <div className="flex items-center">
+                        <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400 mr-1 shrink-0" />
+                        <span className="font-bold text-gray-700">
+                          {tour.rating || "4.5"}
+                        </span>
+                        <span className="text-gray-400 ml-1">
+                          ({tour.reviews || "100"})
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
+                      <div className="text-gray-400 text-[11px] font-medium">
+                        ราคาเริ่มต้น
+                      </div>
+                      <div className="text-[#00A99D] font-bold text-lg">
+                        {(tour.price || 0).toLocaleString()} ฿
+                      </div>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
         </section>
       </div>
 

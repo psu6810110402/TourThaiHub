@@ -37,6 +37,7 @@ export default function BookingForm({ tour }: { tour: Tour }) {
   const [selectedSchedule, setSelectedSchedule] = useState<string | null>(null);
   const [totalPeople, setTotalPeople] = useState(1);
   const [attendees, setAttendees] = useState<Attendee[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [contact, setContact] = useState({
     name: "",
     email: "",
