@@ -4,11 +4,18 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
+import { Role } from '@prisma/client';
 
 export interface JwtPayload {
   sub: string;
   email: string;
-  role: string;
+  role: Role;
+}
+
+export interface RequestUser {
+  userId: string;
+  email: string;
+  role: Role;
 }
 
 @Injectable()
@@ -17,25 +24,58 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private configService: ConfigService,
     private prisma: PrismaService,
   ) {
+    const secret = configService.get<string>('JWT_SECRET');
+
+    // Fail-Safe Default: REFUSE to start if no JWT_SECRET configured
+    if (!secret) {
+      throw new Error('JWT_SECRET environment variable is required');
+    }
+
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('JWT_SECRET') || 'secret',
+      secretOrKey: secret,
     });
   }
 
-  async validate(payload: JwtPayload) {
-    if (!payload) {
-      throw new UnauthorizedException();
+  /**
+   * Complete Mediation: Every request re-validates the user from DB.
+   * This catches:
+   * - Banned users (isActive = false)
+   * - Deleted users (deletedAt not null)
+   * - Users whose role changed after token was issued
+   */
+  async validate(payload: JwtPayload): Promise<RequestUser> {
+    if (!payload || !payload.sub) {
+      throw new UnauthorizedException('Invalid token payload');
     }
-    // const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
-    // if (!user) {
-    //   throw new UnauthorizedException();
-    // }
-    // return user; 
 
-    // For demo/performance, we can just return the payload or minimal user object
-    // mimicking the user structure
-    return { userId: payload.sub, email: payload.email, role: payload.role };
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { id: true, email: true, role: true, isActive: true, deletedAt: true },
+    });
+
+    // Fail-Safe: deny if user not found
+    if (!user) {
+      throw new UnauthorizedException('ไม่พบผู้ใช้');
+    }
+
+    // Security: banned users' tokens are immediately invalid
+    if (!user.isActive) {
+      throw new UnauthorizedException('บัญชีถูกระงับ');
+    }
+
+    // Security: deleted users' tokens are immediately invalid
+    if (user.deletedAt) {
+      throw new UnauthorizedException('บัญชีถูกลบ');
+    }
+
+    // Return fresh role from DB (not stale JWT claim)
+    // Principle of Complete Mediation
+    return {
+      userId: user.id,
+      email: user.email,
+      role: user.role,
+    };
   }
 }
