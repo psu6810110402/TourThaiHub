@@ -9,6 +9,7 @@ import { UploadModule } from './modules/upload/upload.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { RedisModule } from './shared/redis/redis.module';
 import { SchedulesModule } from './modules/schedules/schedules.module';
+import { PromotionsModule } from './modules/promotions/promotions.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { SchedulesModule } from './modules/schedules/schedules.module';
     AdminModule,
     RedisModule,
     SchedulesModule,
+    PromotionsModule,
   ],
   controllers: [],
   providers: [],

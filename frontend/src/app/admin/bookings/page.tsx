@@ -47,11 +47,11 @@ export default function AdminBookingsPage() {
       queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "kpis"] });
       setSelectedBooking(null);
-      alert("Approved Successfully");
+      alert("อนุมัติการจองเรียบร้อยแล้ว");
     },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     onError: (error: any) =>
-      alert(error.response?.data?.message || "Approval Failed"),
+      alert(error.response?.data?.message || "การอนุมัติล้มเหลว"),
   });
 
   const rejectMutation = useMutation({
@@ -69,16 +69,16 @@ export default function AdminBookingsPage() {
       queryClient.invalidateQueries({ queryKey: ["admin", "kpis"] });
       setSelectedBooking(null);
       setRejectReason("");
-      alert("Rejected Successfully");
+      alert("ปฏิเสธการจองเรียบร้อยแล้ว");
     },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     onError: (error: any) =>
-      alert(error.response?.data?.message || "Rejection Failed"),
+      alert(error.response?.data?.message || "การปฏิเสธล้มเหลว"),
   });
 
   const handleApprove = () => {
     if (!selectedBooking) return;
-    if (confirm("Confirm approval of this payment slip?")) {
+    if (confirm("ยืนยันการอนุมัติหลักฐานการโอนเงินนี้?")) {
       approveMutation.mutate({
         id: selectedBooking.id,
         version: selectedBooking.version,
@@ -88,11 +88,9 @@ export default function AdminBookingsPage() {
 
   const handleReject = () => {
     if (!selectedBooking) return;
-    if (!rejectReason) return alert("Please specify a rejection reason.");
+    if (!rejectReason) return alert("กรุณาระบุเหตุผลในการปฏิเสธ");
     if (
-      confirm(
-        "Confirm REJECTION of this booking? The user's seats will be released.",
-      )
+      confirm("ยืนยันการปฏิเสธการจองนี้? ที่นั่งที่จองไว้จะถูกคืนกลับเข้าระบบ")
     ) {
       rejectMutation.mutate({
         id: selectedBooking.id,
@@ -110,6 +108,13 @@ export default function AdminBookingsPage() {
     COMPLETED: "bg-blue-100 text-blue-800",
   };
 
+  const statusLabels: any = {
+    PENDING: "รอการดำเนินการ",
+    CONFIRMED: "ยืนยันแล้ว",
+    CANCELLED: "ยกเลิกแล้ว",
+    COMPLETED: "เสร็จสิ้น",
+  };
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const paymentColors: any = {
     UNPAID: "bg-gray-100 text-gray-800",
@@ -118,15 +123,22 @@ export default function AdminBookingsPage() {
     REFUNDED: "bg-purple-100 text-purple-800",
   };
 
+  const paymentLabels: any = {
+    UNPAID: "ยังไม่ชำระเงิน",
+    PENDING_VERIFICATION: "รอตรวจสอบสลิป",
+    PAID: "ชำระเงินแล้ว",
+    REFUNDED: "คืนเงินแล้ว",
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
         <div>
           <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
-            Bookings
+            การจองทัวร์
           </h1>
           <p className="text-slate-500 mt-1">
-            Manage tour reservations, payments, and verifications.
+            จัดการการจองทัวร์ การชำระเงิน และการตรวจสอบสลิป
           </p>
         </div>
       </div>
@@ -137,7 +149,7 @@ export default function AdminBookingsPage() {
           <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="Search code, email, name..."
+            placeholder="ค้นหาจาก รหัส, อีเมล, ชื่อ..."
             className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition-all"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -149,10 +161,10 @@ export default function AdminBookingsPage() {
           value={paymentStatusFilter}
           onChange={(e) => setPaymentStatusFilter(e.target.value)}
         >
-          <option value="">All Payment Types</option>
-          <option value="PENDING_VERIFICATION">Needs Verification</option>
-          <option value="UNPAID">Unpaid</option>
-          <option value="PAID">Paid</option>
+          <option value="">สถานะการชำระเงินทั้งหมด</option>
+          <option value="PENDING_VERIFICATION">รอตรวจสอบสลิป</option>
+          <option value="UNPAID">ยังไม่ชำระเงิน</option>
+          <option value="PAID">ชำระเงินแล้ว</option>
         </select>
 
         <select
@@ -160,10 +172,10 @@ export default function AdminBookingsPage() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
         >
-          <option value="">All Statuses</option>
-          <option value="PENDING">Pending</option>
-          <option value="CONFIRMED">Confirmed</option>
-          <option value="CANCELLED">Cancelled</option>
+          <option value="">สถานะการจองทั้งหมด</option>
+          <option value="PENDING">รอการดำเนินการ</option>
+          <option value="CONFIRMED">ยืนยันแล้ว</option>
+          <option value="CANCELLED">ยกเลิกแล้ว</option>
         </select>
       </div>
 
@@ -173,13 +185,13 @@ export default function AdminBookingsPage() {
           <table className="w-full text-sm text-left whitespace-nowrap">
             <thead className="bg-slate-50 text-slate-600 font-medium border-b border-slate-200">
               <tr>
-                <th className="px-6 py-4">Booking Code</th>
-                <th className="px-6 py-4">Customer</th>
-                <th className="px-6 py-4">Tour & Date</th>
-                <th className="px-6 py-4">Total Price</th>
-                <th className="px-6 py-4">Status</th>
-                <th className="px-6 py-4">Payment</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-6 py-4">รหัสการจอง</th>
+                <th className="px-6 py-4">ลูกค้า</th>
+                <th className="px-6 py-4">ทัวร์และวันที่</th>
+                <th className="px-6 py-4">ราคารวม</th>
+                <th className="px-6 py-4">สถานะการจอง</th>
+                <th className="px-6 py-4">การชำระเงิน</th>
+                <th className="px-6 py-4 text-right">ดำเนินการ</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -190,7 +202,7 @@ export default function AdminBookingsPage() {
                     className="px-6 py-12 text-center text-slate-500"
                   >
                     <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-teal-500" />
-                    Loading bookings...
+                    กำลังโหลดข้อมูลการจอง...
                   </td>
                 </tr>
               ) : data?.data?.length === 0 ? (
@@ -199,7 +211,7 @@ export default function AdminBookingsPage() {
                     colSpan={7}
                     className="px-6 py-12 text-center text-slate-500"
                   >
-                    No bookings found. Try adjusting filters.
+                    ไม่พบข้อมูลการจอง ลองปรับเปลี่ยนตัวกรองค้นหา
                   </td>
                 </tr>
               ) : (
@@ -230,28 +242,28 @@ export default function AdminBookingsPage() {
                         <span className="text-xs text-slate-500">
                           {new Date(
                             booking.schedule.startDate,
-                          ).toLocaleDateString()}
+                          ).toLocaleDateString("th-TH")}
                         </span>
                       </div>
                     </td>
                     <td className="px-6 py-4 font-medium">
                       ฿{booking.totalPrice.toLocaleString()}{" "}
                       <span className="text-slate-400 font-normal text-xs">
-                        ({booking.totalPeople} pax)
+                        ({booking.totalPeople} ท่าน)
                       </span>
                     </td>
                     <td className="px-6 py-4">
                       <span
                         className={`px-2.5 py-1 rounded-full text-xs font-semibold ${statusColors[booking.status]}`}
                       >
-                        {booking.status}
+                        {statusLabels[booking.status]}
                       </span>
                     </td>
                     <td className="px-6 py-4">
                       <span
                         className={`px-2.5 py-1 rounded-full text-xs font-semibold ${paymentColors[booking.paymentStatus]}`}
                       >
-                        {booking.paymentStatus}
+                        {paymentLabels[booking.paymentStatus]}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -259,7 +271,7 @@ export default function AdminBookingsPage() {
                         onClick={() => setSelectedBooking(booking)}
                         className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition-colors text-xs"
                       >
-                        Manage
+                        จัดการ
                       </button>
                     </td>
                   </tr>
@@ -272,7 +284,7 @@ export default function AdminBookingsPage() {
         {/* Pagination */}
         <div className="bg-slate-50 px-6 py-3 border-t border-slate-200 flex items-center justify-between">
           <span className="text-sm text-slate-500">
-            Page {data?.meta?.page || 1} of {data?.meta?.totalPages || 1}
+            หน้า {data?.meta?.page || 1} จาก {data?.meta?.totalPages || 1}
           </span>
           <div className="flex gap-2">
             <button
@@ -280,14 +292,14 @@ export default function AdminBookingsPage() {
               onClick={() => setPage(page - 1)}
               className="px-3 py-1 bg-white border border-slate-200 hover:bg-slate-50 rounded text-sm disabled:opacity-50"
             >
-              Prev
+              ก่อนหน้า
             </button>
             <button
               disabled={page >= (data?.meta?.totalPages || 1)}
               onClick={() => setPage(page + 1)}
               className="px-3 py-1 bg-white border border-slate-200 hover:bg-slate-50 rounded text-sm disabled:opacity-50"
             >
-              Next
+              ถัดไป
             </button>
           </div>
         </div>
@@ -300,7 +312,7 @@ export default function AdminBookingsPage() {
             <div className="p-6 border-b border-slate-100 flex justify-between items-center">
               <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                 <FileImage className="w-5 h-5 text-teal-600" />
-                Payment Verification: {selectedBooking.bookingCode}
+                ตรวจสอบการชำระเงิน: {selectedBooking.bookingCode}
               </h3>
               <button
                 onClick={() => setSelectedBooking(null)}
@@ -313,15 +325,15 @@ export default function AdminBookingsPage() {
             <div className="p-6 overflow-y-auto flex-1 bg-slate-50/50">
               <div className="grid grid-cols-2 gap-4 mb-6">
                 <div>
-                  <p className="text-xs text-slate-500">Total Amount</p>
+                  <p className="text-xs text-slate-500">ยอดชำระทั้งหมด</p>
                   <p className="font-bold text-lg text-slate-900">
                     ฿{selectedBooking.totalPrice.toLocaleString()}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-slate-500">Status</p>
+                  <p className="text-xs text-slate-500">สถานะ</p>
                   <p className="font-semibold text-orange-600">
-                    {selectedBooking.paymentStatus}
+                    {paymentLabels[selectedBooking.paymentStatus]}
                   </p>
                 </div>
               </div>
@@ -341,13 +353,13 @@ export default function AdminBookingsPage() {
                       rel="noreferrer"
                       className="absolute bottom-4 right-4 bg-slate-900/80 hover:bg-teal-600 text-white p-2 rounded-lg opacity-0 group-hover:opacity-100 transition-all flex items-center gap-2 text-sm font-medium"
                     >
-                      <ExternalLink className="w-4 h-4" /> Open Full
+                      <ExternalLink className="w-4 h-4" /> ดูรูปเต็ม
                     </a>
                   </div>
                 ) : (
                   <div className="text-center text-slate-400">
                     <FileImage className="w-12 h-12 mx-auto mb-2 opacity-50" />
-                    <p>No slip uploaded yet.</p>
+                    <p>ไม่มีการอัปโหลดสลิป</p>
                   </div>
                 )}
               </div>
@@ -355,12 +367,12 @@ export default function AdminBookingsPage() {
               {selectedBooking.paymentStatus === "PENDING_VERIFICATION" && (
                 <div className="mt-6 border-t border-slate-200 pt-6">
                   <label className="block text-sm font-medium text-slate-700 mb-2">
-                    Rejection Reason (Optional for Approve, Required for Reject)
+                    เหตุผลการปฏิเสธ (ไม่ต้องระบุหากอนุมัติ, จำเป็นหากปฏิเสธ)
                   </label>
                   <textarea
                     rows={2}
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none text-sm"
-                    placeholder="e.g. Amount is incorrect, Slip is blurry..."
+                    placeholder="เช่น ยอดเงินไม่ถูกต้อง, สลิปไม่ชัดเจน..."
                     value={rejectReason}
                     onChange={(e) => setRejectReason(e.target.value)}
                   />
@@ -376,7 +388,7 @@ export default function AdminBookingsPage() {
                     disabled={rejectMutation.isPending}
                     className="px-5 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 font-medium rounded-xl transition-colors disabled:opacity-50"
                   >
-                    Reject Slip (Refund/Cancel)
+                    ปฏิเสธสลิป (คืนเงิน/ยกเลิก)
                   </button>
                   <button
                     onClick={handleApprove}
@@ -384,7 +396,7 @@ export default function AdminBookingsPage() {
                     className="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-xl transition-colors shadow shadow-teal-500/20 disabled:opacity-50 flex items-center gap-2"
                   >
                     <CheckCircle className="w-5 h-5" />
-                    Approve Booking
+                    อนุมัติการจอง
                   </button>
                 </>
               )}
@@ -393,7 +405,7 @@ export default function AdminBookingsPage() {
                   onClick={() => setSelectedBooking(null)}
                   className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl transition-colors"
                 >
-                  Close View
+                  ปิดหน้าต่าง
                 </button>
               )}
             </div>

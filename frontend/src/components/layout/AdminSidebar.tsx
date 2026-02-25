@@ -15,12 +15,12 @@ import {
 import { useAuthStore } from "@/stores/authStore";
 
 const adminRoutes = [
-  { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
-  { name: "Tours", href: "/admin/tours", icon: Map },
-  { name: "Bookings", href: "/admin/bookings", icon: CalendarCheck },
-  { name: "Users", href: "/admin/users", icon: Users },
-  { name: "Promotions", href: "/admin/promotions", icon: Ticket },
-  { name: "Settings", href: "/admin/settings", icon: Settings },
+  { name: "แดชบอร์ด", href: "/admin/dashboard", icon: LayoutDashboard },
+  { name: "ทัวร์", href: "/admin/tours", icon: Map },
+  { name: "การจอง", href: "/admin/bookings", icon: CalendarCheck },
+  { name: "ผู้ใช้งาน", href: "/admin/users", icon: Users },
+  { name: "โปรโมชั่น", href: "/admin/promotions", icon: Ticket },
+  { name: "ตั้งค่าระบบ", href: "/admin/settings", icon: Settings },
 ];
 
 export function AdminSidebar() {
@@ -81,7 +81,7 @@ export function AdminSidebar() {
           className="flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors mb-2"
         >
           <ChevronLeft className="w-5 h-5 text-slate-500" />
-          Back to Website
+          กลับสู่เว็บไซต์
         </Link>
 
         <button
@@ -89,7 +89,7 @@ export function AdminSidebar() {
           className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors"
         >
           <LogOut className="w-5 h-5" />
-          Logout
+          ออกจากระบบ
         </button>
       </div>
     </aside>

@@ -1,7 +1,7 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { BullModule } from '@nestjs/bullmq';
 import { BookingProcessor } from './processors/booking.processor';
-import { MassCancelProcessor } from './processors/mass-cancel.processor';
+import { MassCancelProcessor } from './processors/mass_cancel.processor';
 import { BookingsModule } from '../bookings/bookings.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 

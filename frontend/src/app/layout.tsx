@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { Prompt } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
 
 const prompt = Prompt({
   subsets: ["thai", "latin"],
@@ -27,11 +25,7 @@ export default function RootLayout({
       <body
         className={`${prompt.className} flex flex-col min-h-screen font-sans antialiased`}
       >
-        <Providers>
-          <Navbar />
-          <main className="flex-1 w-full">{children}</main>
-          <Footer />
-        </Providers>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

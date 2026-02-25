@@ -26,6 +26,53 @@ export class AdminService {
     return result;
   }
 
+  async getUsers(page = 1, limit = 10, search?: string) {
+    const skip = (page - 1) * limit;
+    const where = search ? {
+      OR: [
+        { email: { contains: search } },
+        { firstName: { contains: search } },
+        { lastName: { contains: search } },
+      ]
+    } : {};
+
+    const [data, total] = await Promise.all([
+      (this.prisma.user as any).findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          email: true,
+          firstName: true,
+          lastName: true,
+          role: true,
+          isActive: true,
+          createdAt: true,
+          phone: true,
+        }
+      }),
+      (this.prisma.user as any).count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  async toggleUserStatus(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+
+    return (this.prisma.user as any).update({
+      where: { id: userId },
+      data: { isActive: !(user as any).isActive },
+      select: { id: true, email: true, isActive: true }
+    });
+  }
+
   async getDashboardKPIs() {
     const CACHE_KEY = 'admin:kpis';
 
@@ -116,5 +163,83 @@ export class AdminService {
     // e.g. View -> Apply -> Converted
     await this.redis.set(CACHE_KEY, JSON.stringify(formattedData), 'EX', 3600); // 1 hour TTL
     return formattedData;
+  }
+
+  // ── Audit Logs (with PII masking) ──────────────────────────
+  async getAuditLogs(page = 1, limit = 20) {
+    const skip = (page - 1) * limit;
+    const [data, total] = await Promise.all([
+      this.prisma.auditLog.findMany({
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          actor: { select: { id: true, email: true, firstName: true, lastName: true } },
+        },
+      }),
+      this.prisma.auditLog.count(),
+    ]);
+
+    // PII Masking: redact sensitive fields in beforeData/afterData
+    const sensitiveFields = ['password', 'phone', 'dateOfBirth'];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const maskPII = (obj: any) => {
+      if (!obj || typeof obj !== 'object') return obj;
+      const masked = { ...obj };
+      for (const key of sensitiveFields) {
+        if (key in masked) {
+          masked[key] = '***REDACTED***';
+        }
+      }
+      return masked;
+    };
+
+    const maskedData = data.map(log => ({
+      ...log,
+      beforeData: maskPII(log.beforeData),
+      afterData: maskPII(log.afterData),
+      // Mask actor email partially
+      actor: log.actor ? {
+        ...log.actor,
+        email: log.actor.email.replace(/(.{2})(.*)(@.*)/, '$1***$3'),
+      } : null,
+    }));
+
+    return {
+      data: maskedData,
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  // ── Allergy Master Data CRUD ────────────────────────────────
+  async getAllergies() {
+    return this.prisma.allergy.findMany({
+      where: { deletedAt: null },
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  async createAllergy(name: string, description?: string) {
+    return this.prisma.allergy.create({
+      data: { name, description },
+    });
+  }
+
+  async softDeleteAllergy(id: string) {
+    const allergy = await this.prisma.allergy.findUnique({ where: { id } });
+    if (!allergy) throw new NotFoundException('Allergy not found');
+
+    // Check if any attendees reference this allergy
+    const count = await this.prisma.bookingAttendee.count({ where: { allergyId: id } });
+    if (count > 0) {
+      // Soft delete only — don't remove the FK reference
+      return this.prisma.allergy.update({
+        where: { id },
+        data: { deletedAt: new Date() },
+      });
+    }
+
+    // Hard delete if unused
+    return this.prisma.allergy.delete({ where: { id } });
   }
 }
