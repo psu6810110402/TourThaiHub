@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { adminApi } from "@/lib/admin.api";
 import toast from "react-hot-toast";
 import {
@@ -194,7 +194,7 @@ export default function ScheduleManager({
               <Input
                 type="date"
                 value={formData.startDate}
-                onChange={(e) =>
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                   setFormData({ ...formData, startDate: e.target.value })
                 }
               />
@@ -206,7 +206,7 @@ export default function ScheduleManager({
               <Input
                 type="date"
                 value={formData.endDate}
-                onChange={(e) =>
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                   setFormData({ ...formData, endDate: e.target.value })
                 }
               />
@@ -218,7 +218,7 @@ export default function ScheduleManager({
               <Input
                 type="time"
                 value={formData.startTime}
-                onChange={(e) =>
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                   setFormData({ ...formData, startTime: e.target.value })
                 }
               />
@@ -230,7 +230,7 @@ export default function ScheduleManager({
               <Input
                 placeholder="เช่น รอบเช้า, รอบบ่าย"
                 value={formData.timeSlotName}
-                onChange={(e) =>
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                   setFormData({ ...formData, timeSlotName: e.target.value })
                 }
               />
@@ -243,7 +243,7 @@ export default function ScheduleManager({
                 type="number"
                 min={1}
                 value={formData.maxSeats}
-                onChange={(e) =>
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                   setFormData({
                     ...formData,
                     maxSeats: parseInt(e.target.value) || 1,
@@ -259,7 +259,7 @@ export default function ScheduleManager({
                 type="number"
                 placeholder="ราคาเฉพาะรอบนี้"
                 value={formData.price}
-                onChange={(e) =>
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                   setFormData({ ...formData, price: e.target.value })
                 }
               />
