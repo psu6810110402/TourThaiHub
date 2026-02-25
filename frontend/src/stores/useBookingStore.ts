@@ -1,0 +1,49 @@
+// frontend/src/store/useBookingStore.ts
+import { create } from 'zustand';
+
+interface Attendee {
+  firstName: string;
+  lastName: string;
+  gender: string;
+  birthDate: string;
+  allergy: string;
+}
+
+interface BookingState {
+  step: number;
+  scheduleId: string | null;
+  selectedScheduleDetails: any | null; // เก็บราคาและวันที่ไว้โชว์
+  totalPeople: number;
+  attendees: Attendee[];
+  promoCode: string;
+  discount: number;
+  idempotencyKey: string | null;
+
+  setStep: (step: number) => void;
+  initBooking: (scheduleId: string, details: any) => void;
+  updateAttendees: (attendees: Attendee[]) => void;
+  setPromo: (code: string, discount: number) => void;
+  reset: () => void;
+}
+
+export const useBookingStore = create<BookingState>((set) => ({
+  step: 1,
+  scheduleId: null,
+  selectedScheduleDetails: null,
+  totalPeople: 1,
+  attendees: [],
+  promoCode: '',
+  discount: 0,
+  idempotencyKey: null,
+
+  setStep: (step) => set({ step }),
+  initBooking: (scheduleId, details) => set({ 
+    scheduleId, 
+    selectedScheduleDetails: details,
+    idempotencyKey: crypto.randomUUID(), // สร้าง Key ทันทีที่เริ่มจอง
+    step: 1 
+  }),
+  updateAttendees: (attendees) => set({ attendees }),
+  setPromo: (promoCode, discount) => set({ promoCode, discount }),
+  reset: () => set({ step: 1, scheduleId: null, attendees: [], promoCode: '', discount: 0 }),
+}));

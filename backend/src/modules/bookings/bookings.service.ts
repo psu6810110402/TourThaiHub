@@ -448,6 +448,7 @@ export class BookingsService {
     bookingId: string,
     userId: string,
     currentVersion: number,
+
     file: Express.Multer.File,
   ) {
     // 1. Upload to S3
