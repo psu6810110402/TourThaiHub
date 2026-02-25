@@ -1,12 +1,15 @@
 import {
   Injectable,
   ConflictException,
+  NotFoundException,
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
+
 import { PrismaService } from '../../prisma/prisma.service';
+import { CreateBookingDto } from './dto/create-booking.dto';
 import { RejectBookingDto } from './dto/update-booking.dto';
-import { Prisma, BookingStatus, PaymentStatus } from '@prisma/client';
+import { Prisma, BookingStatus, PaymentStatus, ScheduleStatus } from '@prisma/client';
 
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
@@ -22,7 +25,274 @@ export class BookingsService {
     @InjectQueue('auto-cancel-queue') private readonly autoCancelQueue: Queue,
     private readonly uploadService: UploadService,
     private redis: RedisService,
-  ) {}
+  ) { }
+
+  // ─── Transaction Retry Wrapper (P2034 Write Conflict) ───
+  private async withRetry<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> {
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      try {
+        return await fn();
+      } catch (error: unknown) {
+        const prismaError = error as { code?: string };
+        if (prismaError.code === 'P2034' && attempt < maxRetries - 1) {
+          this.logger.warn(`Write conflict (P2034), retry ${attempt + 1}/${maxRetries}`);
+          await new Promise((r) => setTimeout(r, 100 * Math.pow(2, attempt)));
+          continue;
+        }
+        throw error;
+      }
+    }
+    throw new InternalServerErrorException('Max retries exceeded');
+  }
+
+  // ─── Generate Booking Code ───
+  private generateBookingCode(): string {
+    const now = new Date();
+    const dateStr = now.toISOString().slice(2, 10).replace(/-/g, '');
+    const random = Math.random().toString(36).substring(2, 8).toUpperCase();
+    return `BK${dateStr}-${random}`;
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // S1 + S6 + S7 + FT2: createBooking — Full Flow
+  // ═══════════════════════════════════════════════════════════
+  async createBooking(dto: CreateBookingDto, userId: string) {
+    const {
+      idempotencyKey,
+      scheduleId,
+      totalPeople,
+      promotionCode,
+      attendees,
+      contactName,
+      contactEmail,
+      contactPhone,
+      specialRequest,
+    } = dto;
+
+    // ── S7: Redis-First Idempotency Check ──
+    const redisKey = `idempotency:${userId}:${idempotencyKey}`;
+    const existingBookingId = await this.redis.get(redisKey);
+    if (existingBookingId) {
+      throw new ConflictException({
+        message: 'รายการจองนี้ถูกสร้างไปแล้ว',
+        bookingId: existingBookingId,
+      });
+    }
+
+    // ── Main Transaction (with retry for write conflicts) ──
+    const booking = await this.withRetry(() =>
+      this.prisma.$transaction(
+        async (tx: Prisma.TransactionClient) => {
+          // 1. Fetch Schedule + Tour (S1: Server-side pricing)
+          const schedule = await tx.tourSchedule.findUnique({
+            where: { id: scheduleId },
+            include: {
+              tour: {
+                select: { id: true, name: true, price: true, isActive: true, deletedAt: true },
+              },
+            },
+          });
+
+          if (!schedule || schedule.deletedAt) {
+            throw new NotFoundException('ไม่พบรอบทัวร์');
+          }
+
+          if (schedule.status !== ScheduleStatus.AVAILABLE) {
+            throw new ConflictException('รอบทัวร์นี้ถูกยกเลิกแล้ว');
+          }
+
+          if (!schedule.tour.isActive || schedule.tour.deletedAt) {
+            throw new ConflictException('ทัวร์นี้ถูกปิดใช้งานแล้ว');
+          }
+
+          if (schedule.startDate < new Date()) {
+            throw new ConflictException('รอบทัวร์นี้เลยกำหนดแล้ว');
+          }
+
+          // Validate attendees count matches totalPeople
+          if (attendees.length !== totalPeople) {
+            throw new ConflictException(
+              `จำนวนผู้เดินทาง (${attendees.length}) ไม่ตรงกับจำนวนที่ระบุ (${totalPeople})`,
+            );
+          }
+
+          // ── S6: Atomic Seat Reservation ──
+          const seatResult = await tx.tourSchedule.updateMany({
+            where: {
+              id: scheduleId,
+              bookedSeats: { lte: schedule.maxSeats - totalPeople }, // Guard: prevent overselling
+            },
+            data: {
+              bookedSeats: { increment: totalPeople },
+              version: { increment: 1 },
+            },
+          });
+
+          if (seatResult.count === 0) {
+            const remaining = schedule.maxSeats - schedule.bookedSeats;
+            throw new ConflictException(
+              `ที่นั่งไม่เพียงพอ (เหลือ ${remaining} ที่นั่ง)`,
+            );
+          }
+
+          // ── S1: Server-side Price Calculation ──
+          // Use schedule-specific price if available, otherwise fall back to tour price
+          const pricePerPerson = schedule.price
+            ? Number(schedule.price)
+            : Number(schedule.tour.price);
+          const totalPrice = pricePerPerson * totalPeople;
+
+          // ── Apply Promotion (if provided) ──
+          let discountAmount = 0;
+          let promotionId: string | null = null;
+
+          if (promotionCode) {
+            const promotion = await tx.promotion.findFirst({
+              where: {
+                code: promotionCode,
+                isActive: true,
+                deletedAt: null,
+                startDate: { lte: new Date() },
+                endDate: { gte: new Date() },
+              },
+            });
+
+            if (!promotion) {
+              throw new NotFoundException('ไม่พบโปรโมชันหรือหมดอายุแล้ว');
+            }
+
+            // Check usage limit
+            if (promotion.maxUses && promotion.usedCount >= promotion.maxUses) {
+              throw new ConflictException('โปรโมชันถูกใช้ครบจำนวนแล้ว');
+            }
+
+            // Calculate discount
+            if (promotion.discountType === 'PERCENTAGE') {
+              discountAmount = (totalPrice * Number(promotion.discountValue)) / 100;
+              if (promotion.maxDiscount) {
+                discountAmount = Math.min(discountAmount, Number(promotion.maxDiscount));
+              }
+            } else {
+              // FIXED amount
+              discountAmount = Number(promotion.discountValue);
+            }
+
+            // Atomic promotion usage increment
+            const promoResult = await tx.promotion.updateMany({
+              where: {
+                id: promotion.id,
+                ...(promotion.maxUses ? { usedCount: { lt: promotion.maxUses } } : {}),
+              },
+              data: { usedCount: { increment: 1 } },
+            });
+
+            if (promoResult.count === 0) {
+              throw new ConflictException('โปรโมชันถูกใช้ครบจำนวนแล้ว');
+            }
+
+            promotionId = promotion.id;
+          }
+
+          const netPrice = Math.max(totalPrice - discountAmount, 0);
+
+          // ── Create Booking ──
+          const newBooking = await tx.booking.create({
+            data: {
+              bookingCode: this.generateBookingCode(),
+              idempotencyKey,
+              userId,
+              scheduleId,
+              promotionId,
+              totalPeople,
+              totalPrice,
+              discountAmount,
+              netPrice,
+              pricePerPersonSnapshot: pricePerPerson,
+              tourNameSnapshot: schedule.tour.name,
+              scheduleDateSnapshot: schedule.startDate,
+              contactName,
+              contactPhone,
+              contactEmail,
+              specialRequest: specialRequest ?? null,
+              status: BookingStatus.PENDING,
+              paymentStatus: PaymentStatus.UNPAID,
+              attendees: {
+                create: attendees.map((a) => ({
+                  firstName: a.firstName,
+                  lastName: a.lastName,
+                  gender: a.gender,
+                  dateOfBirth: a.dateOfBirth ? new Date(a.dateOfBirth) : null,
+                  allergyId: a.allergyId ?? null,
+                })),
+              },
+            },
+            select: {
+              id: true,
+              bookingCode: true,
+              netPrice: true,
+              totalPrice: true,
+              discountAmount: true,
+              totalPeople: true,
+              tourNameSnapshot: true,
+              scheduleDateSnapshot: true,
+              pricePerPersonSnapshot: true,
+            },
+          });
+
+          // ── Status History ──
+          await tx.bookingStatusHistory.create({
+            data: {
+              bookingId: newBooking.id,
+              status: BookingStatus.PENDING,
+              changedBy: userId,
+              note: 'สร้างรายการจอง',
+            },
+          });
+
+          // ── Audit Log ──
+          await tx.auditLog.create({
+            data: {
+              actorId: userId,
+              entityType: 'Booking',
+              entityId: newBooking.id,
+              action: 'CREATE_BOOKING',
+              beforeData: {},
+              afterData: {
+                scheduleId,
+                totalPeople,
+                netPrice,
+                promotionCode: promotionCode ?? null,
+              },
+            },
+          });
+
+          return newBooking;
+        },
+        {
+          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+          maxWait: 5000,
+          timeout: 15000,
+        },
+      ),
+    );
+
+    // ── After Transaction Success (non-critical async) ──
+
+    // FT2: Schedule Auto-Cancel (15 min timeout)
+    await this.scheduleAutoCancel(booking.id);
+
+    // S7: Redis Idempotency Cache (TTL 24h)
+    await this.redis
+      .set(redisKey, booking.id, 'EX', 86400)
+      .catch((err) => this.logger.error('Redis idempotency set failed', err));
+
+    // Invalidate KPI Cache
+    await this.redis
+      .del('admin:kpis')
+      .catch((err) => this.logger.error('Redis Invalidation Failed', err));
+
+    return booking;
+  }
 
   async scheduleAutoCancel(bookingId: string) {
     await this.autoCancelQueue.add(
@@ -39,6 +309,55 @@ export class BookingsService {
         // There is NO 'timeout' in JobOptions. It's a Worker-side config (lockDuration) or separate.
       }
     );
+  }
+
+
+  /**
+   * ดึงรายการ Booking สำหรับ User คนปัจจุบัน
+   */
+  async findMyBookings(userId: string) {
+    return this.prisma.booking.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        schedule: {
+          include: {
+            tour: {
+              select: { id: true, name: true, images: true }
+            }
+          }
+        },
+      },
+    });
+  }
+
+  /**
+   * ดึงรายละเอียด Booking 1 รายการ
+   */
+  async findOne(id: string, userId: string, role: string) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id },
+      include: {
+        attendees: true,
+        schedule: {
+          include: {
+            tour: true,
+          }
+        },
+        promotion: true,
+        statusHistory: true,
+      }
+    });
+
+    if (!booking) {
+      throw new ConflictException('ไม่พบข้อมูลการจองนี้');
+    }
+
+    if (role !== 'ADMIN' && booking.userId !== userId) {
+      throw new ConflictException('คุณไม่มีสิทธิ์เข้าถึงข้อมูลการจองนี้');
+    }
+
+    return booking;
   }
 
   async systemCancel(id: string): Promise<void> {
@@ -65,9 +384,8 @@ export class BookingsService {
             paymentStatus: { in: ['UNPAID', 'PENDING_VERIFICATION'] },
           },
           data: {
-            // Atomic State Transition
-            status: 'CANCELLED' as any, 
-            paymentStatus: 'UNPAID' as any,
+            status: BookingStatus.CANCELLED,
+            paymentStatus: PaymentStatus.UNPAID,
             cancelledAt: new Date(),
             updatedByAdminId: null,
             version: { increment: 1 },
@@ -75,8 +393,8 @@ export class BookingsService {
         });
 
         if (result.count === 0) {
-           this.logger.log(`SystemCancel Skipped: Booking ${id} state changed or already processed.`);
-           return;
+          this.logger.log(`SystemCancel Skipped: Booking ${id} state changed or already processed.`);
+          return;
         }
 
         // 3. Refund Seats
@@ -88,8 +406,8 @@ export class BookingsService {
         // 4. Refund Promotion
         if (booking.promotionId) {
           await tx.promotion.update({
-             where: { id: booking.promotionId },
-             data: { usedCount: { decrement: 1 } },
+            where: { id: booking.promotionId },
+            data: { usedCount: { decrement: 1 } },
           });
         }
 
@@ -100,8 +418,18 @@ export class BookingsService {
             entityType: 'Booking',
             entityId: id,
             action: 'SYSTEM_AUTO_CANCEL',
-            beforeData: { status: 'PENDING' } as any,
-            afterData: { status: 'CANCELLED' } as any,
+            beforeData: { status: 'PENDING' },
+            afterData: { status: 'CANCELLED' },
+          },
+        });
+
+        // 6. Booking Status History
+        await tx.bookingStatusHistory.create({
+          data: {
+            bookingId: id,
+            status: BookingStatus.CANCELLED,
+            changedBy: null,
+            note: 'ระบบยกเลิกอัตโนมัติ (ไม่ชำระเงินภายใน 15 นาที)',
           },
         });
       },
@@ -117,10 +445,10 @@ export class BookingsService {
   }
 
   async submitPaymentSlip(
-    bookingId: string, 
-    userId: string, 
-    currentVersion: number, 
-    file: any // Express.Multer.File
+    bookingId: string,
+    userId: string,
+    currentVersion: number,
+    file: Express.Multer.File,
   ) {
     // 1. Upload to S3
     const slipKey = await this.uploadService.uploadFile(file);
@@ -132,15 +460,15 @@ export class BookingsService {
         id: bookingId,
         userId: userId,           // Security: Owner check
         version: currentVersion,  // Security: Optimistic Lock
-        status: 'PENDING',        // Validity
-        paymentStatus: 'UNPAID'   // Validity
+        status: BookingStatus.PENDING,
+        paymentStatus: PaymentStatus.UNPAID,
       },
       data: {
-        paymentStatus: 'PENDING_VERIFICATION' as any, // Cast for safety until Enum fix
+        paymentStatus: PaymentStatus.PENDING_VERIFICATION,
         paymentSlipKey: slipKey,
         paymentUploadedAt: new Date(),
-        version: { increment: 1 }
-      }
+        version: { increment: 1 },
+      },
     });
 
     if (result.count === 0) {
@@ -153,9 +481,9 @@ export class BookingsService {
 
     // 3. Queue Logic: No need to delete job manually. 
     // The Processor will check status and see 'PENDING_VERIFICATION' (or not 'PENDING') and skip cancellation.
-    
+
     // Invalidate KPI Cache on Payment Uploaded (Pending Verification increased)
-    await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidatation Failed', err));
+    await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidation Failed', err));
 
     return { success: true, message: 'อัปโหลดสลิปสำเร็จ รอแอดมินตรวจสอบ' };
   }
@@ -170,7 +498,6 @@ export class BookingsService {
     await this.prisma.$transaction(
       async (tx: Prisma.TransactionClient) => {
         // 1. Optimistic Lock (Atomic State Change)
-        // Ensure strictly PENDING_VERIFICATION to prevent double processing
         const result = await tx.booking.updateMany({
           where: {
             id,
@@ -179,22 +506,7 @@ export class BookingsService {
           },
           data: {
             status: BookingStatus.CANCELLED,
-            paymentStatus: PaymentStatus.REFUNDED, // Changed from FAILED per Architect review? Wrapper said FAILED.
-            // Wait, failing validation usually means FAILED or UNPAID. If rejecting SLIP, status is UNPAID or FAILED?
-            // Architect said: status: 'CANCELLED', paymentStatus: 'FAILED'
-            // But DB Enum for PaymentStatus has: UNPAID, PENDING_VERIFICATION, PAID, REFUNDED.
-            // It does NOT have FAILED.
-            // Let's check schema.prisma again.
-            // enum PaymentStatus { UNPAID, PENDING_VERIFICATION, PAID, REFUNDED }
-            // So FAILED is not valid.
-            // Should be UNPAID? Or REFUNDED? If not paid yet, maybe UNPAID?
-            // "paymentRejectedReason" suggests it was rejected.
-            // Architect said 'FAILED' but maybe he forgot the enum.
-            // I will use UNPAID + Reason, or if it counts as Cancelled, maybe just Cancelled?
-            // Let's use UNPAID for now as it reverts the payment attempt.
-            // OR maybe I should check if I can add FAILED to enum?
-            // I cannot change schema easily without migration.
-            // I will use UNPAID.
+            paymentStatus: PaymentStatus.REJECTED,
             paymentRejectedReason: reason,
             cancelledAt: new Date(),
             updatedByAdminId: adminId,
@@ -218,29 +530,42 @@ export class BookingsService {
           },
         });
 
-        // 3. Resource Release (Stored Procedure)
-        try {
-          // sp_release_seats(scheduleId, amount) - DB manages version
-          await tx.$executeRaw`CALL sp_release_seats(${booking.scheduleId}, ${booking.totalPeople})`;
-        } catch (error) {
-          this.logger.error(`Failed to release seats for booking ${id}`, error);
-          throw new ConflictException('ไม่สามารถคืนที่นั่งได้ (System Error)');
+        // 3. Atomic Seat Release (Prisma — replaces sp_release_seats)
+        const seatResult = await tx.tourSchedule.updateMany({
+          where: {
+            id: booking.scheduleId,
+            bookedSeats: { gte: booking.totalPeople },
+          },
+          data: {
+            bookedSeats: { decrement: booking.totalPeople },
+            version: { increment: 1 },
+          },
+        });
+
+        if (seatResult.count === 0) {
+          this.logger.error(`Failed to release seats for booking ${id}`);
+          throw new ConflictException('ไม่สามารถคืนที่นั่งได้ (bookedSeats ไม่เพียงพอ)');
         }
 
-        // 4. Resource Release Promotion (if exists)
+        // 4. Atomic Promotion Release (Prisma — replaces sp_release_promotion)
         if (booking.promotionId) {
-          try {
-            await tx.$executeRaw`CALL sp_release_promotion(${booking.promotionId})`;
-          } catch (error) {
-            this.logger.error(
-              `Failed to release promotion for booking ${id}`,
-              error,
-            );
+          const promoResult = await tx.promotion.updateMany({
+            where: {
+              id: booking.promotionId,
+              usedCount: { gt: 0 },
+            },
+            data: {
+              usedCount: { decrement: 1 },
+            },
+          });
+
+          if (promoResult.count === 0) {
+            this.logger.error(`Failed to release promotion for booking ${id}`);
             throw new ConflictException('ไม่สามารถคืนสิทธิ์โปรโมชันได้');
           }
         }
 
-        // 5. Audit Log (Before/After)
+        // 5. Audit Log
         await tx.auditLog.create({
           data: {
             actorId: adminId,
@@ -253,7 +578,7 @@ export class BookingsService {
             },
             afterData: {
               status: BookingStatus.CANCELLED,
-              paymentStatus: PaymentStatus.UNPAID, // Matching update above
+              paymentStatus: PaymentStatus.REJECTED,
               reason,
               rejectedAt: new Date().toISOString(),
             },
@@ -266,7 +591,7 @@ export class BookingsService {
             bookingId: id,
             status: BookingStatus.CANCELLED,
             changedBy: adminId,
-            note: reason,
+            note: `สลิปถูกปฏิเสธ: ${reason}`,
           },
         });
       },
@@ -275,48 +600,67 @@ export class BookingsService {
       },
     );
 
-    // Invalidate KPI Cache on Booking Rejected (Pending/AvailableSeats changed)
-    await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidatation Failed', err));
+    // Invalidate KPI Cache
+    await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidation Failed', err));
   }
 
   async approveBooking(id: string, version: number, adminId: string): Promise<void> {
-    const result = await this.prisma.booking.updateMany({
-      where: {
-        id,
-        version,
-        paymentStatus: PaymentStatus.PENDING_VERIFICATION,
-        status: BookingStatus.PENDING,
+    await this.prisma.$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        // 1. Atomic State Transition (Optimistic Lock)
+        const result = await tx.booking.updateMany({
+          where: {
+            id,
+            version,
+            paymentStatus: PaymentStatus.PENDING_VERIFICATION,
+            status: BookingStatus.PENDING,
+          },
+          data: {
+            status: BookingStatus.CONFIRMED,
+            paymentStatus: PaymentStatus.PAID,
+            confirmedAt: new Date(),
+            paymentVerifiedAt: new Date(),
+            paymentVerifiedBy: adminId,
+            updatedByAdminId: adminId,
+            version: { increment: 1 },
+          },
+        });
+
+        if (result.count === 0) {
+          throw new ConflictException(
+            'ไม่สามารถอนุมัติได้ ข้อมูลเวอร์ชันไม่ตรงกัน หรือรายการถูกจัดการไปแล้ว',
+          );
+        }
+
+        // 2. Audit Log (Inside Transaction — S2 ACID Fix)
+        await tx.auditLog.create({
+          data: {
+            actorId: adminId,
+            entityType: 'Booking',
+            entityId: id,
+            action: 'APPROVE_PAYMENT',
+            beforeData: { status: 'PENDING', paymentStatus: 'PENDING_VERIFICATION' },
+            afterData: { status: 'CONFIRMED', paymentStatus: 'PAID' },
+          },
+        });
+
+        // 3. Booking Status History (Inside Transaction)
+        await tx.bookingStatusHistory.create({
+          data: {
+            bookingId: id,
+            status: BookingStatus.CONFIRMED,
+            changedBy: adminId,
+            note: 'อนุมัติการชำระเงิน',
+          },
+        });
       },
-      data: {
-        status: BookingStatus.CONFIRMED,
-        paymentStatus: PaymentStatus.PAID,
-        confirmedAt: new Date(),
-        paymentVerifiedAt: new Date(),
-        paymentVerifiedBy: adminId,
-        updatedByAdminId: adminId,
-        version: { increment: 1 },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
       },
-    });
+    );
 
-    if (result.count === 0) {
-      throw new ConflictException(
-        'ไม่สามารถอนุมัติได้ ข้อมูลเวอร์ชันไม่ตรงกัน หรือรายการถูกจัดการไปแล้ว',
-      );
-    }
-
-    // Insert Audit Log manually outside transaction for simplicity
-    await this.prisma.auditLog.create({
-      data: {
-        actorId: adminId,
-        entityType: 'Booking',
-        entityId: id,
-        action: 'APPROVE_PAYMENT',
-        beforeData: { status: 'PENDING', paymentStatus: 'PENDING_VERIFICATION' },
-        afterData: { status: 'CONFIRMED', paymentStatus: 'PAID' },
-      }
-    });
-
-    await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidatation Failed', err));
+    // Invalidate KPI Cache
+    await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidation Failed', err));
   }
 
   async findAllAdmin(params: {
@@ -350,11 +694,11 @@ export class BookingsService {
         orderBy: { createdAt: 'desc' },
         include: {
           user: { select: { id: true, email: true, firstName: true, lastName: true } },
-          schedule: { 
-            select: { 
+          schedule: {
+            select: {
               id: true, startDate: true, endDate: true, timeSlotName: true,
               tour: { select: { id: true, name: true } }
-            } 
+            }
           },
           promotion: { select: { id: true, code: true } }
         },
@@ -366,11 +710,11 @@ export class BookingsService {
       data.map(async (booking) => {
         let presignedUrl = null;
         if (booking.paymentSlipKey) {
-           try {
-             presignedUrl = await this.uploadService.getPresignedUrl(booking.paymentSlipKey);
-           } catch {
-             this.logger.warn(`Failed to generate URL for slip ${booking.paymentSlipKey}`);
-           }
+          try {
+            presignedUrl = await this.uploadService.getPresignedUrl(booking.paymentSlipKey);
+          } catch {
+            this.logger.warn(`Failed to generate URL for slip ${booking.paymentSlipKey}`);
+          }
         }
         return { ...booking, paymentSlipUrl: presignedUrl };
       })

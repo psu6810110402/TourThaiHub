@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Body,
+  Get,
   Param,
   UseGuards,
   Req,
@@ -10,25 +11,56 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
+  Query,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
 import { BookingsService } from './bookings.service';
+import { CreateBookingDto } from './dto/create-booking.dto';
 import { RejectBookingDto } from './dto/update-booking.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { Role, BookingStatus, PaymentStatus } from '@prisma/client';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiConsumes,
+  ApiBody,
+} from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { fileTypeFromBuffer } from 'file-type';
-import { Get, Query } from '@nestjs/common';
+import { RequestUser } from '../auth/jwt.strategy';
+import { Request } from 'express';
+
+interface AuthenticatedRequest extends Request {
+  user: RequestUser;
+}
 
 @ApiTags('bookings')
 @Controller('bookings')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @ApiBearerAuth()
 export class BookingsController {
-  constructor(private readonly bookingsService: BookingsService) {}
+  constructor(private readonly bookingsService: BookingsService) { }
 
+  // ── Customer: Create Booking ──
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Create a new booking' })
+  @ApiResponse({ status: 201, description: 'Booking created successfully.' })
+  @ApiResponse({ status: 409, description: 'Seats unavailable or duplicate booking.' })
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
+  async createBooking(
+    @Body() dto: CreateBookingDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.bookingsService.createBooking(dto, req.user.userId);
+  }
+
+  // ── Admin: List Bookings ──
   @Get('admin')
   @Roles(Role.ADMIN)
   @ApiOperation({ summary: 'Get all bookings for admin dashboard' })
@@ -48,6 +80,21 @@ export class BookingsController {
     });
   }
 
+  @Get('my-bookings')
+  @Roles(Role.CUSTOMER, Role.ADMIN)
+  @ApiOperation({ summary: 'Get current user bookings' })
+  async getMyBookings(@Req() req: AuthenticatedRequest) {
+    return this.bookingsService.findMyBookings(req.user.userId);
+  }
+
+  @Get(':id')
+  @Roles(Role.CUSTOMER, Role.ADMIN)
+  @ApiOperation({ summary: 'Get single booking details' })
+  async getBooking(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    return this.bookingsService.findOne(id, req.user.userId, req.user.role);
+  }
+
+  // ── Customer: Upload Payment Slip ──
   @Post(':id/payment')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Upload payment slip' })
@@ -61,12 +108,14 @@ export class BookingsController {
       },
     },
   })
-  @UseInterceptors(FileInterceptor('slip', { limits: { fileSize: 5 * 1024 * 1024 } })) // 5MB Limit
+  @UseInterceptors(
+    FileInterceptor('slip', { limits: { fileSize: 5 * 1024 * 1024 } }),
+  )
   async uploadPaymentSlip(
     @Param('id') bookingId: string,
-    @UploadedFile() file: any, // Express.Multer.File
-    @Body('version') currentVersion: string, // Multer parses body as string
-    @Req() req: any,
+    @UploadedFile() file: Express.Multer.File,
+    @Body('version') currentVersion: string,
+    @Req() req: AuthenticatedRequest,
   ) {
     if (!file) throw new BadRequestException('ไม่พบไฟล์สลิป');
 
@@ -78,33 +127,42 @@ export class BookingsController {
     // Security: Check Magic Bytes
     const fileType = await fileTypeFromBuffer(file.buffer);
     if (!fileType || !['image/jpeg', 'image/png'].includes(fileType.mime)) {
-      throw new BadRequestException('อนุญาตเฉพาะไฟล์รูปภาพ (JPG, PNG) ที่ถูกต้องเท่านั้น');
+      throw new BadRequestException(
+        'อนุญาตเฉพาะไฟล์รูปภาพ (JPG, PNG) ที่ถูกต้องเท่านั้น',
+      );
     }
 
     return this.bookingsService.submitPaymentSlip(
-      bookingId, 
-      req.user.userId, 
-      versionInt, 
-      file
+      bookingId,
+      req.user.userId,
+      versionInt,
+      file,
     );
   }
 
+  // ── Admin: Reject Booking ──
   @Post(':id/reject')
   @Roles(Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Reject a booking payment slip' })
-  @ApiResponse({ status: 200, description: 'Booking rejected successfully.' })
-  @ApiResponse({ status: 409, description: 'Concurrent modification or invalid state.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Booking rejected successfully.',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Concurrent modification or invalid state.',
+  })
   async rejectBooking(
     @Param('id') id: string,
     @Body() dto: RejectBookingDto,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
-    // req.user from JwtStrategy: { userId, email, role }
     await this.bookingsService.rejectBooking(id, dto, req.user.userId);
     return { message: 'Booking rejected successfully' };
   }
 
+  // ── Admin: Approve Booking ──
   @Post(':id/approve')
   @Roles(Role.ADMIN)
   @HttpCode(HttpStatus.OK)
@@ -112,7 +170,7 @@ export class BookingsController {
   async approveBooking(
     @Param('id') id: string,
     @Body('version') version: number,
-    @Req() req: any,
+    @Req() req: AuthenticatedRequest,
   ) {
     await this.bookingsService.approveBooking(id, version, req.user.userId);
     return { message: 'Booking approved successfully' };

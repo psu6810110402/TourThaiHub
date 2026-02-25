@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "types": ["node"],
+    "types": ["node", "multer"],
     "target": "es2019",
     "module": "commonjs",
     "lib": ["es2019", "esnext.asynciterable"],

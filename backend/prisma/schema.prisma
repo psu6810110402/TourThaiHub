@@ -30,6 +30,26 @@ enum TourType {
   PACKAGE
 }
 
+enum TourCategory {
+  ADVENTURE
+  RELAXATION
+  CULTURAL
+  NATURE
+  HISTORICAL
+  FOOD
+  SHOPPING
+  OTHER
+}
+
+enum ThaiRegion {
+  CENTRAL    // ภาคกลาง
+  NORTH      // ภาคเหนือ
+  NORTHEAST  // ภาคอีสาน
+  EAST       // ภาคตะวันออก
+  WEST       // ภาคตะวันตก
+  SOUTH      // ภาคใต้
+}
+
 enum ScheduleStatus {
   AVAILABLE
   CANCELLED
@@ -47,6 +67,7 @@ enum PaymentStatus {
   UNPAID
   PENDING_VERIFICATION
   PAID
+  REJECTED
   REFUNDED
 }
 
@@ -69,6 +90,7 @@ model User {
   lastName  String    @db.VarChar(100)
   phone     String?   @db.VarChar(20)
   role      Role      @default(CUSTOMER)
+  isActive  Boolean   @default(true)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
@@ -95,6 +117,9 @@ model Tour {
   included    Json
   excluded    Json
   type        TourType
+  category    TourCategory @default(OTHER)
+  province    String?      @db.VarChar(100)
+  region      ThaiRegion?
   minPeople   Int       @default(1)
   maxPeople   Int       @default(50)
   isActive    Boolean   @default(true)
@@ -105,6 +130,9 @@ model Tour {
   schedules TourSchedule[]
 
   @@index([type, isActive, deletedAt])
+  @@index([category])
+  @@index([province])
+  @@index([region])
 }
 
 model TourSchedule {
@@ -114,6 +142,7 @@ model TourSchedule {
   startDate    DateTime
   endDate      DateTime?
   timeSlotName String?        @db.VarChar(100)
+  startTime    String?        @db.VarChar(10)
   maxSeats     Int
   bookedSeats  Int            @default(0)
   version      Int            @default(0)

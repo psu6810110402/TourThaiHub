@@ -1,46 +1,255 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  Logger,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { CreateScheduleDto } from './dto/create-schedule.dto';
+import {
+  CreateScheduleDto,
+  BulkCreateSchedulesDto,
+  UpdateScheduleDto,
+} from './dto/create-schedule.dto';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
+import { Prisma, ScheduleStatus } from '@prisma/client';
 
 @Injectable()
 export class SchedulesService {
+  private readonly logger = new Logger(SchedulesService.name);
+
   constructor(
     private prisma: PrismaService,
     @InjectQueue('mass-cancel-queue') private massCancelQueue: Queue,
   ) {}
 
+  /**
+   * Create a single schedule for a tour.
+   */
   async create(data: CreateScheduleDto) {
+    // Verify tour exists and is active
+    const tour = await this.prisma.tour.findFirst({
+      where: { id: data.tourId, isActive: true, deletedAt: null },
+      select: { id: true },
+    });
+
+    if (!tour) {
+      throw new NotFoundException('ไม่พบทัวร์ หรือทัวร์ถูกปิดใช้งาน');
+    }
+
     return this.prisma.tourSchedule.create({
       data: {
         tourId: data.tourId,
         startDate: new Date(data.startDate),
-        endDate: new Date(data.endDate),
+        endDate: data.endDate ? new Date(data.endDate) : null,
+        timeSlotName: data.timeSlotName ?? null,
+        startTime: data.startTime ?? null,
         maxSeats: data.maxSeats,
+        price: data.price ?? null,
         bookedSeats: 0,
-      }
+      },
     });
   }
 
+  /**
+   * Bulk create schedules — for generating 7 days × 2 rounds etc.
+   * Uses Prisma transaction for atomicity.
+   */
+  async bulkCreate(dto: BulkCreateSchedulesDto) {
+    // Verify tour exists
+    const tour = await this.prisma.tour.findFirst({
+      where: { id: dto.tourId, isActive: true, deletedAt: null },
+      select: { id: true },
+    });
+
+    if (!tour) {
+      throw new NotFoundException('ไม่พบทัวร์ หรือทัวร์ถูกปิดใช้งาน');
+    }
+
+    const data = dto.schedules.map((s) => ({
+      tourId: dto.tourId,
+      startDate: new Date(s.startDate),
+      endDate: s.endDate ? new Date(s.endDate) : null,
+      timeSlotName: s.timeSlotName ?? null,
+      startTime: s.startTime ?? null,
+      maxSeats: s.maxSeats,
+      price: s.price ?? null,
+      bookedSeats: 0,
+    }));
+
+    const result = await this.prisma.tourSchedule.createMany({ data });
+
+    this.logger.log(`Bulk created ${result.count} schedules for tour ${dto.tourId}`);
+
+    return { created: result.count };
+  }
+
+  /**
+   * Find all schedules for a specific tour.
+   * Sorted by startDate ASC, then startTime ASC.
+   */
+  async findByTour(tourId: string) {
+    const schedules = await this.prisma.tourSchedule.findMany({
+      where: {
+        tourId,
+        deletedAt: null,
+      },
+      orderBy: [
+        { startDate: 'asc' },
+        { startTime: 'asc' },
+      ],
+      select: {
+        id: true,
+        startDate: true,
+        endDate: true,
+        timeSlotName: true,
+        startTime: true,
+        maxSeats: true,
+        bookedSeats: true,
+        price: true,
+        status: true,
+        version: true,
+        createdAt: true,
+      },
+    });
+
+    return schedules;
+  }
+
+  /**
+   * Find available schedules for a tour (public-facing).
+   * Only shows AVAILABLE schedules with future dates and remaining seats.
+   */
+  async findAvailableByTour(tourId: string) {
+    const now = new Date();
+
+    return this.prisma.tourSchedule.findMany({
+      where: {
+        tourId,
+        deletedAt: null,
+        status: ScheduleStatus.AVAILABLE,
+        startDate: { gte: now },
+        // Only show if seats remain
+        // Cannot use computed field, will filter in application
+      },
+      orderBy: [
+        { startDate: 'asc' },
+        { startTime: 'asc' },
+      ],
+      select: {
+        id: true,
+        startDate: true,
+        endDate: true,
+        timeSlotName: true,
+        startTime: true,
+        maxSeats: true,
+        bookedSeats: true,
+        price: true,
+        version: true,
+      },
+    });
+  }
+
+  /**
+   * Update a schedule with optimistic locking.
+   * Cannot reduce maxSeats below current bookedSeats.
+   */
+  async update(id: string, dto: UpdateScheduleDto) {
+    const { version, ...updateData } = dto;
+
+    // Build update payload — only include provided fields
+    const data: Prisma.TourScheduleUpdateInput = {};
+    if (updateData.startDate) data.startDate = new Date(updateData.startDate);
+    if (updateData.endDate) data.endDate = new Date(updateData.endDate);
+    if (updateData.timeSlotName !== undefined) data.timeSlotName = updateData.timeSlotName;
+    if (updateData.startTime !== undefined) data.startTime = updateData.startTime;
+    if (updateData.price !== undefined) data.price = updateData.price;
+
+    // Special: maxSeats validation
+    if (updateData.maxSeats !== undefined) {
+      const schedule = await this.prisma.tourSchedule.findUnique({
+        where: { id },
+        select: { bookedSeats: true },
+      });
+
+      if (!schedule) {
+        throw new NotFoundException('ไม่พบรอบทัวร์');
+      }
+
+      if (updateData.maxSeats < schedule.bookedSeats) {
+        throw new ConflictException(
+          `ไม่สามารถลดจำนวนที่นั่งต่ำกว่าจำนวนที่จองแล้ว (${schedule.bookedSeats} ที่นั่ง)`,
+        );
+      }
+
+      data.maxSeats = updateData.maxSeats;
+    }
+
+    // Optimistic Lock update
+    const result = await this.prisma.tourSchedule.updateMany({
+      where: { id, version, deletedAt: null },
+      data: {
+        ...data,
+        version: { increment: 1 },
+      },
+    });
+
+    if (result.count === 0) {
+      throw new ConflictException('ข้อมูลถูกแก้ไขโดยคนอื่น กรุณารีเฟรช');
+    }
+
+    return this.prisma.tourSchedule.findUnique({ where: { id } });
+  }
+
+  /**
+   * Soft delete a schedule.
+   * Only if no confirmed bookings exist.
+   */
+  async softDelete(id: string) {
+    // Check for confirmed bookings
+    const confirmedCount = await this.prisma.booking.count({
+      where: {
+        scheduleId: id,
+        status: { in: ['CONFIRMED', 'PENDING'] },
+      },
+    });
+
+    if (confirmedCount > 0) {
+      throw new ConflictException(
+        `ไม่สามารถลบได้ มี ${confirmedCount} รายการจองที่ยังไม่เสร็จสิ้น กรุณายกเลิกก่อน`,
+      );
+    }
+
+    return this.prisma.tourSchedule.update({
+      where: { id },
+      data: {
+        deletedAt: new Date(),
+        status: ScheduleStatus.CANCELLED,
+      },
+    });
+  }
+
+  /**
+   * Trigger mass cancellation of all bookings for a schedule.
+   */
   async triggerMassCancel(scheduleId: string, adminId: string, reason: string) {
     const job = await this.massCancelQueue.add(
       'cancel-all',
       { scheduleId, adminId, reason },
-      { jobId: `mass-cancel-${scheduleId}` } // Prevents duplicate concurrent jobs
+      { jobId: `mass-cancel-${scheduleId}` },
     );
-    return { jobId: job.id, message: 'Mass cancellation started' };
+    return { jobId: job.id, message: 'เริ่มยกเลิกจำนวนมากแล้ว' };
   }
 
   async getMassCancelProgress(scheduleId: string) {
     const job = await this.massCancelQueue.getJob(`mass-cancel-${scheduleId}`);
     if (!job) return { progress: 0, state: 'NOT_FOUND' };
-    
+
     const progress = await job.progress;
     const state = await job.getState();
-    return { 
-       progress: typeof progress === 'number' ? progress : 0, 
-       state 
+    return {
+      progress: typeof progress === 'number' ? progress : 0,
+      state,
     };
   }
 }

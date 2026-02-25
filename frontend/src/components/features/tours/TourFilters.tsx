@@ -13,7 +13,6 @@ export function TourFilters({ onFilterChange }: TourFiltersProps) {
           <option value="">ทั้งหมด</option>
           <option value="north">ภาคเหนือ</option>
           <option value="south">ภาคใต้</option>
-          <option value="east">ภาคตะวันออก</option>
           <option value="northeast">ภาคตะวันออกเฉียงเหนือ</option>
           <option value="central">ภาคกลาง</option>
         </select>

@@ -3,7 +3,14 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/lib/admin.api";
-import { Loader2, Plus, AlertCircle, CalendarX2, Trash2 } from "lucide-react";
+import {
+  Loader2,
+  Plus,
+  AlertCircle,
+  CalendarX2,
+  Trash2,
+  Pencil,
+} from "lucide-react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 
@@ -23,17 +30,17 @@ export default function AdminToursPage() {
   const softDeleteMutation = useMutation({
     mutationFn: (id: string) => adminApi.softDeleteTour(id),
     onSuccess: () => {
-      toast.success("Tour soft-deleted successfully");
+      toast.success("ลบข้อมูลทัวร์เรียบร้อยแล้ว");
       queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
     },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     onError: (err: any) =>
-      toast.error(err.response?.data?.message || "Failed to delete tour"),
+      toast.error(err.response?.data?.message || "ไม่สามารถลบข้อมูลทัวร์ได้"),
   });
 
   const startMassCancel = async () => {
     if (!selectedSchedule || !cancelReason)
-      return toast.error("Please provide a reason.");
+      return toast.error("กรุณาระบุเหตุผลในการยกเลิก");
 
     try {
       setCancelStatus("STARTING");
@@ -42,7 +49,7 @@ export default function AdminToursPage() {
 
       // SSE connection to stream progress
       const eventSource = new EventSource(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api"}/schedules/${selectedSchedule.id}/cancel-progress`,
+        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"}/schedules/${selectedSchedule.id}/cancel-progress`,
       );
 
       eventSource.onmessage = (event) => {
@@ -53,7 +60,7 @@ export default function AdminToursPage() {
 
           if (data.data.state === "completed" || data.data.progress >= 100) {
             eventSource.close();
-            toast.success("Mass Cancellation Completed!");
+            toast.success("ยกเลิกและคืนเงินสำเร็จ!");
             setTimeout(() => {
               setSelectedSchedule(null);
               setCancelProgress(null);
@@ -74,7 +81,7 @@ export default function AdminToursPage() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       toast.error(
-        err.response?.data?.message || "Failed to start cancellation",
+        err.response?.data?.message || "ไม่สามารถเริ่มกระบวนการยกเลิกได้",
       );
       setCancelStatus(null);
       setCancelProgress(null);
@@ -86,17 +93,17 @@ export default function AdminToursPage() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
-            Tours & Schedules
+            ทัวร์และรอบการเดินทาง
           </h1>
           <p className="text-slate-500 mt-1">
-            Manage active tours and control schedule bookings.
+            จัดการข้อมูลทัวร์และควบคุมการจองในแต่ละรอบ
           </p>
         </div>
         <Link
           href="/admin/tours/create"
           className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-lg transition-colors"
         >
-          <Plus className="w-5 h-5" /> New Tour
+          <Plus className="w-5 h-5" /> เพิ่มทัวร์ใหม่
         </Link>
       </div>
 
@@ -109,20 +116,20 @@ export default function AdminToursPage() {
           <div className="flex flex-col items-center justify-center p-12 text-slate-500">
             <AlertCircle className="w-12 h-12 mb-4 text-slate-300" />
             <p className="font-medium text-lg text-slate-600">
-              No active tours found.
+              ไม่พบข้อมูลทัวร์
             </p>
             <p className="text-sm">
-              Click &quot;New Tour&quot; to create your first package.
+              คลิก &quot;เพิ่มทัวร์ใหม่&quot; เพื่อเริ่มต้นสร้างแพ็คเกจของคุณ
             </p>
           </div>
         ) : (
           <table className="w-full text-sm text-left">
             <thead className="bg-slate-50 text-slate-600 font-medium border-b border-slate-200">
               <tr>
-                <th className="px-6 py-4">Tour details</th>
-                <th className="px-6 py-4">Status & Stats</th>
-                <th className="px-6 py-4">Upcoming Schedules</th>
-                <th className="px-6 py-4 text-right">Actions</th>
+                <th className="px-6 py-4">รายละเอียดทัวร์</th>
+                <th className="px-6 py-4">สถานะและสถิติ</th>
+                <th className="px-6 py-4">รอบการเดินทาง</th>
+                <th className="px-6 py-4 text-right">จัดการ</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -141,7 +148,7 @@ export default function AdminToursPage() {
                         {tour.location}
                       </span>
                       <span className="inline-flex items-center mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800 w-fit">
-                        {tour.type} • ฿{tour.price}
+                        {tour.type} • ฿{tour.price.toLocaleString()}
                       </span>
                     </div>
                   </td>
@@ -150,10 +157,10 @@ export default function AdminToursPage() {
                       <span
                         className={`inline-flex px-2 py-1 text-xs font-semibold rounded w-fit ${tour.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
                       >
-                        {tour.isActive ? "ACTIVE" : "INACTIVE"}
+                        {tour.isActive ? "ใช้งานอยู่" : "ปิดใช้งาน"}
                       </span>
                       <span className="text-xs text-slate-500 mt-2">
-                        Max {tour.maxPeople} Pax per booking
+                        สูงสุด {tour.maxPeople} ท่านต่อการจอง
                       </span>
                     </div>
                   </td>
@@ -170,11 +177,11 @@ export default function AdminToursPage() {
                               <p className="font-medium text-slate-800">
                                 {new Date(
                                   schedule.startDate,
-                                ).toLocaleDateString()}
+                                ).toLocaleDateString("th-TH")}
                               </p>
                               <p className="text-xs text-slate-500">
-                                {schedule.bookedSeats} / {schedule.maxSeats}{" "}
-                                Booked
+                                จองแล้ว {schedule.bookedSeats} /{" "}
+                                {schedule.maxSeats} ที่นั่ง
                               </p>
                             </div>
                             {schedule.status === "AVAILABLE" &&
@@ -187,42 +194,51 @@ export default function AdminToursPage() {
                                     })
                                   }
                                   className="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium rounded transition border border-red-200"
-                                  title="Mass Cancel & Refund"
+                                  title="ยกเลิกกลุ่มและคืนเงิน"
                                 >
                                   <CalendarX2 className="w-4 h-4" />
                                 </button>
                               )}
                             {schedule.status === "CANCELLED" && (
                               <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">
-                                CANCELLED
+                                ยกเลิกแล้ว
                               </span>
                             )}
                           </div>
                         ))
                       ) : (
                         <span className="text-slate-400 italic text-xs">
-                          No active schedules
+                          ไม่มีรอบการเดินทาง
                         </span>
                       )}
                     </div>
                   </td>
                   <td className="px-6 py-5 text-right">
-                    <button
-                      onClick={() => {
-                        if (
-                          confirm(
-                            `Are you sure you want to soft delete "${tour.name}"?`,
-                          )
-                        ) {
-                          softDeleteMutation.mutate(tour.id);
-                        }
-                      }}
-                      disabled={softDeleteMutation.isPending}
-                      className="p-2 text-slate-400 hover:text-red-600 transition-colors disabled:opacity-50"
-                      title="Soft Delete"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
+                    <div className="flex justify-end gap-2">
+                      <Link
+                        href={`/admin/tours/edit/${tour.id}`}
+                        className="p-2 text-slate-400 hover:text-blue-600 transition-colors"
+                        title="แก้ไขข้อมูล"
+                      >
+                        <Pencil className="w-5 h-5" />
+                      </Link>
+                      <button
+                        onClick={() => {
+                          if (
+                            confirm(
+                              `คุณแน่ใจหรือไม่ว่าต้องการลบทัวร์ "${tour.name}"?`,
+                            )
+                          ) {
+                            softDeleteMutation.mutate(tour.id);
+                          }
+                        }}
+                        disabled={softDeleteMutation.isPending}
+                        className="p-2 text-slate-400 hover:text-red-600 transition-colors disabled:opacity-50"
+                        title="ลบข้อมูล"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -238,29 +254,30 @@ export default function AdminToursPage() {
             <div className="p-6 border-b border-slate-100">
               <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                 <AlertCircle className="w-6 h-6 text-red-500" />
-                Mass Cancellation Setup
+                ตั้งค่าการยกเลิกกลุ่ม
               </h3>
             </div>
             <div className="p-6 bg-slate-50">
               <p className="text-sm text-slate-600 mb-4">
-                You are about to permanently cancel the schedule for{" "}
-                <strong>{selectedSchedule.tourName}</strong> on{" "}
+                คุณกำลังจะยกเลิกรอบการเดินทางของ{" "}
+                <strong>{selectedSchedule.tourName}</strong> ในวันที่{" "}
                 <strong>
-                  {new Date(selectedSchedule.startDate).toLocaleDateString()}
+                  {new Date(selectedSchedule.startDate).toLocaleDateString(
+                    "th-TH",
+                  )}
                 </strong>
-                . This will automatically trigger full refunds for{" "}
-                {selectedSchedule.bookedSeats} booked passengers via the
-                background engine.
+                . ระบบจะทำการคืนเงินเต็มจำนวนโดยอัตโนมัติให้กับผู้จองทั้ง{" "}
+                {selectedSchedule.bookedSeats} ท่านผ่านระบบจัดการเบื้องหลัง
               </p>
 
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Reason for Cancellation
+                    เหตุผลในการยกเลิก
                   </label>
                   <input
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:outline-none"
-                    placeholder="e.g. Extreme weather conditions"
+                    placeholder="เช่น สภาพอากาศรุนแรง"
                     value={cancelReason}
                     onChange={(e) => setCancelReason(e.target.value)}
                     disabled={cancelStatus !== null}
@@ -272,10 +289,12 @@ export default function AdminToursPage() {
                   <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mt-4">
                     <div className="flex justify-between items-center mb-2">
                       <span className="text-sm font-bold text-slate-700">
-                        Cancellation Engine Status
+                        สถานะระบบการยกเลิก
                       </span>
                       <span className="text-xs font-semibold px-2 py-1 rounded bg-slate-100 uppercase">
-                        {cancelStatus}
+                        {cancelStatus === "STARTING"
+                          ? "กำลังเริ่มต้น"
+                          : cancelStatus}
                       </span>
                     </div>
                     <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
@@ -285,7 +304,7 @@ export default function AdminToursPage() {
                       ></div>
                     </div>
                     <p className="text-right text-xs text-slate-500 mt-1">
-                      {cancelProgress || 0}% Complete
+                      เสร็จสิ้น {cancelProgress || 0}%
                     </p>
                   </div>
                 )}
@@ -305,7 +324,7 @@ export default function AdminToursPage() {
                 disabled={cancelStatus !== null && cancelStatus !== "completed"}
                 className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition-colors disabled:opacity-50"
               >
-                Close
+                ปิดหน้าต่าง
               </button>
               {cancelStatus === null && (
                 <button
@@ -313,7 +332,7 @@ export default function AdminToursPage() {
                   disabled={!cancelReason}
                   className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 shadow-md shadow-red-500/20"
                 >
-                  Start Mass Cancel
+                  เริ่มการยกเลิกกลุ่ม
                 </button>
               )}
             </div>

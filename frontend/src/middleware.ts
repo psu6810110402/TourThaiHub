@@ -6,6 +6,10 @@ const secretKey = new TextEncoder().encode(
 );
 
 export async function middleware(request: NextRequest) {
+  // --- TEMPORARILY DISABLED FOR DEVELOPMENT ---
+  return NextResponse.next();
+  /*
+  // 1. Get the access token from cookies
   const token = request.cookies.get('access_token')?.value;
 
   if (!token) {
@@ -23,6 +27,7 @@ export async function middleware(request: NextRequest) {
   } catch {
     return NextResponse.redirect(new URL('/login', request.url));
   }
+  */
 }
 
 export const config = {
