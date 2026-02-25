@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { v4 as uuidv4 } from "uuid";
 import { format } from "date-fns";
+import api from "@/lib/api";
 
 type BookingStep = "SCHEDULE" | "PAX" | "ATTENDEES" | "CONTACT" | "SUMMARY";
 
@@ -74,29 +75,25 @@ export default function BookingForm({ tour }: { tour: Tour }) {
   const handleSubmit = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          idempotencyKey,
-          scheduleId: selectedSchedule,
-          totalPeople,
-          attendees,
-          contactName: contact.name,
-          contactEmail: contact.email,
-          contactPhone: contact.phone,
-          specialRequest: contact.specialRequest,
-        }),
+      const res = await api.post("/bookings", {
+        idempotencyKey,
+        scheduleId: selectedSchedule,
+        totalPeople,
+        attendees,
+        contactName: contact.name,
+        contactEmail: contact.email,
+        contactPhone: contact.phone,
+        specialRequest: contact.specialRequest,
       });
 
-      if (!res.ok) throw new Error("Booking Failed");
-
-      const data = await res.json();
+      const data = res.data;
       localStorage.removeItem("booking_idempotency_key"); // Clear key on success
       router.push(`/payment/${data.id}`);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
-      alert(error.message || "An error occurred");
+      const errorMsg = error.response?.data?.message || error.message || "An error occurred";
+      alert(`Booking Failed: ${errorMsg}`);
+      console.error(error);
     } finally {
       setLoading(false);
     }

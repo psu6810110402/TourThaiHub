@@ -1,6 +1,7 @@
 import {
   Controller,
   Post,
+  Get,
   Body,
   Param,
   UseGuards,
@@ -20,14 +21,15 @@ import { Role, BookingStatus, PaymentStatus } from '@prisma/client';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { fileTypeFromBuffer } from 'file-type';
-import { Get, Query } from '@nestjs/common';
+import { Query } from '@nestjs/common';
+import { CreateBookingDto } from './dto/create-booking.dto';
 
 @ApiTags('bookings')
 @Controller('bookings')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @ApiBearerAuth()
 export class BookingsController {
-  constructor(private readonly bookingsService: BookingsService) {}
+  constructor(private readonly bookingsService: BookingsService) { }
 
   @Get('admin')
   @Roles(Role.ADMIN)
@@ -46,6 +48,27 @@ export class BookingsController {
       paymentStatus,
       search,
     });
+  }
+
+  @Post()
+  @Roles(Role.CUSTOMER, Role.ADMIN)
+  @ApiOperation({ summary: 'Create a new booking' })
+  async createBooking(@Body() createBookingDto: CreateBookingDto, @Req() req: any) {
+    return this.bookingsService.createBooking(req.user.userId, createBookingDto);
+  }
+
+  @Get('my-bookings')
+  @Roles(Role.CUSTOMER, Role.ADMIN)
+  @ApiOperation({ summary: 'Get current user bookings' })
+  async getMyBookings(@Req() req: any) {
+    return this.bookingsService.findMyBookings(req.user.userId);
+  }
+
+  @Get(':id')
+  @Roles(Role.CUSTOMER, Role.ADMIN)
+  @ApiOperation({ summary: 'Get single booking details' })
+  async getBooking(@Param('id') id: string, @Req() req: any) {
+    return this.bookingsService.findOne(id, req.user.userId, req.user.role);
   }
 
   @Post(':id/payment')
@@ -82,9 +105,9 @@ export class BookingsController {
     }
 
     return this.bookingsService.submitPaymentSlip(
-      bookingId, 
-      req.user.userId, 
-      versionInt, 
+      bookingId,
+      req.user.userId,
+      versionInt,
       file
     );
   }
