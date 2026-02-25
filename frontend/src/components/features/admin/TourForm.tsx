@@ -26,7 +26,8 @@ const tourSchema = z.object({
   price: z.coerce.number().min(0, "ราคาต้องมากกว่า 0"),
   duration: z.string().min(1, "กรุณากรอกระยะเวลา"),
   location: z.string().min(1, "กรุณากรอกสถานที่"),
-  type: z.enum([
+  type: z.enum(["ONE_DAY", "PACKAGE"]),
+  category: z.enum([
     "ADVENTURE",
     "RELAXATION",
     "CULTURAL",
@@ -35,9 +36,11 @@ const tourSchema = z.object({
     "FOOD",
     "SHOPPING",
     "OTHER",
-    "ONE_DAY",
-    "PACKAGE",
   ]),
+  province: z.string().optional(),
+  region: z
+    .enum(["CENTRAL", "NORTH", "NORTHEAST", "EAST", "WEST", "SOUTH"])
+    .optional(),
   minPeople: z.coerce.number().min(1, "จำนวนคนขั้นต่ำต้องอย่างน้อย 1"),
   maxPeople: z.coerce.number().min(1, "จำนวนคนสูงสุดต้องอย่างน้อย 1"),
   isActive: z.boolean().optional(),
@@ -46,7 +49,13 @@ const tourSchema = z.object({
 type TourFormValues = z.infer<typeof tourSchema>;
 
 interface TourFormProps {
-  initialData?: any;
+  initialData?: TourFormValues & {
+    id: string;
+    images?: string[];
+    highlights?: string[] | string;
+    included?: string[] | string;
+    excluded?: string[] | string;
+  };
   isEdit?: boolean;
 }
 
@@ -71,6 +80,7 @@ export default function TourForm({
     resolver: zodResolver(tourSchema),
     defaultValues: {
       type: "PACKAGE",
+      category: "OTHER",
       isActive: true,
       minPeople: 1,
       maxPeople: 10,
@@ -130,6 +140,9 @@ export default function TourForm({
         formData.append("duration", data.duration);
         formData.append("location", data.location);
         formData.append("type", data.type);
+        formData.append("category", data.category);
+        if (data.province) formData.append("province", data.province);
+        if (data.region) formData.append("region", data.region);
         formData.append("minPeople", data.minPeople.toString());
         formData.append("maxPeople", data.maxPeople.toString());
         formData.append("isActive", (data.isActive ?? true).toString());
@@ -161,9 +174,10 @@ export default function TourForm({
 
       router.push("/admin/tours");
       router.refresh();
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "เกิดข้อผิดพลาด";
       console.error("Submit Error:", error);
-      toast.error(error.message || "เกิดข้อผิดพลาด");
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }
@@ -285,6 +299,17 @@ export default function TourForm({
               >
                 <option value="PACKAGE">แพ็คเกจทัวร์ (Package)</option>
                 <option value="ONE_DAY">ทัวร์วันเดียว (One Day Trip)</option>
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700">
+                หมวดหมู่
+              </label>
+              <select
+                {...register("category")}
+                className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+              >
                 <option value="ADVENTURE">ผจญภัย (Adventure)</option>
                 <option value="RELAXATION">พักผ่อน (Relaxation)</option>
                 <option value="CULTURAL">วัฒนธรรม (Cultural)</option>
@@ -296,6 +321,33 @@ export default function TourForm({
               </select>
             </div>
 
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700">
+                จังหวัด
+              </label>
+              <Input
+                {...register("province")}
+                placeholder="เช่น กรุงเทพฯ, เชียงใหม่, ภูเก็ต"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700">
+                ภาค
+              </label>
+              <select
+                {...register("region")}
+                className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+              >
+                <option value="">— ไม่ระบุ —</option>
+                <option value="CENTRAL">ภาคกลาง</option>
+                <option value="NORTH">ภาคเหนือ</option>
+                <option value="NORTHEAST">ภาคอีสาน</option>
+                <option value="EAST">ภาคตะวันออก</option>
+                <option value="WEST">ภาคตะวันตก</option>
+                <option value="SOUTH">ภาคใต้</option>
+              </select>
+            </div>
             <div className="space-y-2 flex items-end pb-3">
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
