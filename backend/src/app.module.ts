@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
 import { PrismaModule } from './prisma/prisma.module';
 import { ToursModule } from './modules/tours/tours.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -10,10 +12,20 @@ import { AdminModule } from './modules/admin/admin.module';
 import { RedisModule } from './shared/redis/redis.module';
 import { SchedulesModule } from './modules/schedules/schedules.module';
 import { PromotionsModule } from './modules/promotions/promotions.module';
+import { HealthModule } from './modules/health/health.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+
+    // ── S10: Rate Limiting (global default) ──
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,  // 1 minute window
+        limit: 100,  // 100 requests per minute per IP
+      },
+    ]),
+
     PrismaModule,
     ToursModule,
     AuthModule,
@@ -24,8 +36,15 @@ import { PromotionsModule } from './modules/promotions/promotions.module';
     RedisModule,
     SchedulesModule,
     PromotionsModule,
+    HealthModule,
   ],
   controllers: [],
-  providers: [],
+  providers: [
+    // Apply ThrottlerGuard globally
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
 export class AppModule {}

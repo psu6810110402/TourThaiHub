@@ -1,5 +1,19 @@
-import { Body, Controller, Get, Patch, Post, Param, UseGuards, UsePipes, ValidationPipe, UseInterceptors, UploadedFiles } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Patch,
+  Post,
+  Param,
+  Query,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+  UseInterceptors,
+  UploadedFiles,
+} from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ToursService } from './tours.service';
 import { CreateTourDto } from './dto/create-tour.dto';
 import { UpdateTourDto } from './dto/update-tour.dto';
@@ -13,23 +27,41 @@ export class ToursController {
   constructor(private readonly toursService: ToursService) {}
 
   @Get()
-  findAll() {
-    return this.toursService.findAll();
+  @SkipThrottle() // Public listing — cached, no need to throttle
+  findAll(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('category') category?: string,
+    @Query('region') region?: string,
+    @Query('province') province?: string,
+    @Query('search') search?: string,
+  ) {
+    return this.toursService.findAll({
+      page: page ? parseInt(page, 10) : undefined,
+      limit: limit ? parseInt(limit, 10) : undefined,
+      category,
+      region,
+      province,
+      search,
+    });
   }
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
-  @UseInterceptors(FilesInterceptor('images', 10, { limits: { fileSize: 5 * 1024 * 1024 } }))
+  @UseInterceptors(
+    FilesInterceptor('images', 10, { limits: { fileSize: 5 * 1024 * 1024 } }),
+  )
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   create(
     @Body() createTourDto: CreateTourDto,
-    @UploadedFiles() files: any[], // Array of Express.Multer.File
+    @UploadedFiles() files: Express.Multer.File[],
   ) {
     return this.toursService.create(createTourDto, files);
   }
 
   @Get(':id')
+  @SkipThrottle() // Public detail — cached
   findOne(@Param('id') id: string) {
     return this.toursService.findOne(id);
   }

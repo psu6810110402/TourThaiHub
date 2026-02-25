@@ -37,7 +37,7 @@ export class AdminService {
     } : {};
 
     const [data, total] = await Promise.all([
-      (this.prisma.user as any).findMany({
+      this.prisma.user.findMany({
         where,
         skip,
         take: limit,
@@ -53,7 +53,7 @@ export class AdminService {
           phone: true,
         }
       }),
-      (this.prisma.user as any).count({ where }),
+      this.prisma.user.count({ where }),
     ]);
 
     return {
@@ -63,13 +63,16 @@ export class AdminService {
   }
 
   async toggleUserStatus(userId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, isActive: true },
+    });
     if (!user) throw new NotFoundException('User not found');
 
-    return (this.prisma.user as any).update({
+    return this.prisma.user.update({
       where: { id: userId },
-      data: { isActive: !(user as any).isActive },
-      select: { id: true, email: true, isActive: true }
+      data: { isActive: !user.isActive },
+      select: { id: true, email: true, isActive: true },
     });
   }
 
@@ -182,10 +185,9 @@ export class AdminService {
 
     // PII Masking: redact sensitive fields in beforeData/afterData
     const sensitiveFields = ['password', 'phone', 'dateOfBirth'];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const maskPII = (obj: any) => {
+    const maskPII = (obj: unknown) => {
       if (!obj || typeof obj !== 'object') return obj;
-      const masked = { ...obj };
+      const masked = { ...(obj as Record<string, unknown>) };
       for (const key of sensitiveFields) {
         if (key in masked) {
           masked[key] = '***REDACTED***';
