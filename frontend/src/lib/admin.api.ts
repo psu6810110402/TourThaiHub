@@ -41,7 +41,7 @@ export const adminApi = {
     const response = await api.patch(`/tours/${tourId}/soft-delete`);
     return response.data;
   },
-  updateTour: async (id: string, data: any) => {
+  updateTour: async (id: string, data: Record<string, unknown>) => {
     const response = await api.patch(`/tours/${id}`, data);
     return response.data;
   },
@@ -55,8 +55,7 @@ export const adminApi = {
     const response = await api.get('/promotions');
     return response.data;
   },
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  createPromotion: async (data: any) => {
+  createPromotion: async (data: Record<string, unknown>) => {
     const response = await api.post('/promotions', data);
     return response.data;
   },
@@ -99,6 +98,54 @@ export const adminApi = {
   },
   deleteAllergy: async (id: string) => {
     const response = await api.delete(`/admin/allergies/${id}`);
+    return response.data;
+  },
+
+  // --- Schedule CRUD ---
+  getSchedulesByTour: async (tourId: string) => {
+    const response = await api.get(`/schedules/tour/${tourId}`);
+    return response.data;
+  },
+  createSchedule: async (data: {
+    tourId: string;
+    startDate: string;
+    endDate?: string;
+    timeSlotName?: string;
+    startTime?: string;
+    maxSeats: number;
+    price?: number;
+  }) => {
+    const response = await api.post('/schedules', data);
+    return response.data;
+  },
+  bulkCreateSchedules: async (data: {
+    tourId: string;
+    schedules: Array<{
+      startDate: string;
+      endDate?: string;
+      timeSlotName?: string;
+      startTime?: string;
+      maxSeats: number;
+      price?: number;
+    }>;
+  }) => {
+    const response = await api.post('/schedules/bulk', data);
+    return response.data;
+  },
+  updateSchedule: async (id: string, data: {
+    startDate?: string;
+    endDate?: string;
+    timeSlotName?: string;
+    startTime?: string;
+    maxSeats?: number;
+    price?: number;
+    version: number;
+  }) => {
+    const response = await api.patch(`/schedules/${id}`, data);
+    return response.data;
+  },
+  deleteSchedule: async (id: string) => {
+    const response = await api.delete(`/schedules/${id}`);
     return response.data;
   },
 };
