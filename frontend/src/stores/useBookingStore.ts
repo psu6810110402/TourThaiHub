@@ -14,6 +14,7 @@ interface BookingState {
   scheduleId: string | null;
   selectedScheduleDetails: any | null; // เก็บราคาและวันที่ไว้โชว์
   totalPeople: number;
+  updateBookingData: (data: Partial<BookingState>) => void;
   attendees: Attendee[];
   promoCode: string;
   discount: number;
@@ -31,6 +32,7 @@ export const useBookingStore = create<BookingState>((set) => ({
   scheduleId: null,
   selectedScheduleDetails: null,
   totalPeople: 1,
+  updateBookingData: (data) => set((state) => ({ ...state, ...data })),
   attendees: [],
   promoCode: '',
   discount: 0,
