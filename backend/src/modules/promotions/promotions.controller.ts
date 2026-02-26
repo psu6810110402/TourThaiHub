@@ -18,7 +18,7 @@ export class PromotionsController {
   findAll() {
     return this.promotionsService.findAll();
   }
-
+  // เพิ่มโค้ดส่วนลดมาล่ะ
   @Get('validate/:code')
   @Roles(Role.ADMIN, Role.CUSTOMER)
   validatePromotion(
@@ -28,6 +28,7 @@ export class PromotionsController {
     const totalAmount = amount ? parseFloat(amount) : 0;
     return this.promotionsService.validatePromotion(code, totalAmount);
   }
+
 
   @Post()
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))

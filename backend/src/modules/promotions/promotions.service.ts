@@ -1,3 +1,4 @@
+// เพิ่มโค้ดส่วนลดมาล่ะ(26/02/2569)
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreatePromotionDto } from './dto/create-promotion.dto';

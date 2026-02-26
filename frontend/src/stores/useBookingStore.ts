@@ -16,6 +16,7 @@ interface BookingState {
   totalPeople: number;
   updateBookingData: (data: Partial<BookingState>) => void;
   attendees: Attendee[];
+  //เพิ่มการเก็บข้อมูลของผู้ติดต่อ
   contactInfo: {
     contactName: string;
     contactEmail: string;
@@ -30,6 +31,7 @@ interface BookingState {
   initBooking: (scheduleId: string, details: any) => void;
   updateAttendees: (attendees: Attendee[]) => void;
   setContactInfo: (info: any) => void;
+  //เซ็ทให้ืุกๆข้อมูลลงไป void
   setPromo: (code: string, discount: number) => void;
   reset: () => void;
 }
@@ -41,6 +43,7 @@ export const useBookingStore = create<BookingState>((set) => ({
   totalPeople: 1,
   updateBookingData: (data) => set((state) => ({ ...state, ...data })),
   attendees: [],
+  //เพิ่มการเก็บข้อมูลของผู้ติดต่อตอนกดจอง
   contactInfo: {
     contactName: '',
     contactEmail: '',
