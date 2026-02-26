@@ -1,8 +1,12 @@
-import { z } from 'zod';
+import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 
-export const updateUserSchema = z.object({
-  name: z.string().min(2).optional(),
-  email: z.string().email().optional(),
-});
+export class UpdateUserDto {
+  @IsString()
+  @MinLength(2)
+  @IsOptional()
+  name?: string;
 
-export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+  @IsEmail()
+  @IsOptional()
+  email?: string;
+}
