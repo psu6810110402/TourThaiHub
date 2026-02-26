@@ -34,8 +34,8 @@ const Navbar = () => {
     <>
       <nav
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
-            ? "bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm"
-            : "bg-transparent"
+          ? "bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm"
+          : "bg-transparent"
           }`}
       >
         <div className="max-w-7xl mx-auto px-6 md:px-8 h-16 flex items-center justify-between">
@@ -75,7 +75,7 @@ const Navbar = () => {
             <div className="flex items-center gap-4 border-l pl-6 border-gray-200/30">
               <Link
                 href="/login"
-                className="bg-emerald-500 text-white px-5 py-2 rounded-lg font-medium hover:bg-emerald-600 transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
+                className="px-6 py-2.5 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-full transition-all duration-300 shadow-md hover:shadow-lg"
               >
                 เข้าสู่ระบบ
               </Link>
@@ -108,8 +108,8 @@ const Navbar = () => {
       {/* Mobile Menu Overlay */}
       <div
         className={`fixed inset-0 z-40 md:hidden transition-all duration-300 ${mobileOpen
-            ? "opacity-100 pointer-events-auto"
-            : "opacity-0 pointer-events-none"
+          ? "opacity-100 pointer-events-auto"
+          : "opacity-0 pointer-events-none"
           }`}
       >
         {/* Backdrop */}
