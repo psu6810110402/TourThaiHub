@@ -16,6 +16,12 @@ interface BookingState {
   totalPeople: number;
   updateBookingData: (data: Partial<BookingState>) => void;
   attendees: Attendee[];
+  contactInfo: {
+    contactName: string;
+    contactEmail: string;
+    contactPhone: string;
+    specialRequest: string;
+  };
   promoCode: string;
   discount: number;
   idempotencyKey: string | null;
@@ -23,6 +29,7 @@ interface BookingState {
   setStep: (step: number) => void;
   initBooking: (scheduleId: string, details: any) => void;
   updateAttendees: (attendees: Attendee[]) => void;
+  setContactInfo: (info: any) => void;
   setPromo: (code: string, discount: number) => void;
   reset: () => void;
 }
@@ -34,18 +41,25 @@ export const useBookingStore = create<BookingState>((set) => ({
   totalPeople: 1,
   updateBookingData: (data) => set((state) => ({ ...state, ...data })),
   attendees: [],
+  contactInfo: {
+    contactName: '',
+    contactEmail: '',
+    contactPhone: '',
+    specialRequest: '',
+  },
   promoCode: '',
   discount: 0,
   idempotencyKey: null,
 
   setStep: (step) => set({ step }),
-  initBooking: (scheduleId, details) => set({ 
-    scheduleId, 
+  initBooking: (scheduleId, details) => set({
+    scheduleId,
     selectedScheduleDetails: details,
     idempotencyKey: crypto.randomUUID(), // สร้าง Key ทันทีที่เริ่มจอง
-    step: 1 
+    step: 1
   }),
   updateAttendees: (attendees) => set({ attendees }),
+  setContactInfo: (contactInfo) => set({ contactInfo }),
   setPromo: (promoCode, discount) => set({ promoCode, discount }),
-  reset: () => set({ step: 1, scheduleId: null, attendees: [], promoCode: '', discount: 0 }),
+  reset: () => set({ step: 1, scheduleId: null, attendees: [], promoCode: '', discount: 0, contactInfo: { contactName: '', contactEmail: '', contactPhone: '', specialRequest: '' } }),
 }));

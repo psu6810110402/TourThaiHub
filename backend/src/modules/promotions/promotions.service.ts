@@ -4,7 +4,7 @@ import { CreatePromotionDto } from './dto/create-promotion.dto';
 
 @Injectable()
 export class PromotionsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   async findAll() {
     return this.prisma.promotion.findMany({
@@ -38,6 +38,38 @@ export class PromotionsService {
         isActive: data.isActive ?? true,
       },
     });
+  }
+
+  async validatePromotion(code: string, totalAmount: number) {
+    const promo = await this.prisma.promotion.findUnique({
+      where: { code: code.toUpperCase() },
+    });
+
+    if (!promo || !promo.isActive || promo.deletedAt) {
+      throw new NotFoundException('Promotion not found or inactive');
+    }
+
+    const now = new Date();
+    if (now < promo.startDate || now > promo.endDate) {
+      throw new ConflictException('Promotion is expired or not started yet');
+    }
+
+    if (promo.maxUses !== null && promo.usedCount >= promo.maxUses) {
+      throw new ConflictException('Promotion usage limit reached');
+    }
+
+    if (totalAmount < Number(promo.minSpend)) {
+      throw new ConflictException(`Minimum spend of ${promo.minSpend} required`);
+    }
+
+    return {
+      id: promo.id,
+      code: promo.code,
+      discountType: promo.discountType,
+      discountValue: Number(promo.discountValue),
+      maxDiscount: promo.maxDiscount ? Number(promo.maxDiscount) : null,
+      minSpend: Number(promo.minSpend),
+    };
   }
 
   async toggleActive(id: string) {

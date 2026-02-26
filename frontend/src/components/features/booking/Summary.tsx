@@ -1,43 +1,138 @@
 // frontend/src/components/features/booking/Summary.tsx
+import { useState } from "react";
 import { useBookingStore } from "@/stores/useBookingStore";
+import api from "@/lib/api"; // Assuming default axios/fetch setup
 
 export const Step3Summary = () => {
-  const { selectedScheduleDetails, totalPeople, discount, idempotencyKey, attendees } = useBookingStore();
+  const {
+    selectedScheduleDetails,
+    totalPeople,
+    discount,
+    idempotencyKey,
+    attendees,
+    contactInfo,
+    promoCode,
+    setPromo
+  } = useBookingStore();
 
-  const totalPrice = (selectedScheduleDetails.price * totalPeople) - discount;
+  const [inputPromo, setInputPromo] = useState('');
+  const [promoError, setPromoError] = useState('');
+  const [isValidatingPromo, setIsValidatingPromo] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const subtotal = selectedScheduleDetails.price * totalPeople;
+  const totalPrice = Math.max(0, subtotal - discount);
+
+  const handleValidatePromo = async () => {
+    if (!inputPromo.trim()) return;
+    setIsValidatingPromo(true);
+    setPromoError('');
+    try {
+      const res = await api.get(`/promotions/validate/${inputPromo}?amount=${subtotal}`);
+      const data = res.data;
+
+      let calculatedDiscount = 0;
+      if (data.discountType === 'PERCENTAGE') {
+        calculatedDiscount = subtotal * (data.discountValue / 100);
+        if (data.maxDiscount) {
+          calculatedDiscount = Math.min(calculatedDiscount, data.maxDiscount);
+        }
+      } else {
+        calculatedDiscount = data.discountValue;
+      }
+
+      setPromo(inputPromo, calculatedDiscount);
+    } catch (err: any) {
+      setPromoError(err.response?.data?.message || 'โค้ดส่วนลดไม่ถูกต้องหรือถูกใช้ครบแล้ว');
+      setPromo('', 0);
+    } finally {
+      setIsValidatingPromo(false);
+    }
+  };
 
   const handleConfirmBooking = async () => {
+    setIsSubmitting(true);
     try {
-      const res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'X-Idempotency-Key': idempotencyKey || '' // ส่งคีย์ป้องกันการจองซ้ำ
-        },
-        body: JSON.stringify({
-          scheduleId: selectedScheduleDetails.id,
-          totalPeople,
-          attendees,
-          // ข้อมูลอื่นๆ...
-        })
+      const res = await api.post('/bookings', {
+        idempotencyKey,
+        scheduleId: selectedScheduleDetails.id,
+        totalPeople,
+        attendees,
+        contactName: contactInfo.contactName,
+        contactEmail: contactInfo.contactEmail,
+        contactPhone: contactInfo.contactPhone,
+        specialRequest: contactInfo.specialRequest || undefined,
+        promotionCode: promoCode || undefined,
       });
-      if (res.ok) alert('จองสำเร็จ!');
-    } catch (err) {
+      if (res.status === 201) {
+        alert('จองสำเร็จ! กรุณาชำระเงิน');
+        // นำทางไปหน้าอัปโหลดสลิป
+      }
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'การจองล้มเหลว');
       console.error('Booking failed', err);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="p-6 border rounded-lg">
-      <h2 className="text-xl font-bold mb-4">สรุปการจอง</h2>
-      <p>ราคาต่อท่าน: ฿{selectedScheduleDetails.price.toLocaleString()}</p>
-      <p>จำนวน: {totalPeople} ท่าน</p>
-      {discount > 0 && <p className="text-green-600">ส่วนลด: -฿{discount.toLocaleString()}</p>}
-      <hr className="my-2" />
-      <p className="text-2xl font-bold text-blue-600">รวมทั้งสิ้น: ฿{totalPrice.toLocaleString()}</p>
-      
-      <button onClick={handleConfirmBooking} className="w-full mt-4 bg-blue-700 text-white py-3 rounded-lg font-bold">
-        ยืนยันการจองและชำระเงิน
+    <div className="p-6 border rounded-xl bg-white shadow-sm space-y-6">
+      <h2 className="text-2xl font-bold border-b pb-4">สรุปการจอง</h2>
+
+      <div className="space-y-4">
+        <div className="flex justify-between">
+          <span>ราคาผู้ใหญ่ x {totalPeople}</span>
+          <span>฿{subtotal.toLocaleString()}</span>
+        </div>
+
+        {/* โค้ดส่วนลด */}
+        <div className="pt-4 border-t">
+          <label className="block text-sm font-medium mb-2">โค้ดส่วนลด</label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={inputPromo}
+              onChange={(e) => setInputPromo(e.target.value)}
+              placeholder="กรอกโค้ดส่วนลด"
+              className="border p-2 rounded-lg flex-1 uppercase"
+            />
+            <button
+              onClick={handleValidatePromo}
+              disabled={isValidatingPromo || !inputPromo}
+              className="bg-gray-800 text-white px-4 py-2 rounded-lg disabled:opacity-50"
+            >
+              {isValidatingPromo ? 'กำลังตรวจสอบ...' : 'ใช้โค้ด'}
+            </button>
+          </div>
+          {promoError && <p className="text-red-500 text-sm mt-1">{promoError}</p>}
+          {discount > 0 && <p className="text-green-600 text-sm mt-1">ใช้โค้ดสำเร็จ! ได้รับส่วนลด ฿{discount.toLocaleString()}</p>}
+        </div>
+
+        <div className="flex justify-between text-green-600 font-medium">
+          <span>ส่วนลด</span>
+          <span>-฿{discount.toLocaleString()}</span>
+        </div>
+
+        <div className="flex justify-between items-center pt-4 border-t">
+          <span className="text-lg font-bold">รวมทั้งสิ้น</span>
+          <span className="text-3xl font-bold text-blue-600">฿{totalPrice.toLocaleString()}</span>
+        </div>
+      </div>
+
+      <div className="bg-blue-50 p-4 rounded-lg">
+        <h3 className="font-bold text-blue-800 mb-2">ข้อมูลบัญชีโอนเงิน</h3>
+        <p>ธนาคาร: กสิกรไทย (KBank)</p>
+        <p>ชื่อบัญชี: บจก. ทัวร์ไทยฮับ</p>
+        <p className="text-lg tracking-wider font-mono font-bold mt-1">123-4-56789-0</p>
+      </div>
+
+      <button
+        onClick={handleConfirmBooking}
+        disabled={isSubmitting}
+        className="w-full bg-blue-700 hover:bg-blue-800 text-white py-4 rounded-xl font-bold text-lg shadow-md transition-colors disabled:opacity-50"
+      >
+        {isSubmitting ? 'กำลังประมวลผล...' : 'ยืนยันการจองและดำเนินการต่อ'}
       </button>
     </div>
   );

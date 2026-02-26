@@ -101,6 +101,8 @@ model User {
   verifiedPayments     Booking[]              @relation("PaymentVerifiedBy")
   changedStatusHistory BookingStatusHistory[]
   processedRefunds     Refund[]
+  reviews              Review[]
+  wishlists            Wishlist[]
 
   @@index([deletedAt])
 }
@@ -128,6 +130,8 @@ model Tour {
   deletedAt   DateTime?
 
   schedules TourSchedule[]
+  reviews   Review[]
+  wishlistedBy Wishlist[]
 
   @@index([type, isActive, deletedAt])
   @@index([category])
@@ -322,4 +326,33 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([actorId])
   @@index([createdAt])
+}
+
+model Review {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  userId    String   @db.VarChar(36)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tourId    String   @db.VarChar(36)
+  tour      Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  rating    Int      @default(5)
+  message   String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  @@index([tourId])
+  @@index([userId])
+}
+
+model Wishlist {
+  id        String   @id @default(uuid()) @db.VarChar(36)
+  userId    String   @db.VarChar(36)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tourId    String   @db.VarChar(36)
+  tour      Tour     @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, tourId])
+  @@index([userId])
+  @@index([tourId])
 }
