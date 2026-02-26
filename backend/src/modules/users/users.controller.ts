@@ -1,10 +1,20 @@
-import { Controller, Get, Param, Patch, Body, Delete } from '@nestjs/common';
+import { Controller, Get, Param, Patch, Body, Delete, UseGuards, Req } from '@nestjs/common';
+import { Request } from 'express';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RequestUser } from '../auth/jwt.strategy';
 import { UsersService } from './users.service';
 import { UpdateUserDto } from './users.dto';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) { }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  async getProfile(@Req() req: Request & { user: RequestUser }) {
+    const user = await this.usersService.findById(req.user.userId);
+    return { message: 'Get current user profile', data: user };
+  }
 
   @Get()
   async findAll() {
