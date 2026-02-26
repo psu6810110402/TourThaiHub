@@ -100,30 +100,28 @@ export default function AdminBookingsPage() {
     }
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const statusColors: any = {
+  const statusColors: Record<string, string> = {
     PENDING: "bg-yellow-100 text-yellow-800",
     CONFIRMED: "bg-green-100 text-green-800",
     CANCELLED: "bg-red-100 text-red-800",
     COMPLETED: "bg-blue-100 text-blue-800",
   };
 
-  const statusLabels: any = {
+  const statusLabels: Record<string, string> = {
     PENDING: "รอการดำเนินการ",
     CONFIRMED: "ยืนยันแล้ว",
     CANCELLED: "ยกเลิกแล้ว",
     COMPLETED: "เสร็จสิ้น",
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const paymentColors: any = {
+  const paymentColors: Record<string, string> = {
     UNPAID: "bg-gray-100 text-gray-800",
     PENDING_VERIFICATION: "bg-orange-100 text-orange-800",
     PAID: "bg-teal-100 text-teal-800",
     REFUNDED: "bg-purple-100 text-purple-800",
   };
 
-  const paymentLabels: any = {
+  const paymentLabels: Record<string, string> = {
     UNPAID: "ยังไม่ชำระเงิน",
     PENDING_VERIFICATION: "รอตรวจสอบสลิป",
     PAID: "ชำระเงินแล้ว",

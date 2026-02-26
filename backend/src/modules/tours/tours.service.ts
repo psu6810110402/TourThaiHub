@@ -23,7 +23,7 @@ export class ToursService {
     private prisma: PrismaService,
     private uploadService: UploadService,
     private redis: RedisService,
-  ) {}
+  ) { }
 
   // ── P2: Redis Cached Tour List + P5: Pagination ──
   async findAll(options: FindAllOptions = {}) {

@@ -129,7 +129,7 @@ export default function TourForm({
           included,
           excluded,
         };
-        await adminApi.updateTour(initialData.id, updatePayload);
+        await adminApi.updateTour(initialData!.id, updatePayload);
         toast.success("อัปเดตข้อมูลทัวร์เรียบร้อยแล้ว!");
       } else {
         // Create logic

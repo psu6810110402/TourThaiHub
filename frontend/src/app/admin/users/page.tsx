@@ -45,6 +45,7 @@ export default function AdminUsersPage() {
     onError: () => toast.error("ไม่สามารถอัปเดตสิทธิ์ได้"),
   });
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const handleToggleStatus = (user: any) => {
     const action = user.isActive ? "ระงับการใช้งาน" : "เปิดการใช้งาน";
     if (confirm(`คุณต้องการ ${action} ผู้ใช้: ${user.email} ใช่หรือไม่?`)) {
@@ -125,6 +126,7 @@ export default function AdminUsersPage() {
                   </td>
                 </tr>
               ) : (
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 data?.data?.map((user: any) => (
                   <tr
                     key={user.id}
@@ -187,11 +189,10 @@ export default function AdminUsersPage() {
                         </button>
                         <button
                           onClick={() => handleToggleStatus(user)}
-                          className={`p-2 rounded-lg transition-colors ${
-                            user.isActive
+                          className={`p-2 rounded-lg transition-colors ${user.isActive
                               ? "hover:bg-red-50 text-red-500"
                               : "hover:bg-green-50 text-green-600"
-                          }`}
+                            }`}
                           title={
                             user.isActive ? "ระงับการใช้งาน" : "เปิดการใช้งาน"
                           }
