@@ -13,6 +13,8 @@ import { RedisModule } from './shared/redis/redis.module';
 import { SchedulesModule } from './modules/schedules/schedules.module';
 import { PromotionsModule } from './modules/promotions/promotions.module';
 import { HealthModule } from './modules/health/health.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
+import { WishlistsModule } from './modules/wishlists/wishlists.module';
 
 @Module({
   imports: [
@@ -37,6 +39,8 @@ import { HealthModule } from './modules/health/health.module';
     SchedulesModule,
     PromotionsModule,
     HealthModule,
+    ReviewsModule,
+    WishlistsModule,
   ],
   controllers: [],
   providers: [
@@ -47,4 +51,4 @@ import { HealthModule } from './modules/health/health.module';
     },
   ],
 })
-export class AppModule {}
+export class AppModule { }

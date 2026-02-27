@@ -4,15 +4,16 @@ import { useBookingStore } from "@/stores/useBookingStore";
 import api from "@/lib/api"; // Assuming default axios/fetch setup
 
 export const Step3Summary = () => {
+  //เปลี่ยนรูปแบบการวางนิดหน่อย const { selectedScheduleDetails, totalPeople, discount, idempotencyKey, attendees } = useBookingStore(); มาเป็นแบบด้านล่าง
   const {
     selectedScheduleDetails,
     totalPeople,
     discount,
     idempotencyKey,
     attendees,
-    contactInfo,
-    promoCode,
-    setPromo
+    contactInfo,//เพิ่มเข้ามาเพื่อใช้ข้อมูลผู้ติดต่อ
+    promoCode,//เพิ่มเข้ามาเพื่อใช้โค้ดส่วนลด
+    setPromo,//เพิ่มเข้ามาเพื่อใช้โค้ดส่วนลด
   } = useBookingStore();
 
   const [inputPromo, setInputPromo] = useState('');
@@ -21,7 +22,7 @@ export const Step3Summary = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const subtotal = selectedScheduleDetails.price * totalPeople;
-  const totalPrice = Math.max(0, subtotal - discount);
+  const totalPrice = Math.max(0, subtotal - discount);//แก้ไขconst totalPrice = (selectedScheduleDetails.price * totalPeople) - discount;ให้ราคาไม่ตำหว่า 0
 
   const handleValidatePromo = async () => {
     if (!inputPromo.trim()) return;
