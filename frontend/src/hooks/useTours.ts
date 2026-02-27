@@ -2,9 +2,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
-import { Tour as BackendTour } from '@/components/features/tours/TourCard';
+//import { Tour as BackendTour } from '@/components/features/tours/TourCard';
 
-export type Tour = BackendTour & {
+/*export type Tour = BackendTour & {
   title?: string;
   time?: string;
   rating?: number;
@@ -12,6 +12,19 @@ export type Tour = BackendTour & {
   img?: string;
   category?: string;
 };
+*/
+// Interface matching the Tour information needed for components
+export interface Tour {
+  id: string;
+  title: string;
+  location: string;
+  time: string;
+  rating: number;
+  reviews: string | number;
+  price: number;
+  img: string;
+  category: string;
+}
 
 export function useTours(category?: string) {
   const { data: tours = [], isLoading: loading, error } = useQuery({
