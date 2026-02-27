@@ -483,14 +483,3 @@ export default function HomePage() {
     </div>
   );
 }
-}
-//return (
-//<div>
-//<HeroSection />
-//<QuickSearch />
-//{/* เดี๋ยวเราจะเอา ทัวร์แนะนำ มาต่อตรงนี้ */}
-{/* และเอา โปรโมชั่น มาต่อตรงนี้ */ }
-//</div>
-//);
-//}
->>>>>>> origin/main

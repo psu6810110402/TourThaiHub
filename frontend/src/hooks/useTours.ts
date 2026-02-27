@@ -16,14 +16,19 @@ import api from '@/lib/api';
 // Interface matching the Tour information needed for components
 export interface Tour {
   id: string;
-  title: string;
+  title?: string;
+  name?: string;
   location: string;
-  time: string;
+  time?: string;
+  duration?: string;
   rating: number;
   reviews: string | number;
   price: number;
-  img: string;
+  img?: string;
+  images?: string[];
   category: string;
+  description?: string;
+  type?: string;
 }
 
 export function useTours(category?: string) {
