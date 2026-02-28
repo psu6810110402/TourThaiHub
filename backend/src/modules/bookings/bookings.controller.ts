@@ -60,6 +60,21 @@ export class BookingsController {
     return this.bookingsService.createBooking(dto, req.user.userId);
   }
 
+  // ── Customer: Calculate Price ──
+  @Post('calculate-price')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Calculate booking price with promotions' })
+  async calculatePrice(
+    @Body('scheduleId') scheduleId: string,
+    @Body('totalPeople') totalPeople: number,
+    @Body('promotionCode') promotionCode?: string,
+  ) {
+    if (!scheduleId || !totalPeople) {
+      throw new BadRequestException('Required fields: scheduleId, totalPeople');
+    }
+    return this.bookingsService.calculatePrice(scheduleId, totalPeople, promotionCode);
+  }
+
   // ── Admin: List Bookings ──
   @Get('admin')
   @Roles(Role.ADMIN)

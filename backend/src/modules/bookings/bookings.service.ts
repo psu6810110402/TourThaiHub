@@ -294,6 +294,59 @@ export class BookingsService {
     return booking;
   }
 
+  // ── S1: Server-side Price Calculation (Exposed API) ──
+  async calculatePrice(scheduleId: string, totalPeople: number, promotionCode?: string) {
+    const schedule = await this.prisma.tourSchedule.findUnique({
+      where: { id: scheduleId },
+      include: { tour: { select: { price: true } } },
+    });
+
+    if (!schedule) {
+      throw new NotFoundException('ไม่พบข้อมูลรอบทัวร์');
+    }
+
+    const pricePerPerson = schedule.price
+      ? Number(schedule.price)
+      : Number(schedule.tour.price);
+    const subtotal = pricePerPerson * totalPeople;
+
+    let discount = 0;
+
+    if (promotionCode) {
+      const promotion = await this.prisma.promotion.findFirst({
+        where: {
+          code: promotionCode,
+          isActive: true,
+          deletedAt: null,
+          startDate: { lte: new Date() },
+          endDate: { gte: new Date() },
+        },
+      });
+
+      if (promotion) {
+        if (!promotion.maxUses || promotion.usedCount < promotion.maxUses) {
+          if (promotion.discountType === 'PERCENTAGE') {
+            discount = (subtotal * Number(promotion.discountValue)) / 100;
+            if (promotion.maxDiscount) {
+              discount = Math.min(discount, Number(promotion.maxDiscount));
+            }
+          } else {
+            discount = Number(promotion.discountValue);
+          }
+        }
+      }
+    }
+
+    const totalPrice = Math.max(subtotal - discount, 0);
+
+    return {
+      subtotal,
+      discount,
+      totalPrice,
+      pricePerPerson
+    };
+  }
+
   async scheduleAutoCancel(bookingId: string) {
     await this.autoCancelQueue.add(
       'process-auto-cancel',

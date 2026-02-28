@@ -13,6 +13,7 @@ import {
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { Prisma, ScheduleStatus } from '@prisma/client';
+import { RedisService } from '../../shared/redis/redis.service';
 
 @Injectable()
 export class SchedulesService {
@@ -21,7 +22,8 @@ export class SchedulesService {
   constructor(
     private prisma: PrismaService,
     @InjectQueue('mass-cancel-queue') private massCancelQueue: Queue,
-  ) {}
+    private redis: RedisService,
+  ) { }
 
   /**
    * Create a single schedule for a tour.
@@ -148,6 +150,54 @@ export class SchedulesService {
         version: true,
       },
     });
+  }
+
+  /**
+   * Lock seats for a booking using idempotencyKey (Step 1 of frontend booking).
+   */
+  async lockSeats(scheduleId: string, seatsToLock: number, idempotencyKey: string) {
+    const redisKey = `seatlock:${scheduleId}:${idempotencyKey}`;
+    const existingLock = await this.redis.get(redisKey);
+
+    if (existingLock) {
+      // Already locked using this idempotencyKey
+      return { success: true, message: 'Seats already locked for this session' };
+    }
+
+    const schedule = await this.prisma.tourSchedule.findUnique({
+      where: { id: scheduleId, deletedAt: null, status: ScheduleStatus.AVAILABLE }
+    });
+
+    if (!schedule) {
+      throw new NotFoundException('ไม่พบข้อมูลรอบทัวร์ หรือรอบทัวร์ถูกยกเลิกแล้ว');
+    }
+
+    if (schedule.maxSeats - schedule.bookedSeats < seatsToLock) {
+      throw new ConflictException('ที่นั่งไม่เพียงพอ หรือมีผู้กำลังทำรายการ');
+    }
+
+    // Atomic update
+    const result = await this.prisma.tourSchedule.updateMany({
+      where: {
+        id: scheduleId,
+        bookedSeats: { lte: schedule.maxSeats - seatsToLock }
+      },
+      data: {
+        bookedSeats: { increment: seatsToLock },
+        version: { increment: 1 }
+      }
+    });
+
+    if (result.count === 0) {
+      throw new ConflictException('ไม่สามารถล็อกที่นั่งได้ อาจจะเต็มแล้วหรือมีการเปลี่ยนแปลง');
+    }
+
+    // Expire seat lock if the user doesn't finish booking in 15 mins (mock duration)
+    // Note: Actually refunding seats will require a BullMQ background job or cleanup task
+    // We'll set redis key just for idempotency guard of this specific lock request
+    await this.redis.set(redisKey, seatsToLock, 'EX', 15 * 60);
+
+    return { success: true, message: 'ล็อกที่นั่งสำเร็จ' };
   }
 
   /**
