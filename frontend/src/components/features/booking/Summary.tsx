@@ -1,5 +1,5 @@
 // frontend/src/components/features/booking/Summary.tsx
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useBookingStore } from "@/stores/useBookingStore";
 import api from "@/lib/api"; // Assuming default axios/fetch setup
 
@@ -21,28 +21,47 @@ export const Step3Summary = () => {
   const [isValidatingPromo, setIsValidatingPromo] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const subtotal = selectedScheduleDetails.price * totalPeople;
-  const totalPrice = Math.max(0, subtotal - discount);//แก้ไขconst totalPrice = (selectedScheduleDetails.price * totalPeople) - discount;ให้ราคาไม่ตำหว่า 0
+  // Server-side pricing state
+  const [pricing, setPricing] = useState({ subtotal: 0, discount: 0, totalPrice: 0 });
+  const [isLoadingPrice, setIsLoadingPrice] = useState(true);
+
+  // ดึงราคาจาก Server ทุกครั้งที่มีการเปลี่ยนจำนวนคนหรือโค้ดส่วนลด
+  useEffect(() => {
+    const fetchPrice = async () => {
+      setIsLoadingPrice(true);
+      try {
+        const res = await api.post('/bookings/calculate-price', {
+          scheduleId: selectedScheduleDetails.id,
+          totalPeople,
+          promotionCode: promoCode || undefined
+        });
+        setPricing(res.data);
+      } catch (err) {
+        console.error('Failed to fetch price from server', err);
+      } finally {
+        setIsLoadingPrice(false);
+      }
+    };
+
+    if (selectedScheduleDetails?.id) {
+      fetchPrice();
+    }
+  }, [selectedScheduleDetails?.id, totalPeople, promoCode]);
 
   const handleValidatePromo = async () => {
     if (!inputPromo.trim()) return;
     setIsValidatingPromo(true);
     setPromoError('');
     try {
-      const res = await api.get(`/promotions/validate/${inputPromo}?amount=${subtotal}`);
-      const data = res.data;
+      // ให้ Server ตรวจสอบและคำนวณราคาให้ใหม่
+      const res = await api.post(`/bookings/calculate-price`, {
+        scheduleId: selectedScheduleDetails.id,
+        totalPeople,
+        promotionCode: inputPromo
+      });
 
-      let calculatedDiscount = 0;
-      if (data.discountType === 'PERCENTAGE') {
-        calculatedDiscount = subtotal * (data.discountValue / 100);
-        if (data.maxDiscount) {
-          calculatedDiscount = Math.min(calculatedDiscount, data.maxDiscount);
-        }
-      } else {
-        calculatedDiscount = data.discountValue;
-      }
-
-      setPromo(inputPromo, calculatedDiscount);
+      setPromo(inputPromo, res.data.discount);
+      setPricing(res.data);
     } catch (err: any) {
       setPromoError(err.response?.data?.message || 'โค้ดส่วนลดไม่ถูกต้องหรือถูกใช้ครบแล้ว');
       setPromo('', 0);
@@ -84,7 +103,7 @@ export const Step3Summary = () => {
       <div className="space-y-4">
         <div className="flex justify-between">
           <span>ราคาผู้ใหญ่ x {totalPeople}</span>
-          <span>฿{subtotal.toLocaleString()}</span>
+          <span>฿{pricing.subtotal.toLocaleString()}</span>
         </div>
 
         {/* โค้ดส่วนลด */}
@@ -117,7 +136,7 @@ export const Step3Summary = () => {
 
         <div className="flex justify-between items-center pt-4 border-t">
           <span className="text-lg font-bold">รวมทั้งสิ้น</span>
-          <span className="text-3xl font-bold text-blue-600">฿{totalPrice.toLocaleString()}</span>
+          <span className="text-3xl font-bold text-blue-600">฿{pricing.totalPrice.toLocaleString()}</span>
         </div>
       </div>
 
