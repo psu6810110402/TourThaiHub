@@ -6,32 +6,66 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Starting seed...');
 
-  // --- เพิ่ม 2 บรรทัดนี้เพื่อล้างข้อมูลเก่าทุกครั้งที่รัน Seed ---
-  await prisma.tourSchedule.deleteMany({}); // ลบตารางลูกก่อน
-  await prisma.tour.deleteMany({});         // แล้วค่อยลบตารางแม่
+  // --- Clear old data in safe order ---
+  await prisma.auditLog.deleteMany({});
+  await prisma.refund.deleteMany({});
+  await prisma.bookingStatusHistory.deleteMany({});
+  await prisma.bookingAttendee.deleteMany({});
+  await prisma.promotionEvent.deleteMany({});
+  await prisma.booking.deleteMany({});
+  await prisma.promotion.deleteMany({});
+  await prisma.tourSchedule.deleteMany({});
+  await prisma.tour.deleteMany({});
+  await prisma.allergy.deleteMany({});
+  await prisma.user.deleteMany({});
   // -------------------------------------------------------
 
   // 1. Create Admin User
   const adminEmail = 'admin@tourthaihub.com';
   const hashedPassword = await bcrypt.hash('admin123', 10);
-  
-  const admin = await prisma.user.upsert({
-    where: { email: adminEmail },
-    update: {
-      password: hashedPassword, // Ensure password is updated if user exists
-    },
-    create: {
+
+  const admin = await prisma.user.create({
+    data: {
       email: adminEmail,
       password: hashedPassword,
       firstName: 'Admin',
       lastName: 'User',
       role: 'ADMIN',
       phone: '0812345678',
-    },
+    }
   });
   console.log(`👤 Admin created: ${admin.email}`);
 
-  // 2. Create Sample Tours
+  // 2. Create Customer User
+  const userTempPassword = await bcrypt.hash('user123', 10);
+  const customer = await prisma.user.create({
+    data: {
+      email: 'user@tourthaihub.com',
+      password: userTempPassword,
+      firstName: 'Customer',
+      lastName: 'One',
+      role: 'CUSTOMER',
+      phone: '0998887777',
+    }
+  });
+  console.log(`👤 Customer created: ${customer.email}`);
+
+  // 3. Create Master Data: Allergies
+  const allergies = [
+    { name: 'Seafood', description: 'Allergy to seafood and shellfish' },
+    { name: 'Peanuts', description: 'Severe allergy to peanuts and tree nuts' },
+    { name: 'Dairy', description: 'Lactose intolerance or dairy allergy' },
+    { name: 'Gluten', description: 'Celiac disease or gluten sensitivity' },
+    { name: 'Vegetarian', description: 'Strict vegetarian diet (No meat)' },
+    { name: 'Vegan', description: 'Strict vegan diet (No animal products)' }
+  ];
+
+  for (const allergy of allergies) {
+    await prisma.allergy.create({ data: allergy });
+  }
+  console.log(`🥗 Categories / Allergies seeded (${allergies.length} items)`);
+
+  // 4. Create Sample Tours
   const tours = [
     {
       name: 'ทัวร์ไหว้พระวัดพระแก้ว & ล่องเรือแม่น้ำเจ้าพระยา',

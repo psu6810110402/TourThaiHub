@@ -1,34 +1,101 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+  Logger,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcrypt';
+import { User, Role } from '@prisma/client';
+
+/** Excludes password from user entity — Principle of Least Privilege */
+type SafeUser = Omit<User, 'password' | 'deletedAt'>;
+
+interface JwtPayload {
+  sub: string;
+  email: string;
+  role: Role;
+}
+
+interface AuthResponse {
+  access_token: string;
+  user: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    role: Role;
+  };
+}
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
   ) {}
 
-  async validateUser(email: string, pass: string): Promise<any> {
-    const user = await this.prisma.user.findUnique({ where: { email } });
+  /**
+   * Validates user credentials.
+   * Returns SafeUser (without password) on success, null on failure.
+   * 
+   * Security checks:
+   * - bcrypt.compare for timing-safe password verification
+   * - isActive check (banned users cannot login)
+   * - Fail-Safe Default: return null (deny) on any failure
+   */
+  async validateUser(email: string, pass: string): Promise<SafeUser | null> {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+    });
 
-    if (user && (await bcrypt.compare(pass, user.password))) {
-      const { password, ...result } = user;
-      return result;
+    // Fail-Safe Default: deny if user not found
+    if (!user) {
+      return null;
     }
-    return null;
+
+    // Security: Blocked/banned users cannot login
+    if (!user.isActive) {
+      this.logger.warn(`Login attempt by deactivated user: ${email}`);
+      return null;
+    }
+
+    // Security: Soft-deleted users cannot login
+    if (user.deletedAt) {
+      return null;
+    }
+
+    // Timing-safe password comparison via bcrypt
+    const isPasswordValid = await bcrypt.compare(pass, user.password);
+    if (!isPasswordValid) {
+      return null;
+    }
+
+    // Principle of Least Privilege: strip password before returning
+    const { password: _password, deletedAt: _deleted, ...safeUser } = user;
+    return safeUser;
   }
 
-  async login(loginDto: LoginDto) {
+  async login(loginDto: LoginDto): Promise<AuthResponse> {
     const user = await this.validateUser(loginDto.email, loginDto.password);
-    
+
     if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
+      // Economy of Mechanism: single generic error message
+      // prevents email enumeration
+      throw new UnauthorizedException('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
     }
 
-    const payload = { email: user.email, sub: user.id, role: user.role };
+    const payload: JwtPayload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    };
+
     return {
       access_token: this.jwtService.sign(payload),
       user: {
@@ -37,31 +104,40 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
-      }
+      },
     };
   }
 
-  async register(registerDto: any) {
+  async register(registerDto: RegisterDto): Promise<AuthResponse> {
+    // Check for existing user
     const existingUser = await this.prisma.user.findUnique({
-      where: { email: registerDto.email }
+      where: { email: registerDto.email },
     });
 
     if (existingUser) {
-      // Return error or throw exception depending on preference
-      throw new UnauthorizedException('Email already in use');
+      throw new ConflictException('อีเมลนี้ถูกใช้งานแล้ว');
     }
 
-    const hashedPassword = await bcrypt.hash(registerDto.password, 10);
+    // bcrypt with salt rounds 12 (stronger than default 10)
+    const hashedPassword = await bcrypt.hash(registerDto.password, 12);
+
     const newUser = await this.prisma.user.create({
       data: {
         email: registerDto.email,
         password: hashedPassword,
         firstName: registerDto.firstName,
         lastName: registerDto.lastName,
-      }
+        // Fail-Safe Default: new users are always CUSTOMER
+        role: Role.CUSTOMER,
+      },
     });
 
-    const payload = { email: newUser.email, sub: newUser.id, role: newUser.role };
+    const payload: JwtPayload = {
+      sub: newUser.id,
+      email: newUser.email,
+      role: newUser.role,
+    };
+
     return {
       access_token: this.jwtService.sign(payload),
       user: {
@@ -70,24 +146,23 @@ export class AuthService {
         firstName: newUser.firstName,
         lastName: newUser.lastName,
         role: newUser.role,
-      }
+      },
     };
   }
 
   async forgotPassword(email: string) {
-    // Check if user exists (optional, but good for security to not leak existence by returning variable response times, 
-    // although here we'll just mock it anyway)
+    // Constant-time response prevents email enumeration
     const user = await this.prisma.user.findUnique({ where: { email } });
-    
-    // In a real app, you would:
-    // 1. Generate a secure reset token
-    // 2. Save it to DB with an expiration
-    // 3. Send email via AWS SES / SendGrid
+
     if (user) {
-      console.log(`[Mock Email] Password reset link sent to ${email}`);
+      // TODO: Implement real password reset with:
+      // 1. Generate crypto.randomUUID() reset token
+      // 2. Hash token, save to DB with 1-hour expiry
+      // 3. Send email via AWS SES / SendGrid
+      this.logger.log(`[Mock Email] Password reset link sent to ${email}`);
     }
 
     // Always return success to prevent email enumeration
-    return { message: 'If this email is registered, a password reset link has been sent.' };
+    return { message: 'หากอีเมลนี้ลงทะเบียนอยู่ ลิงก์รีเซ็ตรหัสผ่านจะถูกส่งไปให้' };
   }
 }

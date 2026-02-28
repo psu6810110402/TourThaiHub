@@ -59,15 +59,15 @@ export default function AdminDashboardPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight mb-1 text-gray-900">
-          Dashboard
+          แดชบอร์ด
         </h1>
-        <p className="text-gray-500">Welcome to your tour operations center.</p>
+        <p className="text-gray-500">ยินดีต้อนรับสู่ศูนย์จัดการทัวร์ของคุณ</p>
         <p className="text-xs text-gray-400 mt-1">
-          Last updated:{" "}
+          อัปเดตล่าสุด:{" "}
           {kpis?.lastUpdated
-            ? new Date(kpis.lastUpdated).toLocaleTimeString()
-            : "N/A"}{" "}
-          (Auto-refreshes every 15s)
+            ? new Date(kpis.lastUpdated).toLocaleTimeString("th-TH")
+            : "ไม่ระบุ"}{" "}
+          (อัปเดตอัตโนมัติทุก 15 วินาที)
         </p>
       </div>
 
@@ -78,7 +78,7 @@ export default function AdminDashboardPage() {
             <DollarSign className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-sm font-medium text-gray-500">Revenue</p>
+            <p className="text-sm font-medium text-gray-500">รายได้รวม</p>
             <h3 className="text-2xl font-bold text-gray-900">
               ฿{(kpis?.totalRevenue || 0).toLocaleString()}
             </h3>
@@ -90,7 +90,9 @@ export default function AdminDashboardPage() {
             <Users className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-sm font-medium text-gray-500">Active Tours</p>
+            <p className="text-sm font-medium text-gray-500">
+              ทัวร์ที่เปิดอยู่
+            </p>
             <h3 className="text-2xl font-bold text-gray-900">
               {kpis?.activeTours || 0}
             </h3>
@@ -102,7 +104,7 @@ export default function AdminDashboardPage() {
             <CalendarCheck className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-sm font-medium text-gray-500">Seats Available</p>
+            <p className="text-sm font-medium text-gray-500">ที่ว่างคงเหลือ</p>
             <h3 className="text-2xl font-bold text-gray-900">
               {kpis?.totalAvailableSeats || 0}
             </h3>
@@ -114,9 +116,7 @@ export default function AdminDashboardPage() {
             <TrendingUp className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-sm font-medium text-gray-500">
-              Pending Approvals
-            </p>
+            <p className="text-sm font-medium text-gray-500">รอการตรวจสอบ</p>
             <h3 className="text-2xl font-bold text-gray-900">
               {kpis?.pendingVerifications || 0}
             </h3>
@@ -129,7 +129,7 @@ export default function AdminDashboardPage() {
         {/* Funnel Chart */}
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
           <h3 className="text-lg font-bold text-gray-900 mb-6">
-            Promotion Funnel
+            สถิติการใช้โปรโมชั่น
           </h3>
           <div className="h-80 w-full">
             {funnel && funnel.length > 0 ? (
@@ -144,7 +144,7 @@ export default function AdminDashboardPage() {
               </ResponsiveContainer>
             ) : (
               <div className="flex items-center justify-center h-full text-sm text-gray-400">
-                No promotion data available
+                ไม่มีข้อมูลโปรโมชั่น
               </div>
             )}
           </div>
@@ -153,7 +153,7 @@ export default function AdminDashboardPage() {
         {/* Demographics Chart */}
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
           <h3 className="text-lg font-bold text-gray-900 mb-6">
-            Attendee Demographics
+            ข้อมูลเชิงประชากรผู้เข้าร่วม
           </h3>
           <div className="h-80 w-full">
             {demographics && demographics.length > 0 ? (
@@ -186,7 +186,7 @@ export default function AdminDashboardPage() {
               </ResponsiveContainer>
             ) : (
               <div className="flex items-center justify-center h-full text-sm text-gray-400">
-                No demographic data available
+                ไม่มีข้อมูลประชากร
               </div>
             )}
           </div>

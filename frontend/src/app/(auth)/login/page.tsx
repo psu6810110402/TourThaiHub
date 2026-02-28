@@ -2,70 +2,82 @@
 import React from "react";
 import Link from "next/link";
 import LoginForm from "@/components/features/auth/LoginForm";
+import { ArrowLeft } from "lucide-react";
+import { motion } from "framer-motion";
 
 const Login: React.FC = () => {
   return (
-    <div className="flex min-h-screen w-full bg-white overflow-hidden">
-      {/* 1. Left Side - Image Section */}
-      <div className="hidden md:flex w-1/2 relative">
-        <img
-          src="/login-bg.png" // 2. เรียกใช้รูปจาก public โดยตรง (ไม่ต้อง import)
-          alt="Login Background"
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-black/10"></div> {/* Overlay */}
-        {/* Menu Button (Mockup) */}
-        <div className="absolute top-8 left-8 text-white flex items-center gap-2 z-10">
-          {/* 3. เปลี่ยน to="/" เป็น href="/" */}
+    <div className="flex min-h-screen w-full bg-slate-50 font-sans">
+      {/* 1. Left Side - Image/Brand Section (Hidden on Mobile) */}
+      <div className="hidden lg:flex w-[45%] relative overflow-hidden bg-slate-900">
+        <motion.div
+          initial={{ scale: 1.05 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 1.5, ease: "easeOut" }}
+          className="absolute inset-0 z-0"
+        >
+          <img
+            src="https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&q=80&w=1200"
+            alt="Login Background - Thailand Temple"
+            className="w-full h-full object-cover opacity-80"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent"></div>
+        </motion.div>
+
+        {/* Navigation & Branding Overlay */}
+        <div className="relative z-10 p-12 flex flex-col justify-between h-full w-full">
           <Link
             href="/"
-            className="flex items-center gap-2 text-white hover:text-gray-200"
+            className="flex items-center gap-2 text-white/80 hover:text-white transition-colors w-fit group"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={1.5}
-              stroke="currentColor"
-              className="w-6 h-6"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"
-              />
-            </svg>
-            Back to Home
+            <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+            <span className="font-medium text-sm">กลับสู่หน้าหลัก</span>
           </Link>
+
+          <div className="mb-12">
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="text-4xl lg:text-5xl font-bold text-white leading-tight mb-4"
+            >
+              Discover the unseen
+              <br />
+              beauty of Thailand.
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5 }}
+              className="text-slate-300 text-lg max-w-md"
+            >
+              เข้าสู่ระบบเพื่อจัดการการจอง ค้นหาแพ็คเกจสุดพิเศษ
+              และเริ่มต้นการเดินทางครั้งต่อไปของคุณ
+            </motion.p>
+          </div>
         </div>
       </div>
 
       {/* 2. Right Side - Form Section */}
-      <div className="w-full md:w-1/2 flex items-center justify-center bg-white relative h-full overflow-y-auto py-12 md:py-0">
+      <div className="w-full lg:w-[55%] flex items-center justify-center relative p-6 sm:p-12">
         {/* Mobile Back Button */}
-        <div className="md:hidden absolute top-6 left-6">
+        <div className="lg:hidden absolute top-6 left-6 z-20">
           <Link
             href="/"
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 transition-colors bg-gray-100 px-4 py-2 rounded-full border border-gray-200"
+            className="flex items-center gap-2 text-slate-500 hover:text-slate-900 transition-colors bg-white/50 backdrop-blur-md px-4 py-2 rounded-full border border-slate-200 shadow-sm text-sm font-medium"
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              strokeWidth={2}
-              stroke="currentColor"
-              className="w-5 h-5"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"
-              />
-            </svg>
-            กลับสู่หน้าหลัก
+            <ArrowLeft className="w-4 h-4" />
+            กลับ
           </Link>
         </div>
-        <LoginForm />
+
+        {/* Subtle Background Elements */}
+        <div className="absolute top-[-10%] right-[-5%] w-96 h-96 bg-teal-400/10 blur-[100px] rounded-full pointer-events-none"></div>
+        <div className="absolute bottom-[-10%] left-[-5%] w-96 h-96 bg-blue-400/10 blur-[100px] rounded-full pointer-events-none"></div>
+
+        <div className="w-full max-w-md relative z-10">
+          <LoginForm />
+        </div>
       </div>
     </div>
   );

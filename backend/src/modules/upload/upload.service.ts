@@ -22,7 +22,7 @@ export class UploadService {
     });
   }
 
-  async uploadFile(file: any): Promise<string> {
+  async uploadFile(file: Express.Multer.File): Promise<string> {
     const fileKey = `slips/${uuidv4()}-${file.originalname}`;
 
     try {

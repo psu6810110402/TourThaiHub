@@ -1,6 +1,6 @@
 import { IsArray, IsBoolean, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min, ValidateIf } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
-import { TourType } from '@prisma/client';
+import { TourType, TourCategory, ThaiRegion } from '@prisma/client';
 
 export class CreateTourDto {
   @IsString()
@@ -46,6 +46,18 @@ export class CreateTourDto {
 
   @IsEnum(TourType)
   type: TourType;
+
+  @IsEnum(TourCategory)
+  @IsOptional()
+  category?: TourCategory;
+
+  @IsString()
+  @IsOptional()
+  province?: string;
+
+  @IsEnum(ThaiRegion)
+  @IsOptional()
+  region?: ThaiRegion;
 
   @IsInt()
   @Min(1)
