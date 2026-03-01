@@ -1,4 +1,6 @@
 // frontend/src/components/features/tours/ScheduleTable.tsx
+'use client';
+
 import { useBookingStore } from "@/stores/useBookingStore";
 import { useRouter } from 'next/navigation';
 

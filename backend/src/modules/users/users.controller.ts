@@ -3,7 +3,7 @@ import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RequestUser } from '../auth/jwt.strategy';
 import { UsersService } from './users.service';
-import { UpdateUserDto } from './users.dto';
+import { UpdateUserDto, UpdateUserProfileDto, ChangePasswordDto } from './users.dto';
 
 @Controller('users')
 export class UsersController {
@@ -14,6 +14,26 @@ export class UsersController {
   async getProfile(@Req() req: Request & { user: RequestUser }) {
     const user = await this.usersService.findById(req.user.userId);
     return { message: 'Get current user profile', data: user };
+  }
+
+  @Patch('me')
+  @UseGuards(JwtAuthGuard)
+  async updateProfile(
+    @Req() req: Request & { user: RequestUser },
+    @Body() updateProfileDto: UpdateUserProfileDto,
+  ) {
+    const user = await this.usersService.updateProfile(req.user.userId, updateProfileDto);
+    return { message: 'Update current user profile', data: user };
+  }
+
+  @Patch('me/password')
+  @UseGuards(JwtAuthGuard)
+  async changePassword(
+    @Req() req: Request & { user: RequestUser },
+    @Body() changePasswordDto: ChangePasswordDto,
+  ) {
+    await this.usersService.changePassword(req.user.userId, changePasswordDto);
+    return { message: 'Password changed successfully' };
   }
 
   @Get()

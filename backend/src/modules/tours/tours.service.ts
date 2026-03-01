@@ -86,6 +86,48 @@ export class ToursService {
     return result;
   }
 
+  async findPopular(limit: number = 5) {
+    const cacheKey = `tours:popular:${limit}`;
+    const cached = await this.redis.get(cacheKey).catch(() => null);
+    if (cached) {
+      return JSON.parse(cached);
+    }
+
+    // Get tours ordered by total booked seats across all active schedules
+    const tours = await this.prisma.tour.findMany({
+      where: {
+        deletedAt: null,
+        isActive: true,
+      },
+      include: {
+        schedules: {
+          where: { deletedAt: null },
+          select: { bookedSeats: true },
+        },
+      },
+    });
+
+    // Calculate total bookings per tour and sort
+    const toursWithBookings = tours.map(tour => {
+      const totalBookings = tour.schedules.reduce((sum, schedule) => sum + schedule.bookedSeats, 0);
+      return { ...tour, totalBookings };
+    });
+
+    toursWithBookings.sort((a, b) => b.totalBookings - a.totalBookings);
+
+    // Get top N tours (and remove the temporary totalBookings field if not needed, but it might be useful)
+    const result = {
+      message: 'Get popular tours',
+      data: toursWithBookings.slice(0, limit),
+    };
+
+    await this.redis
+      .set(cacheKey, JSON.stringify(result), 'EX', this.CACHE_TTL)
+      .catch((err) => this.logger.error('Redis cache set failed', err));
+
+    return result;
+  }
+
   async findOne(id: string) {
     // Try cache
     const cacheKey = `tours:detail:${id}`;
@@ -182,6 +224,12 @@ export class ToursService {
       const keys = await this.redis.keys('tours:list:*');
       if (keys.length > 0) {
         await this.redis.del(...keys);
+      }
+
+      // Invalidate popular list
+      const popularKeys = await this.redis.keys('tours:popular:*');
+      if (popularKeys.length > 0) {
+        await this.redis.del(...popularKeys);
       }
 
       // Delete specific tour detail cache
