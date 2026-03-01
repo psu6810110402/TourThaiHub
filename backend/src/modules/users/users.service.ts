@@ -1,25 +1,109 @@
-import { Injectable } from '@nestjs/common';
-import { UpdateUserDto } from './users.dto';
+import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { UpdateUserDto, UpdateUserProfileDto, ChangePasswordDto } from './users.dto';
+import { PrismaService } from '../../prisma/prisma.service';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class UsersService {
+  constructor(private readonly prisma: PrismaService) { }
+
   async findAll() {
-    // TODO: Fetch from database via Prisma
-    return [];
+    return this.prisma.user.findMany({
+      where: { deletedAt: null },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+      }
+    });
   }
 
   async findById(id: string) {
-    // TODO: Fetch single user from database
-    return null;
+    const user = await this.prisma.user.findUnique({
+      where: { id, deletedAt: null },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+      }
+    });
+    if (!user) throw new NotFoundException('User not found');
+    return user;
   }
 
   async update(id: string, updateUserInput: UpdateUserDto) {
-    // TODO: Update user in database
+    // Legacy update method
     return { id, ...updateUserInput };
   }
 
+  async updateProfile(id: string, updateProfileDto: UpdateUserProfileDto) {
+    if (updateProfileDto.email) {
+      const existingUser = await this.prisma.user.findUnique({
+        where: { email: updateProfileDto.email }
+      });
+      if (existingUser && existingUser.id !== id) {
+        throw new BadRequestException('Email already in use');
+      }
+    }
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id },
+      data: updateProfileDto,
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+        updatedAt: true,
+      }
+    });
+
+    return updatedUser;
+  }
+
+  async changePassword(id: string, changePasswordDto: ChangePasswordDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id }
+    });
+
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const isPasswordValid = await bcrypt.compare(changePasswordDto.oldPassword, user.password);
+    if (!isPasswordValid) {
+      throw new BadRequestException('Invalid old password');
+    }
+
+    const hashedPassword = await bcrypt.hash(changePasswordDto.newPassword, 10);
+
+    await this.prisma.user.update({
+      where: { id },
+      data: { password: hashedPassword }
+    });
+
+    return { success: true };
+  }
+
   async remove(id: string) {
-    // TODO: Delete user from database
+    await this.prisma.user.update({
+      where: { id },
+      data: { deletedAt: new Date() }
+    });
     return { success: true };
   }
 }

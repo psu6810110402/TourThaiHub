@@ -14,11 +14,14 @@ describe('UsersController', () => {
         email: 'test@example.com',
         firstName: 'Test',
         lastName: 'User',
+        phone: '1234567890',
         role: Role.CUSTOMER,
     };
 
     const mockUsersService = {
         findById: jest.fn().mockResolvedValue(mockUser),
+        updateProfile: jest.fn().mockResolvedValue(mockUser),
+        changePassword: jest.fn().mockResolvedValue({ success: true }),
     };
 
     beforeEach(async () => {
@@ -63,7 +66,7 @@ describe('UsersController', () => {
                     email: 'test@example.com',
                     role: Role.CUSTOMER,
                 },
-            } as any; // Using any to mock Request easily
+            } as any;
 
             const result = await controller.getProfile(mockRequest);
 
@@ -76,16 +79,44 @@ describe('UsersController', () => {
 
         it('should throw 401 when unauthorized (no user object)', async () => {
             const mockRequest = {} as any;
-
-            // In a real e2e test, the guard throws. But in a unit test of the controller, 
-            // the controller itself doesn't invoke the guard. To test "throwing 401", we must 
-            // either run an e2e test, or manually test the guard's logic or verify the error.
-            // Since it's a unit test, we will verify that if getProfile is called without req.user
-            // it throws an error or fails if the type specifically requires it. 
-            // But typically, guards are tested separately or in e2e.
-            // Let's at least simulate the lack of user by seeing it error when trying to read req.user.userId
-
             await expect(controller.getProfile(mockRequest)).rejects.toThrow();
+        });
+    });
+
+    describe('PATCH /users/me', () => {
+        it('should update the current user profile', async () => {
+            const mockRequest = {
+                user: {
+                    userId: '123',
+                },
+            } as any;
+            const updateDto = { firstName: 'Updated' };
+
+            const result = await controller.updateProfile(mockRequest, updateDto);
+
+            expect(service.updateProfile).toHaveBeenCalledWith('123', updateDto);
+            expect(result).toEqual({
+                message: 'Update current user profile',
+                data: mockUser,
+            });
+        });
+    });
+
+    describe('PATCH /users/me/password', () => {
+        it('should change the current user password', async () => {
+            const mockRequest = {
+                user: {
+                    userId: '123',
+                },
+            } as any;
+            const changePasswordDto = { oldPassword: 'old', newPassword: 'new' };
+
+            const result = await controller.changePassword(mockRequest, changePasswordDto);
+
+            expect(service.changePassword).toHaveBeenCalledWith('123', changePasswordDto);
+            expect(result).toEqual({
+                message: 'Password changed successfully',
+            });
         });
     });
 });
