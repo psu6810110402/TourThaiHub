@@ -33,7 +33,7 @@ interface AuthenticatedRequest extends Request {
 
 @Controller('schedules')
 export class SchedulesController {
-  constructor(private readonly schedulesService: SchedulesService) {}
+  constructor(private readonly schedulesService: SchedulesService) { }
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -63,6 +63,21 @@ export class SchedulesController {
   @Get('tour/:tourId/available')
   findAvailableByTour(@Param('tourId') tourId: string) {
     return this.schedulesService.findAvailableByTour(tourId);
+  }
+
+  /** Public/Customer: Atomic Seat Lock */
+  @Post(':id/lock-seats')
+  async lockSeats(
+    @Param('id') id: string,
+    @Body('seats') seats: number,
+    @Body('idempotencyKey') idempotencyKey: string,
+  ) {
+    if (!seats || seats < 1 || !idempotencyKey) {
+      throw new ValidationPipe().createExceptionFactory()([
+        { property: 'seats/idempotencyKey', constraints: { required: 'seats and idempotencyKey are required' } }
+      ]);
+    }
+    return this.schedulesService.lockSeats(id, seats, idempotencyKey);
   }
 
   @Patch(':id')

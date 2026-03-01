@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Patch, Param, Body, UseGuards, UsePipes, ValidationPipe,
+  Controller, Get, Post, Patch, Param, Body, UseGuards, UsePipes, ValidationPipe, Query
 } from '@nestjs/common';
 import { PromotionsService } from './promotions.service';
 import { CreatePromotionDto } from './dto/create-promotion.dto';
@@ -12,12 +12,23 @@ import { Role } from '@prisma/client';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)
 export class PromotionsController {
-  constructor(private readonly promotionsService: PromotionsService) {}
+  constructor(private readonly promotionsService: PromotionsService) { }
 
   @Get()
   findAll() {
     return this.promotionsService.findAll();
   }
+  // เพิ่มโค้ดส่วนลดมาล่ะ
+  @Get('validate/:code')
+  @Roles(Role.ADMIN, Role.CUSTOMER)
+  validatePromotion(
+    @Param('code') code: string,
+    @Query('amount') amount?: string,
+  ) {
+    const totalAmount = amount ? parseFloat(amount) : 0;
+    return this.promotionsService.validatePromotion(code, totalAmount);
+  }
+
 
   @Post()
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
