@@ -1,33 +1,46 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
+//import { Tour as BackendTour } from '@/components/features/tours/TourCard';
 
-interface Tour {
+/*export type Tour = BackendTour & {
+  title?: string;
+  time?: string;
+  rating?: number;
+  reviews?: string | number;
+  img?: string;
+  category?: string;
+};
+*/
+// Interface matching the Tour information needed for components
+export interface Tour {
   id: string;
-  title: string;
-  description: string;
+  title?: string;
+  name?: string;
+  location: string;
+  time?: string;
+  duration?: string;
+  rating: number;
+  reviews: string | number;
   price: number;
+  img?: string;
+  images?: string[];
+  category: string;
+  description?: string;
+  type?: string;
 }
 
-export function useTours() {
-  const [tours, setTours] = useState<Tour[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function useTours(category?: string) {
+  const { data: tours = [], isLoading: loading, error } = useQuery({
+    queryKey: ['tours', category],
+    queryFn: async () => {
+      const params = category && category !== "ทั้งหมด" ? { category } : {};
+      const response = await api.get('/tours', { params });
+      return response.data as Tour[];
+    },
+    staleTime: 60 * 1000, // 1 minute
+  });
 
-  useEffect(() => {
-    const fetchTours = async () => {
-      try {
-        const response = await api.get('/tours');
-        setTours(response.data);
-      } catch (err) {
-        setError('Failed to fetch tours');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchTours();
-  }, []);
-
-  return { tours, loading, error };
+  return { tours, loading, error: error ? error.message : null };
 }

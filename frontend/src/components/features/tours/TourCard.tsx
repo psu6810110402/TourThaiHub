@@ -1,11 +1,6 @@
 import Image from "next/image";
-import { Link, MapPin, Clock } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from "@/components/ui/card";
+import { MapPin, Clock } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 // Define Tour type locally for now, or import from shared types if available
@@ -33,8 +28,8 @@ export function TourCard({ tour }: TourCardProps) {
     try {
       const parsed = JSON.parse(tour.images);
       if (parsed.length > 0) imageUrl = parsed[0];
-    } catch (e) {
-      // console.error("Failed to parse tour images", e);
+    } catch {
+      // console.error("Failed to parse tour images");
     }
   }
 

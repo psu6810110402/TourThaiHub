@@ -25,7 +25,7 @@ export class BookingsService {
     @InjectQueue('auto-cancel-queue') private readonly autoCancelQueue: Queue,
     private readonly uploadService: UploadService,
     private redis: RedisService,
-  ) {}
+  ) { }
 
   // ─── Transaction Retry Wrapper (P2034 Write Conflict) ───
   private async withRetry<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> {
@@ -294,6 +294,59 @@ export class BookingsService {
     return booking;
   }
 
+  // ── S1: Server-side Price Calculation (Exposed API) ──
+  async calculatePrice(scheduleId: string, totalPeople: number, promotionCode?: string) {
+    const schedule = await this.prisma.tourSchedule.findUnique({
+      where: { id: scheduleId },
+      include: { tour: { select: { price: true } } },
+    });
+
+    if (!schedule) {
+      throw new NotFoundException('ไม่พบข้อมูลรอบทัวร์');
+    }
+
+    const pricePerPerson = schedule.price
+      ? Number(schedule.price)
+      : Number(schedule.tour.price);
+    const subtotal = pricePerPerson * totalPeople;
+
+    let discount = 0;
+
+    if (promotionCode) {
+      const promotion = await this.prisma.promotion.findFirst({
+        where: {
+          code: promotionCode,
+          isActive: true,
+          deletedAt: null,
+          startDate: { lte: new Date() },
+          endDate: { gte: new Date() },
+        },
+      });
+
+      if (promotion) {
+        if (!promotion.maxUses || promotion.usedCount < promotion.maxUses) {
+          if (promotion.discountType === 'PERCENTAGE') {
+            discount = (subtotal * Number(promotion.discountValue)) / 100;
+            if (promotion.maxDiscount) {
+              discount = Math.min(discount, Number(promotion.maxDiscount));
+            }
+          } else {
+            discount = Number(promotion.discountValue);
+          }
+        }
+      }
+    }
+
+    const totalPrice = Math.max(subtotal - discount, 0);
+
+    return {
+      subtotal,
+      discount,
+      totalPrice,
+      pricePerPerson
+    };
+  }
+
   async scheduleAutoCancel(bookingId: string) {
     await this.autoCancelQueue.add(
       'process-auto-cancel',
@@ -309,6 +362,55 @@ export class BookingsService {
         // There is NO 'timeout' in JobOptions. It's a Worker-side config (lockDuration) or separate.
       }
     );
+  }
+
+
+  /**
+   * ดึงรายการ Booking สำหรับ User คนปัจจุบัน
+   */
+  async findMyBookings(userId: string) {
+    return this.prisma.booking.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      include: {
+        schedule: {
+          include: {
+            tour: {
+              select: { id: true, name: true, images: true }
+            }
+          }
+        },
+      },
+    });
+  }
+
+  /**
+   * ดึงรายละเอียด Booking 1 รายการ
+   */
+  async findOne(id: string, userId: string, role: string) {
+    const booking = await this.prisma.booking.findUnique({
+      where: { id },
+      include: {
+        attendees: true,
+        schedule: {
+          include: {
+            tour: true,
+          }
+        },
+        promotion: true,
+        statusHistory: true,
+      }
+    });
+
+    if (!booking) {
+      throw new ConflictException('ไม่พบข้อมูลการจองนี้');
+    }
+
+    if (role !== 'ADMIN' && booking.userId !== userId) {
+      throw new ConflictException('คุณไม่มีสิทธิ์เข้าถึงข้อมูลการจองนี้');
+    }
+
+    return booking;
   }
 
   async systemCancel(id: string): Promise<void> {
@@ -344,8 +446,8 @@ export class BookingsService {
         });
 
         if (result.count === 0) {
-           this.logger.log(`SystemCancel Skipped: Booking ${id} state changed or already processed.`);
-           return;
+          this.logger.log(`SystemCancel Skipped: Booking ${id} state changed or already processed.`);
+          return;
         }
 
         // 3. Refund Seats
@@ -357,8 +459,8 @@ export class BookingsService {
         // 4. Refund Promotion
         if (booking.promotionId) {
           await tx.promotion.update({
-             where: { id: booking.promotionId },
-             data: { usedCount: { decrement: 1 } },
+            where: { id: booking.promotionId },
+            data: { usedCount: { decrement: 1 } },
           });
         }
 
@@ -396,9 +498,10 @@ export class BookingsService {
   }
 
   async submitPaymentSlip(
-    bookingId: string, 
-    userId: string, 
-    currentVersion: number, 
+    bookingId: string,
+    userId: string,
+    currentVersion: number,
+
     file: Express.Multer.File,
   ) {
     // 1. Upload to S3
@@ -432,7 +535,7 @@ export class BookingsService {
 
     // 3. Queue Logic: No need to delete job manually. 
     // The Processor will check status and see 'PENDING_VERIFICATION' (or not 'PENDING') and skip cancellation.
-    
+
     // Invalidate KPI Cache on Payment Uploaded (Pending Verification increased)
     await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidation Failed', err));
 
@@ -645,11 +748,11 @@ export class BookingsService {
         orderBy: { createdAt: 'desc' },
         include: {
           user: { select: { id: true, email: true, firstName: true, lastName: true } },
-          schedule: { 
-            select: { 
+          schedule: {
+            select: {
               id: true, startDate: true, endDate: true, timeSlotName: true,
               tour: { select: { id: true, name: true } }
-            } 
+            }
           },
           promotion: { select: { id: true, code: true } }
         },
@@ -661,11 +764,11 @@ export class BookingsService {
       data.map(async (booking) => {
         let presignedUrl = null;
         if (booking.paymentSlipKey) {
-           try {
-             presignedUrl = await this.uploadService.getPresignedUrl(booking.paymentSlipKey);
-           } catch {
-             this.logger.warn(`Failed to generate URL for slip ${booking.paymentSlipKey}`);
-           }
+          try {
+            presignedUrl = await this.uploadService.getPresignedUrl(booking.paymentSlipKey);
+          } catch {
+            this.logger.warn(`Failed to generate URL for slip ${booking.paymentSlipKey}`);
+          }
         }
         return { ...booking, paymentSlipUrl: presignedUrl };
       })
