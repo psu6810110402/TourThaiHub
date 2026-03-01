@@ -6,6 +6,7 @@ import api from '@/lib/api';
 import { StatusTimeline } from '@/components/features/booking/StatusTimeline';
 import { ArrowLeft, MapPin, Users, Calendar, Banknote } from 'lucide-react';
 import Link from 'next/link';
+import { CancelConfirmModal } from '@/components/ui/CancelConfirmModal';
 
 export default function BookingDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const resolvedParams = use(params);
