@@ -13,10 +13,8 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check for existing session
     const checkAuth = async () => {
       try {
-        // TODO: Implement actual auth check
         setUser(null);
       } finally {
         setLoading(false);
@@ -26,7 +24,6 @@ export function useAuth() {
   }, []);
 
   const login = async (email: string, password: string) => {
-    // TODO: Implement login
   };
 
   const logout = () => {

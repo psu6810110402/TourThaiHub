@@ -1,11 +1,6 @@
 import Image from "next/image";
-import { Link, MapPin, Clock } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from "@/components/ui/card";
+import { MapPin, Clock } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 // Define Tour type locally for now, or import from shared types if available
@@ -14,9 +9,9 @@ export interface Tour {
   name: string;
   description: string;
   price: number;
-  duration: string; // e.g., "1 Day"
+  duration: string;
   location: string;
-  images: string[]; // JSON string array from DB
+  images: string[];
   type: string;
 }
 
@@ -25,7 +20,6 @@ interface TourCardProps {
 }
 
 export function TourCard({ tour }: TourCardProps) {
-  // Parse images if they come as string, or use directly if array
   let imageUrl = "https://placehold.co/600x400?text=No+Image";
   if (Array.isArray(tour.images) && tour.images.length > 0) {
     imageUrl = tour.images[0];
@@ -33,12 +27,10 @@ export function TourCard({ tour }: TourCardProps) {
     try {
       const parsed = JSON.parse(tour.images);
       if (parsed.length > 0) imageUrl = parsed[0];
-    } catch (e) {
-      // console.error("Failed to parse tour images", e);
+    } catch {
     }
   }
 
-  // Format price
   const formattedPrice = new Intl.NumberFormat("th-TH", {
     style: "currency",
     currency: "THB",

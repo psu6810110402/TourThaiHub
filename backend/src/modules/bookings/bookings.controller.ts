@@ -33,6 +33,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { fileTypeFromBuffer } from 'file-type';
 import { RequestUser } from '../auth/jwt.strategy';
+import { Request } from 'express';
 
 interface AuthenticatedRequest extends Request {
   user: RequestUser;
@@ -43,7 +44,7 @@ interface AuthenticatedRequest extends Request {
 @UseGuards(JwtAuthGuard, RolesGuard)
 @ApiBearerAuth()
 export class BookingsController {
-  constructor(private readonly bookingsService: BookingsService) {}
+  constructor(private readonly bookingsService: BookingsService) { }
 
   // ── Customer: Create Booking ──
   @Post()
@@ -57,6 +58,21 @@ export class BookingsController {
     @Req() req: AuthenticatedRequest,
   ) {
     return this.bookingsService.createBooking(dto, req.user.userId);
+  }
+
+  // ── Customer: Calculate Price ──
+  @Post('calculate-price')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Calculate booking price with promotions' })
+  async calculatePrice(
+    @Body('scheduleId') scheduleId: string,
+    @Body('totalPeople') totalPeople: number,
+    @Body('promotionCode') promotionCode?: string,
+  ) {
+    if (!scheduleId || !totalPeople) {
+      throw new BadRequestException('Required fields: scheduleId, totalPeople');
+    }
+    return this.bookingsService.calculatePrice(scheduleId, totalPeople, promotionCode);
   }
 
   // ── Admin: List Bookings ──
@@ -77,6 +93,20 @@ export class BookingsController {
       paymentStatus,
       search,
     });
+  }
+
+  @Get('my-bookings')
+  @Roles(Role.CUSTOMER, Role.ADMIN)
+  @ApiOperation({ summary: 'Get current user bookings' })
+  async getMyBookings(@Req() req: AuthenticatedRequest) {
+    return this.bookingsService.findMyBookings(req.user.userId);
+  }
+
+  @Get(':id')
+  @Roles(Role.CUSTOMER, Role.ADMIN)
+  @ApiOperation({ summary: 'Get single booking details' })
+  async getBooking(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    return this.bookingsService.findOne(id, req.user.userId, req.user.role);
   }
 
   // ── Customer: Upload Payment Slip ──

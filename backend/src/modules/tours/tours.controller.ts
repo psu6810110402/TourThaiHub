@@ -24,7 +24,7 @@ import { Role } from '@prisma/client';
 
 @Controller('tours')
 export class ToursController {
-  constructor(private readonly toursService: ToursService) {}
+  constructor(private readonly toursService: ToursService) { }
 
   @Get()
   @SkipThrottle() // Public listing — cached, no need to throttle
@@ -58,6 +58,12 @@ export class ToursController {
     @UploadedFiles() files: Express.Multer.File[],
   ) {
     return this.toursService.create(createTourDto, files);
+  }
+
+  @Get('popular')
+  @SkipThrottle()
+  findPopular(@Query('limit') limit?: string) {
+    return this.toursService.findPopular(limit ? parseInt(limit, 10) : 5);
   }
 
   @Get(':id')

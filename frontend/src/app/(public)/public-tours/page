@@ -1,0 +1,21 @@
+import { TourDetails } from "@/components/features/tours/TourDetails";
+
+// ข้อมูลตัวอย่าง (Mock Data) สำหรับทดสอบการแสดงผล
+const sampleTour = {
+  id: "1",
+  title: "ทัวร์เกาะพีพี - อ่าวมาหยา",
+  description: "สัมผัสความงามของทะเลอันดามันกับแพ็กเกจทัวร์สุดคุ้ม",
+  price: 1500,
+  location: "ภูเก็ต",
+  image: "/images/tour-image.jpg", // ตรวจสอบว่ารูปภาพนี้มีจริงในโฟลเดอร์ public
+  duration: "1 วัน",
+};
+
+export default function Page() {
+  return (
+    <main className="container mx-auto py-8">
+      {/* เรียกใช้งาน Component TourDetails พร้อมส่งข้อมูลทัวร์เข้าไป */}
+      <TourDetails tour={sampleTour} />
+    </main>
+  );
+}

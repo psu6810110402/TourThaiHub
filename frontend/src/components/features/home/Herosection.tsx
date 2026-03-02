@@ -43,6 +43,7 @@ export default function HeroSection() {
                 </p>
 
                 <button
+                    suppressHydrationWarning
                     onClick={() => router.push('/tours')}
                     className="bg-[#00A99D] hover:bg-teal-500 text-white px-10 py-3.5 rounded-full font-bold transition-all transform hover:scale-105 shadow-xl inline-block"
                 >
