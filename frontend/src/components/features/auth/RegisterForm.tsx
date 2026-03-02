@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
-import { Mail, Lock, User, Loader2, ArrowRight } from "lucide-react";
+import { Mail, Lock, User, Loader2, ArrowRight, AlertCircle, CheckCircle2, XCircle } from "lucide-react";
 import { motion } from "framer-motion";
 
 export function RegisterForm() {
@@ -19,9 +19,30 @@ export function RegisterForm() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  // 💡 State สำหรับเก็บผลการตรวจสอบรหัสผ่าน
+  const [passwordCriteria, setPasswordCriteria] = useState({
+    length: false,
+    number: false,
+    upper: false,
+    special: false
+  });
+  const [showCriteria, setShowCriteria] = useState(false);
+
   const router = useRouter();
   const setUser = useAuthStore((state) => state.setUser);
   const setToken = useAuthStore((state) => state.setToken);
+
+  // 💡 ฟังก์ชันตรวจสอบเงื่อนไขรหัสผ่าน (ใช้ตอน Submit และตอนพิมพ์เสร็จ)
+  const checkPasswordCriteria = (pass: string) => {
+    const criteria = {
+      length: pass.length >= 8 && pass.length <= 16, // ยาว 8-16
+      number: /\d/.test(pass), // มีตัวเลข
+      upper: /[A-Z]/.test(pass), // มีตัวอักษรใหญ่
+      special: /[!@#$%^&*(),.?":{}|<>]/.test(pass) // มีอักขระพิเศษ
+    };
+    setPasswordCriteria(criteria);
+    return criteria;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,13 +54,23 @@ export function RegisterForm() {
       return;
     }
 
-    // 2. Validate passwords match
+    // 2. Validate password requirements
+    const criteria = checkPasswordCriteria(password);
+    const allCriteriaMet = Object.values(criteria).every(Boolean);
+
+    if (!allCriteriaMet) {
+      setError("รหัสผ่านไม่ตรงตามเงื่อนไขที่กำหนด กรุณาตรวจสอบรายการด้านล่าง");
+      setShowCriteria(true); // โชว์เงื่อนไขถ้าไม่ผ่าน
+      return;
+    }
+
+    // 3. Validate passwords match
     if (password !== confirmPassword) {
       setError("รหัสผ่านไม่ตรงกัน กรุณาตรวจสอบอีกครั้ง");
       return;
     }
 
-    // 3. Request API
+    // 4. Request API
     setIsLoading(true);
     try {
       const response = await api.post("/auth/register", {
@@ -61,12 +92,28 @@ export function RegisterForm() {
     } catch (err: any) {
       setError(
         err.response?.data?.message ||
-          "การสมัครสมาชิกล้มเหลว กรุณาลองใหม่อีกครั้ง",
+        "การสมัครสมาชิกล้มเหลว กรุณาลองใหม่อีกครั้ง",
       );
     } finally {
       setIsLoading(false);
     }
   };
+
+  // 💡 ฟังก์ชันตรวจสอบเงื่อนไขเมื่อพิมพ์เสร็จ (Blur)
+  const handlePasswordBlur = () => {
+    if (password.length > 0) {
+      checkPasswordCriteria(password);
+      setShowCriteria(true);
+    }
+  };
+
+  // 💡 คอมโพเนนต์แสดงรายการตรวจสอบ
+  const CriteriaItem = ({ met, text }: { met: boolean; text: string }) => (
+    <div className={`flex items-center gap-2 text-sm ${met ? "text-emerald-700" : "text-slate-500"}`}>
+      {met ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircle className="w-4 h-4 text-slate-400" />}
+      <span className={met ? "line-through opacity-70" : ""}>{text}</span>
+    </div>
+  );
 
   return (
     <div className="w-full max-w-lg mx-auto p-8 sm:p-10 bg-white/80 backdrop-blur-xl rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/20">
@@ -106,7 +153,7 @@ export function RegisterForm() {
             animate={{ opacity: 1, scale: 1 }}
             className="bg-red-50 text-red-600 p-4 rounded-xl text-sm font-medium flex items-center gap-3 border border-red-100/50"
           >
-            <div className="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0"></div>
+            <AlertCircle className="h-5 w-5 shrink-0" />
             <span>{error}</span>
           </motion.div>
         )}
@@ -190,12 +237,26 @@ export function RegisterForm() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                onBlur={handlePasswordBlur} // 💡 ตรวจสอบเมื่อพิมพ์เสร็จ (Blur)
                 className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
-                placeholder="อย่างน้อย 6 ตัวอักษร"
-                minLength={6}
+                placeholder="พิมพ์รหัสผ่านของคุณ"
                 required
               />
             </div>
+            {/* 💡 แสดงรายการเช็คลิสต์เมื่อเริ่มพิมพ์ หรือถ้า error */}
+            {(showCriteria || password.length > 0) && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-3 bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2"
+              >
+                <p className="text-xs font-semibold text-slate-600 mb-2">เงื่อนไขรหัสผ่าน:</p>
+                <CriteriaItem met={passwordCriteria.length} text="ความยาว 8-16 ตัวอักษร" />
+                <CriteriaItem met={passwordCriteria.number} text="มีตัวเลขอย่างน้อย 1 ตัว" />
+                <CriteriaItem met={passwordCriteria.upper} text="มีตัวอักษรพิมพ์ใหญ่ 1 ตัว" />
+                <CriteriaItem met={passwordCriteria.special} text="มีอักขระพิเศษ (@, #, !, ฯลฯ)" />
+              </motion.div>
+            )}
           </motion.div>
 
           <motion.div
@@ -204,7 +265,7 @@ export function RegisterForm() {
             transition={{ duration: 0.5, delay: 0.4 }}
           >
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-              Confirm Password
+              ยืนยันรหัสผ่าน
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
@@ -216,7 +277,6 @@ export function RegisterForm() {
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
                 placeholder="กรอกรหัสผ่านอีกครั้ง"
-                minLength={6}
                 required
               />
             </div>
