@@ -82,7 +82,7 @@ describe('UsersController', () => {
             await expect(controller.getProfile(mockRequest)).rejects.toThrow();
         });
     });
-
+// 
     describe('PATCH /users/me', () => {
         it('should update the current user profile', async () => {
             const mockRequest = {
