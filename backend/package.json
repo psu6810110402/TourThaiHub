@@ -5,6 +5,7 @@
     "dev": "nodemon --exec ts-node src/main.ts",
     "build": "tsc",
     "start": "node dist/main.js",
+    "test:cov": "jest --coverage",
     "test": "jest"
   },
   "dependencies": {

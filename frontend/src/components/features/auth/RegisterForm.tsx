@@ -19,6 +19,12 @@ export function RegisterForm() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  const reqLength = password.length >= 6;
+  const reqUppercase = /[A-Z]/.test(password);
+  const reqSpecial = /[^A-Za-z0-9]/.test(password);
+  const isPasswordValid = reqLength && reqUppercase && reqSpecial;
+  const isConfirmPasswordValid = confirmPassword.length > 0 && password === confirmPassword;
+
   const router = useRouter();
   const setUser = useAuthStore((state) => state.setUser);
   const setToken = useAuthStore((state) => state.setToken);
@@ -26,6 +32,11 @@ export function RegisterForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!isPasswordValid) {
+      setError("กรุณากำหนดรหัสผ่านให้ถูกต้องตามเงื่อนไข");
+      return;
+    }
 
     // 1. Validate Terms of Service
     if (!tosAccepted) {
@@ -61,7 +72,7 @@ export function RegisterForm() {
     } catch (err: any) {
       setError(
         err.response?.data?.message ||
-          "การสมัครสมาชิกล้มเหลว กรุณาลองใหม่อีกครั้ง",
+        "การสมัครสมาชิกล้มเหลว กรุณาลองใหม่อีกครั้ง",
       );
     } finally {
       setIsLoading(false);
@@ -190,11 +201,26 @@ export function RegisterForm() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
-                placeholder="อย่างน้อย 6 ตัวอักษร"
-                minLength={6}
+                className={`block w-full pl-10 pr-3 py-3 border rounded-xl focus:ring-2 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400 ${!password
+                  ? "border-slate-200 focus:ring-slate-900/10 focus:border-slate-800"
+                  : isPasswordValid
+                    ? "border-green-500 focus:ring-green-500/20 focus:border-green-600"
+                    : "border-red-500 focus:ring-red-500/20 focus:border-red-600"
+                  }`}
+                placeholder="ตั้งรหัสผ่านของคุณ"
                 required
               />
+            </div>
+            <div className="mt-2 space-y-1 text-xs">
+              <p className={!password ? "text-slate-500" : reqLength ? "text-green-600 font-medium" : "text-red-500"}>
+                <span className="inline-block w-4">{reqLength ? "✓" : "○"}</span>มีความยาวอย่างน้อย 6 ตัวอักษร
+              </p>
+              <p className={!password ? "text-slate-500" : reqUppercase ? "text-green-600 font-medium" : "text-red-500"}>
+                <span className="inline-block w-4">{reqUppercase ? "✓" : "○"}</span>มีอักษรพิมพ์ใหญ่ (A-Z) อย่างน้อย 1 ตัว
+              </p>
+              <p className={!password ? "text-slate-500" : reqSpecial ? "text-green-600 font-medium" : "text-red-500"}>
+                <span className="inline-block w-4">{reqSpecial ? "✓" : "○"}</span>มีอักษรพิเศษอย่างน้อย 1 ตัว
+              </p>
             </div>
           </motion.div>
 
@@ -214,12 +240,27 @@ export function RegisterForm() {
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                className={`block w-full pl-10 pr-3 py-3 border rounded-xl focus:ring-2 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400 ${!confirmPassword
+                    ? "border-slate-200 focus:ring-slate-900/10 focus:border-slate-800"
+                    : isConfirmPasswordValid
+                      ? "border-green-500 focus:ring-green-500/20 focus:border-green-600"
+                      : "border-red-500 focus:ring-red-500/20 focus:border-red-600"
+                  }`}
                 placeholder="กรอกรหัสผ่านอีกครั้ง"
                 minLength={6}
                 required
               />
             </div>
+            {confirmPassword.length > 0 && !isConfirmPasswordValid && (
+              <p className="mt-2 text-xs font-medium text-red-500">
+                รหัสผ่านไม่ตรงกัน
+              </p>
+            )}
+            {isConfirmPasswordValid && (
+              <p className="mt-2 text-xs font-medium text-green-600">
+                รหัสผ่านตรงกันเรียบร้อย
+              </p>
+            )}
           </motion.div>
         </div>
 
