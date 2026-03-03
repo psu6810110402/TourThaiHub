@@ -10,6 +10,7 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
+  ForbiddenException,
   Get,
   Query,
   UsePipes,
@@ -98,8 +99,17 @@ export class BookingsController {
   @Get('my-bookings')
   @Roles(Role.CUSTOMER, Role.ADMIN)
   @ApiOperation({ summary: 'Get current user bookings' })
-  async getMyBookings(@Req() req: AuthenticatedRequest) {
-    return this.bookingsService.findMyBookings(req.user.userId);
+  async getMyBookings(
+    @Req() req: AuthenticatedRequest,
+    @Query('page') page: string = '1',
+    @Query('limit') limit: string = '10',
+    @Query('status') status?: BookingStatus,
+  ) {
+    return this.bookingsService.findMyBookings(req.user.userId, {
+      page: parseInt(page, 10),
+      limit: parseInt(limit, 10),
+      status,
+    });
   }
 
   @Get(':id')
@@ -107,6 +117,16 @@ export class BookingsController {
   @ApiOperation({ summary: 'Get single booking details' })
   async getBooking(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.bookingsService.findOne(id, req.user.userId, req.user.role);
+  }
+
+  // ── Customer: Cancel Booking ──
+  @Post(':id/cancel')
+  @Roles(Role.CUSTOMER, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Cancel a booking' })
+  async cancelBooking(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    await this.bookingsService.cancelBooking(id, req.user.userId, req.user.role);
+    return { message: 'Booking cancelled successfully' };
   }
 
   // ── Customer: Upload Payment Slip ──
