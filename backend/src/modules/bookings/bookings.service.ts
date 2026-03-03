@@ -4,6 +4,7 @@ import {
   NotFoundException,
   InternalServerErrorException,
   Logger,
+  ForbiddenException,
 } from '@nestjs/common';
 
 import { PrismaService } from '../../prisma/prisma.service';
@@ -368,20 +369,43 @@ export class BookingsService {
   /**
    * ดึงรายการ Booking สำหรับ User คนปัจจุบัน
    */
-  async findMyBookings(userId: string) {
-    return this.prisma.booking.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
-      include: {
-        schedule: {
-          include: {
-            tour: {
-              select: { id: true, name: true, images: true }
+  async findMyBookings(userId: string, params: { page: number; limit: number; status?: BookingStatus }) {
+    const { page, limit, status } = params;
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.BookingWhereInput = {
+      userId,
+      ...(status && { status }),
+    };
+
+    const [total, data] = await Promise.all([
+      this.prisma.booking.count({ where }),
+      this.prisma.booking.findMany({
+        where,
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          schedule: {
+            include: {
+              tour: {
+                select: { id: true, name: true, images: true }
+              }
             }
           }
         },
+      }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
       },
-    });
+    };
   }
 
   /**
@@ -407,10 +431,98 @@ export class BookingsService {
     }
 
     if (role !== 'ADMIN' && booking.userId !== userId) {
-      throw new ConflictException('คุณไม่มีสิทธิ์เข้าถึงข้อมูลการจองนี้');
+      throw new ForbiddenException('คุณไม่มีสิทธิ์เข้าถึงข้อมูลการจองนี้');
     }
 
     return booking;
+  }
+
+  async cancelBooking(id: string, userId: string, role: string) {
+    return this.prisma.$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        const booking = await tx.booking.findUnique({
+          where: { id },
+          select: { userId: true, version: true, scheduleId: true, totalPeople: true, promotionId: true, status: true, paymentStatus: true },
+        });
+
+        if (!booking) {
+          throw new NotFoundException('ไม่พบข้อมูลการจอง');
+        }
+
+        if (role !== 'ADMIN' && booking.userId !== userId) {
+          throw new ForbiddenException('คุณไม่มีสิทธิ์ยกเลิกการจองนี้');
+        }
+
+        if (booking.status === BookingStatus.CANCELLED) {
+          throw new ConflictException('การจองนี้ถูกยกเลิกไปแล้ว');
+        }
+
+        if (booking.status === BookingStatus.CONFIRMED || booking.paymentStatus === PaymentStatus.PAID || booking.paymentStatus === PaymentStatus.PENDING_VERIFICATION) {
+          throw new ConflictException('ไม่สามารถยกเลิกการจองที่รอการตรวจสอบชำระเงินหรือยืนยันสำเร็จแล้วได้ด้วยตนเอง');
+        }
+
+        const result = await tx.booking.updateMany({
+          where: {
+            id,
+            version: booking.version,
+            status: { in: [BookingStatus.PENDING] },
+          },
+          data: {
+            status: BookingStatus.CANCELLED,
+            paymentStatus: PaymentStatus.UNPAID,
+            cancelledAt: new Date(),
+            version: { increment: 1 },
+          },
+        });
+
+        if (result.count === 0) {
+          throw new ConflictException('สถานะการจองมีการเปลี่ยนแปลง หรือกำลังถูกประมวลผล กรุณาลองใหม่อีกครั้ง');
+        }
+
+        // Refund Seats
+        await tx.tourSchedule.update({
+          where: { id: booking.scheduleId },
+          data: { bookedSeats: { decrement: booking.totalPeople } },
+        });
+
+        // Refund Promotion
+        if (booking.promotionId) {
+          await tx.promotion.update({
+            where: { id: booking.promotionId },
+            data: { usedCount: { decrement: 1 } },
+          });
+        }
+
+        // Audit Log
+        await tx.auditLog.create({
+          data: {
+            actorId: userId,
+            entityType: 'Booking',
+            entityId: id,
+            action: 'CANCEL_BOOKING',
+            beforeData: { status: booking.status },
+            afterData: { status: 'CANCELLED' },
+          },
+        });
+
+        // Booking Status History
+        await tx.bookingStatusHistory.create({
+          data: {
+            bookingId: id,
+            status: BookingStatus.CANCELLED,
+            changedBy: userId,
+            note: 'ผู้ใช้ยกเลิกการจองด้วยตนเอง',
+          },
+        });
+
+        return { success: true };
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        maxWait: 5000,
+        timeout: 10000,
+      }
+    );
   }
 
   async systemCancel(id: string): Promise<void> {
