@@ -143,6 +143,80 @@ async function main() {
     console.log(`   📅 Schedule added for: ${tour.name}`);
   }
 
+  // 5. Create Promotions
+  const promotion = await prisma.promotion.create({
+    data: {
+      code: 'SUMMER2026',
+      discountType: 'PERCENTAGE',
+      discountValue: 10.00,
+      maxDiscount: 500.00,
+      minSpend: 1000.00,
+      startDate: new Date(),
+      endDate: new Date(new Date().setMonth(new Date().getMonth() + 1)),
+      maxUses: 100,
+      isActive: true,
+    }
+  });
+  console.log(`🎟️ Promotion created: ${promotion.code}`);
+
+  // 6. Create A Dummy Booking
+  const sampleSchedule = await prisma.tourSchedule.findFirst();
+  if (sampleSchedule) {
+    const booking = await prisma.booking.create({
+      data: {
+        bookingCode: 'BK-TEST-001',
+        idempotencyKey: 'idem-test-01',
+        userId: customer.id,
+        scheduleId: sampleSchedule.id,
+        promotionId: promotion.id,
+        totalPeople: 2,
+        totalPrice: 3180.00,
+        discountAmount: 318.00,
+        netPrice: 2862.00,
+        currency: 'THB',
+        pricePerPersonSnapshot: 1590.00,
+        tourNameSnapshot: 'Dummy Tour Mock',
+        scheduleDateSnapshot: sampleSchedule.startDate,
+        contactName: 'Customer One',
+        contactPhone: '0998887777',
+        contactEmail: 'user@tourthaihub.com',
+        status: 'PENDING',
+        paymentStatus: 'UNPAID',
+        attendees: {
+          create: [
+            { firstName: 'A', lastName: 'B', gender: 'MALE' },
+            { firstName: 'C', lastName: 'D', gender: 'FEMALE' }
+          ]
+        },
+        statusHistory: {
+          create: [{ status: 'PENDING', note: 'Created via seeder' }]
+        }
+      }
+    });
+    console.log(`🎫 Dummy Booking created: ${booking.bookingCode}`);
+  }
+
+  // 7. Create Dummy Notifications
+  await prisma.notification.createMany({
+    data: [
+      {
+        userId: customer.id,
+        title: 'ยินดีต้อนรับสู่ TourThaiHub',
+        message: 'ขอบคุณที่สมัครสมาชิกกับเรา ค้นหาทัวร์ที่ใช่สำหรับคุณได้เลย!',
+        type: 'INFO',
+        isRead: false,
+      },
+      {
+        userId: customer.id,
+        title: 'มีโปรโมชันใหม่!',
+        message: 'ลด 10% สำหรับทุกทัวร์ในหน้าร้อนนี้ ห้ามพลาด',
+        type: 'SUCCESS',
+        isRead: false,
+      }
+    ]
+  });
+  console.log('🔔 Dummy Notifications created');
+
   console.log('✅ Seed completed successfully.');
 }
 

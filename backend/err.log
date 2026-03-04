@@ -1,0 +1,27 @@
+Prisma schema loaded from prisma\schema.prisma
+
+Error: Prisma schema validation - (validate wasm)
+Error code: P1012
+[1;91merror[0m: [1mType "PaymentStatus" is neither a built-in type, nor refers to another model, composite type, or enum.[0m
+  [1;94m-->[0m  [4mprisma\schema.prisma:212[0m
+[1;94m   | [0m
+[1;94m211 | [0m  status         BookingStatus @default(PENDING)
+[1;94m212 | [0m  paymentStatus  [1;91mPaymentStatus[0m @default(UNPAID)
+[1;94m   | [0m
+[1;91merror[0m: [1mError parsing attribute "@default": The defined default value `OTHER` is not a valid value of the enum specified for the field.[0m
+  [1;94m-->[0m  [4mprisma\schema.prisma:108[0m
+[1;94m   | [0m
+[1;94m107 | [0m  type         TourType
+[1;94m108 | [0m  category     TourCategory   [1;91m@default(OTHER)[0m
+[1;94m   | [0m
+[1;91merror[0m: [1mError validating model "Booking": The index definition refers to the relation fields paymentStatus. Index definitions must reference only scalar fields.[0m
+  [1;94m-->[0m  [4mprisma\schema.prisma:239[0m
+[1;94m   | [0m
+[1;94m238 | [0m  @@index([scheduleId, status])
+[1;94m239 | [0m  [1;91m@@index([paymentStatus])[0m
+[1;94m   | [0m
+
+Validation Error Count: 3
+[Context: validate]
+
+Prisma CLI Version : 5.22.0

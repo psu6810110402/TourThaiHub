@@ -29,6 +29,8 @@ import {
   ApiBearerAuth,
   ApiConsumes,
   ApiBody,
+  ApiQuery,
+  ApiParam,
 } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { fileTypeFromBuffer } from 'file-type';
@@ -64,6 +66,17 @@ export class BookingsController {
   @Post('calculate-price')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Calculate booking price with promotions' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        scheduleId: { type: 'string', example: 'uuid-here' },
+        totalPeople: { type: 'integer', example: 2 },
+        promotionCode: { type: 'string', nullable: true },
+      },
+    },
+  })
+  @ApiResponse({ status: 200, description: 'Price calculated successfully.' })
   async calculatePrice(
     @Body('scheduleId') scheduleId: string,
     @Body('totalPeople') totalPeople: number,
@@ -79,6 +92,12 @@ export class BookingsController {
   @Get('admin')
   @Roles(Role.ADMIN)
   @ApiOperation({ summary: 'Get all bookings for admin dashboard' })
+  @ApiQuery({ name: 'page', required: false, type: String, description: 'Page number' })
+  @ApiQuery({ name: 'limit', required: false, type: String, description: 'Items per page' })
+  @ApiQuery({ name: 'status', required: false, enum: BookingStatus })
+  @ApiQuery({ name: 'paymentStatus', required: false, enum: PaymentStatus })
+  @ApiQuery({ name: 'search', required: false, type: String })
+  @ApiResponse({ status: 200, description: 'Returns a list of all bookings.' })
   async getAdminBookings(
     @Query('page') page: string = '1',
     @Query('limit') limit: string = '10',
@@ -95,18 +114,51 @@ export class BookingsController {
     });
   }
 
-  @Get('my-bookings')
+  @Get('my')
   @Roles(Role.CUSTOMER, Role.ADMIN)
-  @ApiOperation({ summary: 'Get current user bookings' })
-  async getMyBookings(@Req() req: AuthenticatedRequest) {
-    return this.bookingsService.findMyBookings(req.user.userId);
+  @ApiOperation({ summary: 'Get current user bookings with pagination and filter' })
+  @ApiQuery({ name: 'page', required: false, type: String, description: 'Page number' })
+  @ApiQuery({ name: 'limit', required: false, type: String, description: 'Items per page' })
+  @ApiQuery({ name: 'status', required: false, enum: BookingStatus })
+  @ApiResponse({ status: 200, description: 'Returns all bookings belonging to the current user.' })
+  async getMyBookings(
+    @Req() req: AuthenticatedRequest,
+    @Query('page') page: string = '1',
+    @Query('limit') limit: string = '10',
+    @Query('status') status?: BookingStatus,
+  ) {
+    return this.bookingsService.findMyBookings(req.user.userId, {
+      page: parseInt(page, 10),
+      limit: parseInt(limit, 10),
+      status,
+    });
   }
 
   @Get(':id')
   @Roles(Role.CUSTOMER, Role.ADMIN)
   @ApiOperation({ summary: 'Get single booking details' })
+  @ApiParam({ name: 'id', description: 'Booking ID' })
+  @ApiResponse({ status: 200, description: 'Booking details retrieved successfully.' })
+  @ApiResponse({ status: 403, description: 'Forbidden (Not owner or admin).' })
+  @ApiResponse({ status: 404, description: 'Booking not found.' })
   async getBooking(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
     return this.bookingsService.findOne(id, req.user.userId, req.user.role);
+  }
+
+  // ── Customer: Cancel Booking ──
+  @Post(':id/cancel')
+  @Roles(Role.CUSTOMER)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Cancel a booking' })
+  @ApiParam({ name: 'id', description: 'Booking ID' })
+  @ApiResponse({ status: 200, description: 'Booking cancelled successfully.' })
+  @ApiResponse({ status: 400, description: 'Booking cannot be cancelled in current state.' })
+  async cancelBooking(
+    @Param('id') id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    await this.bookingsService.cancelBooking(id, req.user.userId);
+    return { message: 'Booking cancelled successfully' };
   }
 
   // ── Customer: Upload Payment Slip ──
@@ -182,6 +234,15 @@ export class BookingsController {
   @Roles(Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Approve a booking payment slip' })
+  @ApiParam({ name: 'id', description: 'Booking ID' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: { version: { type: 'integer' } },
+    }
+  })
+  @ApiResponse({ status: 200, description: 'Booking approved successfully.' })
+  @ApiResponse({ status: 409, description: 'Version conflict.' })
   async approveBooking(
     @Param('id') id: string,
     @Body('version') version: number,
