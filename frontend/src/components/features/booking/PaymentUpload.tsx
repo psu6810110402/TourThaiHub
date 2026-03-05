@@ -13,8 +13,7 @@ interface Booking {
   version: number;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export default function PaymentUpload({ booking }: { booking: Booking | any }) {
+export default function PaymentUpload({ booking }: { booking: Booking }) {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -42,9 +41,9 @@ export default function PaymentUpload({ booking }: { booking: Booking | any }) {
       }
 
       setSuccess(true);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (error: any) {
-      alert(`Upload Failed: ${error.message}`);
+    } catch (error: unknown) {
+      const err = error as Error;
+      alert(`Upload Failed: ${err.message}`);
     } finally {
       setUploading(false);
     }

@@ -1,14 +1,14 @@
 // frontend/src/components/features/tours/ScheduleTable.tsx
 'use client';
 
-import { useBookingStore } from "@/stores/useBookingStore";
+import { useBookingStore, ScheduleDetails } from "@/stores/useBookingStore";
 import { useRouter } from 'next/navigation';
 
-export const ScheduleTable = ({ schedules, tourId }: { schedules: any[], tourId: string }) => {
+export const ScheduleTable = ({ schedules, tourId }: { schedules: ScheduleDetails[], tourId: string }) => {
   const initBooking = useBookingStore((state) => state.initBooking);
   const router = useRouter();
 
-  const handleBookNow = (schedule: any) => {
+  const handleBookNow = (schedule: ScheduleDetails) => {
     initBooking(schedule.id, schedule);
     router.push(`/tours/${tourId}/book`); // ไปหน้าจอง
   };

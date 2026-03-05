@@ -33,8 +33,9 @@ export const SeatSelection = () => {
       if (res.status === 200 || res.status === 201) {
         setStep(2);
       }
-    } catch (error: any) {
-      const message = error.response?.data?.message || "ไม่สามารถจองที่นั่งได้ในขณะนี้ อาจจะเต็มแล้วหรือมีผู้กำลังทำรายการ";
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } } };
+      const message = err.response?.data?.message || "ไม่สามารถจองที่นั่งได้ในขณะนี้ อาจจะเต็มแล้วหรือมีผู้กำลังทำรายการ";
       toast.error(message);
     } finally {
       setIsValidating(false);

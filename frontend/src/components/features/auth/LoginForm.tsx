@@ -42,11 +42,11 @@ export default function LoginForm() {
         router.push("/");
       }
       router.refresh();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
       setError(
-        err.response?.data?.message ||
-          "การเข้าสู่ระบบล้มเหลว กรุณาตรวจสอบอีเมลและรหัสผ่าน",
+        error.response?.data?.message ||
+        "การเข้าสู่ระบบล้มเหลว กรุณาตรวจสอบอีเมลและรหัสผ่าน",
       );
     } finally {
       setIsLoading(false);

@@ -14,6 +14,7 @@
     "test": "npm run test --workspaces"
   },
   "devDependencies": {
+    "@playwright/test": "^1.58.2",
     "@prisma/client": "^5.22.0",
     "@types/multer": "^2.0.0",
     "@types/node": "^25.3.0",

@@ -28,6 +28,7 @@ export const Step3Summary = () => {
   // ดึงราคาจาก Server ทุกครั้งที่มีการเปลี่ยนจำนวนคนหรือโค้ดส่วนลด
   useEffect(() => {
     const fetchPrice = async () => {
+      if (!selectedScheduleDetails?.id) return;
       setIsLoadingPrice(true);
       try {
         const res = await api.post('/bookings/calculate-price', {
@@ -49,7 +50,7 @@ export const Step3Summary = () => {
   }, [selectedScheduleDetails?.id, totalPeople, promoCode]);
 
   const handleValidatePromo = async () => {
-    if (!inputPromo.trim()) return;
+    if (!inputPromo.trim() || !selectedScheduleDetails?.id) return;
     setIsValidatingPromo(true);
     setPromoError('');
     try {
@@ -62,8 +63,9 @@ export const Step3Summary = () => {
 
       setPromo(inputPromo, res.data.discount);
       setPricing(res.data);
-    } catch (err: any) {
-      setPromoError(err.response?.data?.message || 'โค้ดส่วนลดไม่ถูกต้องหรือถูกใช้ครบแล้ว');
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      setPromoError(error.response?.data?.message || 'โค้ดส่วนลดไม่ถูกต้องหรือถูกใช้ครบแล้ว');
       setPromo('', 0);
     } finally {
       setIsValidatingPromo(false);
@@ -71,6 +73,7 @@ export const Step3Summary = () => {
   };
 
   const handleConfirmBooking = async () => {
+    if (!selectedScheduleDetails?.id) return;
     setIsSubmitting(true);
     try {
       const res = await api.post('/bookings', {
@@ -88,8 +91,9 @@ export const Step3Summary = () => {
         alert('จองสำเร็จ! กรุณาชำระเงิน');
         // นำทางไปหน้าอัปโหลดสลิป
       }
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'การจองล้มเหลว');
+    } catch (err: unknown) {
+      const error = err as { response?: { data?: { message?: string } } };
+      alert(error.response?.data?.message || 'การจองล้มเหลว');
       console.error('Booking failed', err);
     } finally {
       setIsSubmitting(false);
