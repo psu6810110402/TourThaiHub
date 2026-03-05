@@ -60,6 +60,9 @@ export class ToursService {
             where: { deletedAt: null },
             orderBy: { startDate: 'asc' },
           },
+          reviews: {
+            select: { rating: true },
+          },
         },
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
@@ -68,8 +71,17 @@ export class ToursService {
       this.prisma.tour.count({ where }),
     ]);
 
+    const toursWithRating = data.map(tour => {
+      const { reviews, ...rest } = tour;
+      const totalReviews = reviews.length;
+      const averageRating = totalReviews > 0
+        ? Number((reviews.reduce((sum, rev) => sum + rev.rating, 0) / totalReviews).toFixed(1))
+        : 0;
+      return { ...rest, averageRating, totalReviews };
+    });
+
     const result = {
-      data,
+      data: toursWithRating,
       pagination: {
         page,
         limit,
@@ -136,16 +148,27 @@ export class ToursService {
       return JSON.parse(cached);
     }
 
-    const tour = await this.prisma.tour.findUnique({
+    const tourRaw = await this.prisma.tour.findUnique({
       where: { id },
       include: {
         schedules: {
           where: { deletedAt: null },
           orderBy: { startDate: 'asc' },
         },
+        reviews: {
+          select: { rating: true },
+        },
       },
     });
-    if (!tour) throw new NotFoundException('Tour not found');
+    if (!tourRaw) throw new NotFoundException('Tour not found');
+
+    const { reviews, ...rest } = tourRaw;
+    const totalReviews = reviews.length;
+    const averageRating = totalReviews > 0
+      ? Number((reviews.reduce((sum, rev) => sum + rev.rating, 0) / totalReviews).toFixed(1))
+      : 0;
+
+    const tour = { ...rest, averageRating, totalReviews };
 
     // Cache (TTL 60s)
     await this.redis
