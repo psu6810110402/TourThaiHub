@@ -40,7 +40,7 @@ export class MassCancelProcessor extends WorkerHost {
         await this.prisma.$transaction(async (tx) => {
            // Decide new payment status: Refund if already paid, Unpaid if unverified
            const isPaid = booking.paymentStatus === PaymentStatus.PAID;
-           const newPaymentStatus = isPaid ? PaymentStatus.REFUNDED : PaymentStatus.UNPAID;
+           const newPaymentStatus = isPaid ? PaymentStatus.REJECTED : PaymentStatus.UNPAID;
 
            await tx.booking.update({
              where: { id: booking.id },

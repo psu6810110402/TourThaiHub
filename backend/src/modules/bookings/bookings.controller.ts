@@ -10,7 +10,6 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
-  ForbiddenException,
   Get,
   Query,
   UsePipes,
@@ -76,6 +75,14 @@ export class BookingsController {
     return this.bookingsService.calculatePrice(scheduleId, totalPeople, promotionCode);
   }
 
+  // ── Admin: Pending Verification (Priority Alerts) ──
+  @Get('pending-verification')
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: 'Get bookings pending payment verification (for dashboard alerts)' })
+  async getPendingVerification() {
+    return this.bookingsService.getPendingVerification();
+  }
+
   // ── Admin: List Bookings ──
   @Get('admin')
   @Roles(Role.ADMIN)
@@ -86,6 +93,7 @@ export class BookingsController {
     @Query('status') status?: BookingStatus,
     @Query('paymentStatus') paymentStatus?: PaymentStatus,
     @Query('search') search?: string,
+    @Query('tourId') tourId?: string,
   ) {
     return this.bookingsService.findAllAdmin({
       page: parseInt(page, 10),
@@ -93,23 +101,15 @@ export class BookingsController {
       status,
       paymentStatus,
       search,
+      tourId,
     });
   }
 
   @Get('my-bookings')
   @Roles(Role.CUSTOMER, Role.ADMIN)
   @ApiOperation({ summary: 'Get current user bookings' })
-  async getMyBookings(
-    @Req() req: AuthenticatedRequest,
-    @Query('page') page: string = '1',
-    @Query('limit') limit: string = '10',
-    @Query('status') status?: BookingStatus,
-  ) {
-    return this.bookingsService.findMyBookings(req.user.userId, {
-      page: parseInt(page, 10),
-      limit: parseInt(limit, 10),
-      status,
-    });
+  async getMyBookings(@Req() req: AuthenticatedRequest) {
+    return this.bookingsService.findMyBookings(req.user.userId);
   }
 
   @Get(':id')
@@ -123,9 +123,14 @@ export class BookingsController {
   @Post(':id/cancel')
   @Roles(Role.CUSTOMER, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Cancel a booking' })
-  async cancelBooking(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
-    await this.bookingsService.cancelBooking(id, req.user.userId, req.user.role);
+  @ApiOperation({ summary: 'Cancel a pending booking (customer)' })
+  @ApiResponse({ status: 200, description: 'Booking cancelled successfully.' })
+  @ApiResponse({ status: 409, description: 'Booking cannot be cancelled (wrong status or not owner).' })
+  async cancelBooking(
+    @Param('id') id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    await this.bookingsService.customerCancel(id, req.user.userId);
     return { message: 'Booking cancelled successfully' };
   }
 

@@ -1,12 +1,5 @@
-import { IsInt, IsEnum, Min, IsNotEmpty } from 'class-validator';
+import { IsInt, Min, IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-
-export enum RejectReason {
-  DUPLICATE_PAYMENT = 'DUPLICATE_PAYMENT',
-  FRAUD_SUSPECTED = 'FRAUD_SUSPECTED',
-  INVALID_SLIP = 'INVALID_SLIP',
-  OTHER = 'OTHER',
-}
 
 export class RejectBookingDto {
   @ApiProperty({ description: 'Optimistic locking version', example: 1 })
@@ -14,8 +7,9 @@ export class RejectBookingDto {
   @Min(0)
   version: number;
 
-  @ApiProperty({ enum: RejectReason, description: 'Reason for rejection' })
-  @IsEnum(RejectReason)
+  @ApiProperty({ description: 'Reason for rejection' })
+  @IsString()
   @IsNotEmpty()
-  reason: RejectReason;
+  @MaxLength(255)
+  reason: string;
 }
