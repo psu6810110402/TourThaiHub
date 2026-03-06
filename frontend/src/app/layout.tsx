@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Prompt } from "next/font/google";
 import "./globals.css";
-import Providers from "./providers";
 
 const prompt = Prompt({
   subsets: ["thai", "latin"],
@@ -15,6 +14,9 @@ export const metadata: Metadata = {
     "ค้นหาทริปที่ใช่สำหรับคุณ รวมทัวร์ทั่วไทยจากผู้ให้บริการที่เชื่อถือได้ จองง่าย ปลอดภัย มั่นใจทุกการเดินทาง",
 };
 
+import Providers from "./providers";
+import CookieConsent from "@/components/layout/CookieConsent";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -26,6 +28,7 @@ export default function RootLayout({
         className={`${prompt.className} flex flex-col min-h-screen font-sans antialiased`}
       >
         <Providers>{children}</Providers>
+        <CookieConsent />
       </body>
     </html>
   );

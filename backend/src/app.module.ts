@@ -18,39 +18,39 @@ import { WishlistModule } from './modules/wishlist/wishlist.module';
 import { UsersModule } from './modules/users/users.module';
 
 @Module({
-imports: [
-ConfigModule.forRoot({ isGlobal: true }),
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
 
-// ── S10: Rate Limiting (global default) ──
-ThrottlerModule.forRoot([
-  {
-    ttl: 60000,  // 1 minute window
-    limit: 100,  // 100 requests per minute per IP
-  },
-]),
+    // ── S10: Rate Limiting (global default) ──
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60000,  // 1 minute window
+        limit: 100,  // 100 requests per minute per IP
+      },
+    ]),
 
-PrismaModule,
-ToursModule,
-AuthModule,
-BookingsModule,
-QueuesModule,
-UploadModule,
-AdminModule,
-RedisModule,
-SchedulesModule,
-PromotionsModule,
-HealthModule,
-ReviewsModule,
-WishlistModule,
-UsersModule,
-],
-controllers: [],
-providers: [
-// Apply ThrottlerGuard globally
-{
-  provide: APP_GUARD,
-  useClass: ThrottlerGuard,
-},
-],
+    PrismaModule,
+    ToursModule,
+    AuthModule,
+    BookingsModule,
+    QueuesModule,
+    UploadModule,
+    AdminModule,
+    RedisModule,
+    SchedulesModule,
+    PromotionsModule,
+    HealthModule,
+    ReviewsModule,
+    WishlistModule,
+    UsersModule,
+  ],
+  controllers: [],
+  providers: [
+    // Apply ThrottlerGuard globally
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
+  ],
 })
 export class AppModule { }
