@@ -15,7 +15,7 @@ export const adminApi = {
   },
   
   // Bookings Methods
-  getBookings: async (params?: { page?: number; limit?: number; status?: string; paymentStatus?: string; search?: string }) => {
+  getBookings: async (params?: { page?: number; limit?: number; status?: string; paymentStatus?: string; search?: string; tourId?: string }) => {
     const response = await api.get('/bookings/admin', { params });
     return response.data;
   },
@@ -27,10 +27,14 @@ export const adminApi = {
     const response = await api.post(`/bookings/${bookingId}/reject`, data);
     return response.data;
   },
+  getPendingVerification: async () => {
+    const response = await api.get('/bookings/pending-verification');
+    return response.data;
+  },
   
   // Tours & Schedules Methods
-  getTours: async () => {
-    const response = await api.get('/tours');
+  getTours: async (params?: { search?: string }) => {
+    const response = await api.get('/tours', { params });
     return response.data;
   },
   getTourById: async (id: string) => {
@@ -43,6 +47,18 @@ export const adminApi = {
   },
   updateTour: async (id: string, data: Record<string, unknown>) => {
     const response = await api.patch(`/tours/${id}`, data);
+    return response.data;
+  },
+  cloneTour: async (tourId: string) => {
+    const response = await api.post(`/tours/${tourId}/clone`);
+    return response.data;
+  },
+  removeImages: async (tourId: string, imageUrls: string[]) => {
+    const response = await api.patch(`/tours/${tourId}/remove-images`, { imageUrls });
+    return response.data;
+  },
+  getTourBookings: async (tourId: string) => {
+    const response = await api.get(`/tours/${tourId}/bookings`);
     return response.data;
   },
   massCancelSchedule: async (scheduleId: string, reason: string) => {
@@ -112,6 +128,7 @@ export const adminApi = {
     endDate?: string;
     timeSlotName?: string;
     startTime?: string;
+    endTime?: string;
     maxSeats: number;
     price?: number;
   }) => {
