@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, ThaiProvince } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateTourDto } from './dto/create-tour.dto';
 import { UpdateTourDto } from './dto/update-tour.dto';
@@ -168,6 +168,7 @@ export class ToursService {
     const result = await this.prisma.tour.create({
       data: {
         ...data,
+        province: data.province as ThaiProvince,
         images: JSON.stringify(uploadedImages),
         highlights: JSON.stringify(data.highlights || []),
         included: JSON.stringify(data.included || []),

@@ -14,7 +14,7 @@ import { SchedulesModule } from './modules/schedules/schedules.module';
 import { PromotionsModule } from './modules/promotions/promotions.module';
 import { HealthModule } from './modules/health/health.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
-import { WishlistsModule } from './modules/wishlists/wishlists.module';
+import { WishlistModule } from './modules/wishlist/wishlist.module';
 import { UsersModule } from './modules/users/users.module';
 
 @Module({
@@ -41,7 +41,7 @@ SchedulesModule,
 PromotionsModule,
 HealthModule,
 ReviewsModule,
-WishlistsModule,
+WishlistModule,
 UsersModule,
 ],
 controllers: [],
