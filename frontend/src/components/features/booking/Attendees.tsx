@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // frontend/src/components/features/booking/Attendees.tsx
 import { useBookingStore } from "@/stores/useBookingStore";
 import { useForm } from 'react-hook-form';

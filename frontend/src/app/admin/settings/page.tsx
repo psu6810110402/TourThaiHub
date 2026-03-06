@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState } from "react";
@@ -148,7 +149,7 @@ export default function AdminSettingsPage() {
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+              { }
               {allergies?.map((allergy: any) => (
                 <div
                   key={allergy.id}
@@ -221,7 +222,7 @@ export default function AdminSettingsPage() {
                     </td>
                   </tr>
                 ) : (
-                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                   
                   auditData?.data?.map((log: any) => (
                     <tr key={log.id} className="hover:bg-slate-50/80">
                       <td className="px-6 py-3 text-xs text-slate-500">

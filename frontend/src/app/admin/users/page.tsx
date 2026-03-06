@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState } from "react";
@@ -45,7 +46,7 @@ export default function AdminUsersPage() {
     onError: () => toast.error("ไม่สามารถอัปเดตสิทธิ์ได้"),
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const handleToggleStatus = (user: any) => {
     const action = user.isActive ? "ระงับการใช้งาน" : "เปิดการใช้งาน";
     if (confirm(`คุณต้องการ ${action} ผู้ใช้: ${user.email} ใช่หรือไม่?`)) {
@@ -126,7 +127,7 @@ export default function AdminUsersPage() {
                   </td>
                 </tr>
               ) : (
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                 
                 data?.data?.map((user: any) => (
                   <tr
                     key={user.id}

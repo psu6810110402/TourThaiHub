@@ -24,13 +24,13 @@ function getSecret(): string {
 
 export const generateToken = (payload: TokenPayload): string => {
   // Dynamic import to avoid bundling issues
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+   
   const jwt = require('jsonwebtoken');
   return jwt.sign(payload, getSecret(), { expiresIn: JWT_EXPIRES_IN });
 };
 
 export const verifyToken = (token: string): TokenPayload | null => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+   
   const jwt = require('jsonwebtoken');
   try {
     return jwt.verify(token, getSecret()) as TokenPayload;

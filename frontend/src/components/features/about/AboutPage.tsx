@@ -135,9 +135,13 @@ export default function AboutPage() {
 
         {/* Text + stat circles */}
         <div>
-          <h2 className="text-3xl font-bold text-[#0B1F3B] mb-2">
-            เกินกว่าคำว่าเที่ยว สู่ที่สุดของประสบการณ์ชีวิต
+          <h2 className="text-3xl font-bold mb-4">
+            พันธกิจของเรา (Our Mission)
           </h2>
+          <p className="text-lg leading-relaxed">
+            &quot;เชื่อมโยงนักท่องเที่ยวกับประสบการณ์ที่แท้จริง
+            พร้อมสนับสนุนให้การท่องเที่ยวในประเทศไทยเติบโตอย่างยั่งยืน&quot;
+          </p>
           <p className="text-xl text-[#0B1F3B] font-serif italic mb-6">
             More Than a Trip — A Lifetime Experience
           </p>

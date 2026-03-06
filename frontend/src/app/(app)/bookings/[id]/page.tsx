@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // frontend/src/app/(app)/bookings/[id]/page.tsx
 'use client';
 

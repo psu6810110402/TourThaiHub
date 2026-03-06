@@ -1,9 +1,10 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { REGIONS, THAI_PROVINCES, type RegionKey } from "@/lib/thai-provinces";
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 interface TourFiltersProps {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   onFilterChange?: (filters: any) => void;
 }
 

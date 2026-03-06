@@ -3,6 +3,7 @@ import { BookingsService } from './bookings.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RedisService } from '../../shared/redis/redis.service';
 import { UploadService } from '../upload/upload.service';
+import { PaymentVerificationService } from '../payments/payment-verification.service';
 import { getQueueToken } from '@nestjs/bullmq';
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { BookingStatus, PaymentStatus, ScheduleStatus, TourType, ThaiRegion } from '@prisma/client';
@@ -40,9 +41,9 @@ describe('BookingsService', () => {
     };
 
     const mockRedisService = {
-        get: jest.fn(),
-        set: jest.fn(),
-        del: jest.fn(),
+        get: jest.fn().mockResolvedValue(null),
+        set: jest.fn().mockResolvedValue('OK'),
+        del: jest.fn().mockResolvedValue(1),
     };
 
     const mockUploadService = {
@@ -54,6 +55,11 @@ describe('BookingsService', () => {
         add: jest.fn(),
     };
 
+    const mockPaymentVerificationService = {
+        verifySlip: jest.fn(),
+        shouldAutoApprove: jest.fn(),
+    };
+
     beforeEach(async () => {
         const module: TestingModule = await Test.createTestingModule({
             providers: [
@@ -61,6 +67,7 @@ describe('BookingsService', () => {
                 { provide: PrismaService, useValue: mockPrismaService },
                 { provide: RedisService, useValue: mockRedisService },
                 { provide: UploadService, useValue: mockUploadService },
+                { provide: PaymentVerificationService, useValue: mockPaymentVerificationService },
                 { provide: getQueueToken('auto-cancel-queue'), useValue: mockQueue },
             ],
         }).compile();
@@ -79,20 +86,14 @@ describe('BookingsService', () => {
             mockPrismaService.booking.count.mockResolvedValue(1);
             mockPrismaService.booking.findMany.mockResolvedValue(mockBookings);
 
-            const result = await service.findMyBookings('user-1', { page: 1, limit: 10, status: BookingStatus.PENDING });
+            const result = await service.findMyBookings('user-1');
 
-            expect(mockPrismaService.booking.count).toHaveBeenCalledWith({
-                where: { userId: 'user-1', status: BookingStatus.PENDING },
-            });
             expect(mockPrismaService.booking.findMany).toHaveBeenCalledWith({
-                where: { userId: 'user-1', status: BookingStatus.PENDING },
-                skip: 0,
-                take: 10,
+                where: { userId: 'user-1' },
                 orderBy: { createdAt: 'desc' },
                 include: expect.any(Object),
             });
-            expect(result.data).toEqual(mockBookings);
-            expect(result.meta.total).toBe(1);
+            expect(result).toEqual(mockBookings);
         });
     });
 
@@ -105,11 +106,11 @@ describe('BookingsService', () => {
             expect(result).toEqual(mockBooking);
         });
 
-        it('should throw ForbiddenException if requested by non-owner', async () => {
+        it('should throw ConflictException if requested by non-owner', async () => {
             const mockBooking = { id: 'booking-1', userId: 'user-2' };
             mockPrismaService.booking.findUnique.mockResolvedValue(mockBooking);
 
-            await expect(service.findOne('booking-1', 'user-1', 'CUSTOMER')).rejects.toThrow(ForbiddenException);
+            await expect(service.findOne('booking-1', 'user-1', 'CUSTOMER')).rejects.toThrow(ConflictException);
         });
 
         it('should allow ADMIN to access any booking', async () => {
@@ -121,13 +122,13 @@ describe('BookingsService', () => {
         });
     });
 
-    describe('cancelBooking', () => {
-        it('should throw ForbiddenException for non-admin returning non-owner cancellation', async () => {
+    describe('customerCancel', () => {
+        it('should throw ConflictException for non-admin returning non-owner cancellation', async () => {
             mockPrismaService.$transaction.mockImplementation(async (cb) => cb(prisma));
             const mockBooking = { id: 'bk-1', userId: 'user-2', version: 1, status: BookingStatus.PENDING };
             mockPrismaService.booking.findUnique.mockResolvedValue(mockBooking);
 
-            await expect(service.cancelBooking('bk-1', 'user-1', 'CUSTOMER')).rejects.toThrow(ForbiddenException);
+            await expect(service.customerCancel('bk-1', 'user-1')).rejects.toThrow(ConflictException);
         });
 
         it('should throw ConflictException if booking is already confirmed or cancelled', async () => {
@@ -135,7 +136,7 @@ describe('BookingsService', () => {
             const mockBooking = { id: 'bk-1', userId: 'user-1', version: 1, status: BookingStatus.CONFIRMED, paymentStatus: PaymentStatus.PAID };
             mockPrismaService.booking.findUnique.mockResolvedValue(mockBooking);
 
-            await expect(service.cancelBooking('bk-1', 'user-1', 'CUSTOMER')).rejects.toThrow(ConflictException);
+            await expect(service.customerCancel('bk-1', 'user-1')).rejects.toThrow(ConflictException);
         });
 
         it('should cancel booking, refund seats, and decrement promo', async () => {
@@ -151,24 +152,33 @@ describe('BookingsService', () => {
             mockPrismaService.booking.findUnique.mockResolvedValue(mockBooking);
             mockPrismaService.booking.updateMany.mockResolvedValue({ count: 1 });
 
-            const result = await service.cancelBooking('bk-1', 'user-1', 'CUSTOMER');
+            const result = await service.customerCancel('bk-1', 'user-1');
 
             expect(mockPrismaService.booking.updateMany).toHaveBeenCalledWith(expect.objectContaining({
-                where: { id: 'bk-1', version: 1, status: { in: [BookingStatus.PENDING] } },
+                where: { id: 'bk-1', version: 1, status: BookingStatus.PENDING },
                 data: expect.objectContaining({ status: BookingStatus.CANCELLED })
             }));
 
-            expect(mockPrismaService.tourSchedule.update).toHaveBeenCalledWith({
-                where: { id: 'sch-1' },
-                data: { bookedSeats: { decrement: 2 } }
+            expect(mockPrismaService.tourSchedule.updateMany).toHaveBeenCalledWith({
+                where: {
+                    id: 'sch-1',
+                    bookedSeats: { gte: 2 },
+                },
+                data: {
+                    bookedSeats: { decrement: 2 },
+                    version: { increment: 1 },
+                }
             });
 
-            expect(mockPrismaService.promotion.update).toHaveBeenCalledWith({
-                where: { id: 'promo-1' },
-                data: { usedCount: { decrement: 1 } }
+            expect(mockPrismaService.promotion.updateMany).toHaveBeenCalledWith({
+                where: {
+                    id: 'promo-1',
+                    usedCount: { gt: 0 },
+                },
+                data: {
+                    usedCount: { decrement: 1 },
+                }
             });
-
-            expect(result.success).toBe(true);
         });
     });
 

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState } from "react";
@@ -27,7 +28,7 @@ export default function AdminBookingsPage() {
     refetchOnWindowFocus: false,
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
@@ -58,7 +59,7 @@ export default function AdminBookingsPage() {
       setSelectedBooking(null);
       alert("อนุมัติการจองเรียบร้อยแล้ว");
     },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     onError: (error: any) =>
       alert(error.response?.data?.message || "การอนุมัติล้มเหลว"),
   });
@@ -80,7 +81,7 @@ export default function AdminBookingsPage() {
       setRejectReason("");
       alert("ปฏิเสธการจองเรียบร้อยแล้ว");
     },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     onError: (error: any) =>
       alert(error.response?.data?.message || "การปฏิเสธล้มเหลว"),
   });
@@ -235,7 +236,7 @@ export default function AdminBookingsPage() {
                   </td>
                 </tr>
               ) : (
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                 
                 data?.data?.map((booking: any) => (
                   <tr
                     key={booking.id}

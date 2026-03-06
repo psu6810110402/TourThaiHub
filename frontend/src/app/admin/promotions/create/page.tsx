@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState } from "react";
@@ -27,7 +28,7 @@ export default function CreatePromotionPage() {
       toast.success("สร้างโค้ดส่วนลดเรียบร้อยแล้ว!");
       router.push("/admin/promotions");
     },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     onError: (err: any) => {
       toast.error(err.response?.data?.message || "ไม่สามารถสร้างโค้ดส่วนลดได้");
     },

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import Link from "next/link";
@@ -25,7 +26,7 @@ const adminRoutes = [
 
 export function AdminSidebar() {
   const pathname = usePathname();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const logout = useAuthStore((state: any) => state.logout);
 
   return (

@@ -1,1 +1,1 @@
-export * from './thai-provinces';\n
+export * from './thai-provinces';

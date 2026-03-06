@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // frontend/src/app/(app)/tours/[id]/book/page.tsx
 import BookingForm from "@/components/features/booking/BookingForm";
 

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState } from "react";
@@ -13,7 +14,7 @@ interface Booking {
   version: number;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 export default function PaymentUpload({ booking }: { booking: Booking | any }) {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -40,7 +41,7 @@ export default function PaymentUpload({ booking }: { booking: Booking | any }) {
       }
 
       setSuccess(true);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
     } catch (error: any) {
       alert(`Upload Failed: ${error.message}`);
     } finally {

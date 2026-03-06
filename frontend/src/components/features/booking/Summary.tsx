@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // frontend/src/components/features/booking/Summary.tsx
 import { useState, useEffect } from "react";
 import { useBookingStore } from "@/stores/useBookingStore";

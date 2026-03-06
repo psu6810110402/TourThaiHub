@@ -1,5 +1,6 @@
 // ที่ยังไม่ได้ทำมีรายละเอียดบางส่วนเช่น โปรแกรมทัวร์
 import { MapPin, Clock, Tag } from "lucide-react";
+import Image from "next/image";
 
 interface Tour {
   id: string;
@@ -26,12 +27,13 @@ export function TourDetails({ tour }: TourDetailsProps) {
   return (
     <div className="space-y-8">
       {/* ภาพหลัก */}
-      <div className="aspect-video bg-muted rounded-xl overflow-hidden shadow-sm">
+      <div className="aspect-video bg-muted rounded-xl relative overflow-hidden shadow-sm">
         {tour.image && (
-          <img
+          <Image
             src={tour.image}
             alt={tour.title}
-            className="w-full h-full object-cover transition-transform hover:scale-105 duration-500"
+            fill
+            className="object-cover transition-transform hover:scale-105 duration-500"
           />
         )}
       </div>
@@ -51,12 +53,17 @@ export function TourDetails({ tour }: TourDetailsProps) {
           )}
         </div>
 
-        <h1 className="text-3xl md:text-4xl font-bold text-gray-900">{tour.title}</h1>
+        <h1 className="text-3xl md:text-4xl font-bold text-gray-900">
+          {tour.title}
+        </h1>
 
         <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
           <div className="flex items-center gap-1">
             <MapPin className="w-4 h-4" />
-            <span>{tour.location} {tour.province ? `(${tour.province}, ${tour.region})` : ''}</span>
+            <span>
+              {tour.location}{" "}
+              {tour.province ? `(${tour.province}, ${tour.region})` : ""}
+            </span>
           </div>
           {tour.duration && (
             <div className="flex items-center gap-1">
@@ -73,11 +80,15 @@ export function TourDetails({ tour }: TourDetailsProps) {
       </div>
 
       {/* โปรแกรม (Highlights, Included, Excluded) */}
-      {(tour.highlights?.length || tour.included?.length || tour.excluded?.length) && (
+      {(tour.highlights?.length ||
+        tour.included?.length ||
+        tour.excluded?.length) && (
         <div className="grid md:grid-cols-2 gap-8 pt-6 border-t">
           {tour.highlights && tour.highlights.length > 0 && (
             <div className="space-y-3">
-              <h3 className="text-xl font-semibold text-gray-900">ไฮไลท์ของทัวร์</h3>
+              <h3 className="text-xl font-semibold text-gray-900">
+                ไฮไลท์ของทัวร์
+              </h3>
               <ul className="list-disc pl-5 space-y-1 text-gray-700">
                 {tour.highlights.map((item, idx) => (
                   <li key={idx}>{item}</li>
@@ -89,7 +100,9 @@ export function TourDetails({ tour }: TourDetailsProps) {
           <div className="space-y-6">
             {tour.included && tour.included.length > 0 && (
               <div className="space-y-3">
-                <h3 className="text-xl font-semibold text-green-700">สิ่งที่รวมในแพ็กเกจ</h3>
+                <h3 className="text-xl font-semibold text-green-700">
+                  สิ่งที่รวมในแพ็กเกจ
+                </h3>
                 <ul className="list-disc pl-5 space-y-1 text-gray-700">
                   {tour.included.map((item, idx) => (
                     <li key={idx}>{item}</li>
@@ -100,7 +113,9 @@ export function TourDetails({ tour }: TourDetailsProps) {
 
             {tour.excluded && tour.excluded.length > 0 && (
               <div className="space-y-3">
-                <h3 className="text-xl font-semibold text-red-700">สิ่งที่ไม่รวมในแพ็กเกจ</h3>
+                <h3 className="text-xl font-semibold text-red-700">
+                  สิ่งที่ไม่รวมในแพ็กเกจ
+                </h3>
                 <ul className="list-disc pl-5 space-y-1 text-gray-700">
                   {tour.excluded.map((item, idx) => (
                     <li key={idx}>{item}</li>

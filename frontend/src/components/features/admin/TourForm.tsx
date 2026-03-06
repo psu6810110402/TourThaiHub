@@ -160,7 +160,6 @@ export default function TourForm({
     }
   }, [initialData, reset]);
 
-
   // ── Remove existing image ──────────────────────────────────
   const handleRemoveExistingImage = (imageUrl: string) => {
     setExistingImages((prev) => prev.filter((img) => img !== imageUrl));
@@ -373,7 +372,7 @@ export default function TourForm({
                 หมวดหมู่
               </label>
               <select {...register("category")} className={selectClass}>
-                {CATEGORIES.map((cat) => (
+                {CATEGORIES.map((cat: { value: string; label: string }) => (
                   <option key={cat.value} value={cat.value}>
                     {cat.label}
                   </option>
@@ -388,7 +387,7 @@ export default function TourForm({
               </label>
               <select {...register("province")} className={selectClass}>
                 <option value="">— เลือกจังหวัด —</option>
-                {THAI_PROVINCES.map((p) => (
+                {THAI_PROVINCES.map((p: { name: string; region: string }) => (
                   <option key={p.name} value={p.name}>
                     {p.name}
                   </option>
@@ -406,7 +405,7 @@ export default function TourForm({
               </label>
               <select {...register("region")} className={selectClass}>
                 <option value="">— ไม่ระบุ —</option>
-                {REGIONS.map((r) => (
+                {REGIONS.map((r: { value: string; label: string }) => (
                   <option key={r.value} value={r.value}>
                     {r.label}
                   </option>

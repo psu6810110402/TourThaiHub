@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // frontend/src/components/features/booking/SeatSelection.tsx
 'use client';
 

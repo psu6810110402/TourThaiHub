@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState } from "react";
@@ -39,7 +40,7 @@ export default function AdminPromotionsPage() {
     },
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const filtered = promotions?.filter((p: any) =>
     p.code.toLowerCase().includes(search.toLowerCase()),
   );
@@ -110,7 +111,7 @@ export default function AdminPromotionsPage() {
                   </td>
                 </tr>
               ) : (
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                 
                 filtered?.map((promo: any) => {
                   const isExpired = new Date(promo.endDate) < new Date();
                   const isMaxed =

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState } from "react";
@@ -24,14 +25,14 @@ import toast from "react-hot-toast";
 
 export default function AdminToursPage() {
   const queryClient = useQueryClient();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const [selectedSchedule, setSelectedSchedule] = useState<any | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelProgress, setCancelProgress] = useState<number | null>(null);
   const [cancelStatus, setCancelStatus] = useState<string | null>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const [addScheduleFor, setAddScheduleFor] = useState<any | null>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const [customerListFor, setCustomerListFor] = useState<any | null>(null);
   const [expandedTour, setExpandedTour] = useState<string | null>(null);
   const [tourSearch, setTourSearch] = useState("");
@@ -57,7 +58,7 @@ export default function AdminToursPage() {
       toast.success("ลบข้อมูลทัวร์เรียบร้อยแล้ว");
       queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
     },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     onError: (err: any) =>
       toast.error(err.response?.data?.message || "ไม่สามารถลบข้อมูลทัวร์ได้"),
   });
@@ -68,12 +69,12 @@ export default function AdminToursPage() {
       toast.success("โคลนทัวร์สำเร็จ!");
       queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
     },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     onError: (err: any) =>
       toast.error(err.response?.data?.message || "โคลนทัวร์ล้มเหลว"),
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const handleAddSchedule = async (tour: any) => {
     if (!schedStartDate) return toast.error("กรุณาเลือกวันเริ่มต้น");
 
@@ -96,7 +97,7 @@ export default function AdminToursPage() {
       setAddScheduleFor(null);
       resetScheduleForm();
       queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
     } catch (err: any) {
       toast.error(
         err.response?.data?.message || err.message || "เกิดข้อผิดพลาด",
@@ -147,7 +148,7 @@ export default function AdminToursPage() {
       };
 
       eventSource.onerror = () => eventSource.close();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       
     } catch (err: any) {
       toast.error(err.response?.data?.message || "ไม่สามารถยกเลิกได้");
       setCancelStatus(null);
@@ -155,7 +156,7 @@ export default function AdminToursPage() {
     }
   };
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   const fetchCustomerList = async (schedule: any, tourName: string) => {
     try {
       const data = await adminApi.getTourBookings(
@@ -218,7 +219,7 @@ export default function AdminToursPage() {
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
-            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+            { }
             {tours?.data?.map((tour: any) => (
               <div
                 key={tour.id}
@@ -322,7 +323,7 @@ export default function AdminToursPage() {
                       </div>
 
                       {tour.schedules?.length > 0 ? (
-                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                         
                         tour.schedules.map((sch: any) => (
                           <div
                             key={sch.id}
@@ -619,7 +620,7 @@ export default function AdminToursPage() {
             <div className="p-6 overflow-y-auto flex-1">
               {customerListFor.customers?.length > 0 ? (
                 <div className="space-y-3">
-                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                  { }
                   {customerListFor.customers.map(
                     (booking: any, idx: number) => (
                       <div
