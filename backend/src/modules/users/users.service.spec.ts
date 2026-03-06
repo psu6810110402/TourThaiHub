@@ -94,7 +94,7 @@ describe('UsersService', () => {
             const result = await service.changePassword(userId, changePasswordDto);
 
             expect(bcrypt.compare).toHaveBeenCalledWith('old', 'hashedOld');
-            expect(bcrypt.hash).toHaveBeenCalledWith('new', 10);
+            expect(bcrypt.hash).toHaveBeenCalledWith('new', 12);
             expect(mockPrismaService.user.update).toHaveBeenCalledWith({
                 where: { id: userId },
                 data: { password: 'hashedNew' },

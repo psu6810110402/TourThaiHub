@@ -1,10 +1,20 @@
-import { Body, Controller, Post, HttpCode, HttpStatus, Res } from '@nestjs/common';
+import { Body, Controller, Post, HttpCode, HttpStatus, Res, UseGuards } from '@nestjs/common';
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { JwtAuthGuard } from './jwt-auth.guard';
+
+// ── Cookie Options ──
+const COOKIE_OPTIONS = (isProduction: boolean) => ({
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: 'strict' as const,
+  path: '/',
+  maxAge: 24 * 60 * 60 * 1000, // 1 day (ตรงกับ JWT expiresIn)
+});
 
 @Controller('auth')
 @SkipThrottle() // Override global throttle — use custom per endpoint
@@ -20,14 +30,16 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.login(loginDto);
-    res.cookie('access_token', result.access_token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    });
-    return result;
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    res.cookie('access_token', result.access_token, COOKIE_OPTIONS(isProduction));
+
+    // ✅ ส่งแค่ user data — ไม่ส่ง token ใน body
+    return {
+      success: true,
+      message: 'เข้าสู่ระบบสำเร็จ',
+      user: result.user,
+    };
   }
 
   // S10: Register — moderate rate limit (3 per minute)
@@ -39,14 +51,36 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.register(registerDto);
-    res.cookie('access_token', result.access_token, {
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    res.cookie('access_token', result.access_token, COOKIE_OPTIONS(isProduction));
+
+    // ✅ ส่งแค่ user data — ไม่ส่ง token ใน body
+    return {
+      success: true,
+      message: 'สมัครสมาชิกสำเร็จ',
+      user: result.user,
+    };
+  }
+
+  // ✅ Logout — clear cookie
+  @Post('logout')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async logout(@Res({ passthrough: true }) res: Response) {
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    res.clearCookie('access_token', {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      secure: isProduction,
+      sameSite: 'strict',
       path: '/',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     });
-    return result;
+
+    return {
+      success: true,
+      message: 'ออกจากระบบสำเร็จ',
+    };
   }
 
   // S10: Forgot password — strict rate limit (3 per minute)

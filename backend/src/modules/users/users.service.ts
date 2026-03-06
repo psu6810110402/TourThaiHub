@@ -89,7 +89,7 @@ export class UsersService {
       throw new BadRequestException('Invalid old password');
     }
 
-    const hashedPassword = await bcrypt.hash(changePasswordDto.newPassword, 10);
+    const hashedPassword = await bcrypt.hash(changePasswordDto.newPassword, 12);
 
     await this.prisma.user.update({
       where: { id },
