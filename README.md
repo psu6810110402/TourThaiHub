@@ -313,12 +313,79 @@ git checkout -b improve/api-performance
 #### 2️⃣ ทำงานและ Commit
 
 ```bash
-# เพิ่มไฟล์ที่แก้ไข
+# ตรวจสอบสถานะไฟล์ที่แก้ไข
+git status
+
+# เพิ่มไฟล์เฉพาะที่เกี่ยวข้องกับฟีเจอร์นี้
+git add path/to/file1 path/to/file2
+
+# หรือถ้าต้องการเพิ่มทั้งหมด
 git add .
 
 # Commit ตาม Convention (ดูหัวข้อถัดไป)
 git commit -m "feat(tours): add booking functionality"
 ```
+
+#### 🔄 การจัดการหลายฟีเจอร์พร้อมกัน (Splitting Features / Using Stash)
+
+หากคุณเขียนโค้ดหลายๆ ฟีเจอร์ปนกัน และต้องการแยก Commit หรือแยก Branch ให้เป็นระเบียบแบบมืออาชีพ:
+
+```bash
+# 1. บันทึกงานทั้งหมดไว้ชั่วคราว (Stash)
+# รวมถึงไฟล์ที่เพิ่งสร้างใหม่ (Untracked)
+git stash save --include-untracked "WIP: auth and dashboard updates"
+
+# 2. กลับไปเริ่มต้นที่ main หรือ branch หลัก
+git checkout main
+git pull origin main
+
+# 3. สร้าง Branch แรก สำหรับฟีเจอร์ A
+git checkout -b feature/auth-updates
+
+# 4. ดึงไฟล์ที่ stash กลับมา โดยไม่ลบ stash ทิ้ง (apply)
+git stash apply
+
+# 5. ทยอย Add เฉพาะไฟล์ของฟีเจอร์ Auth
+git add backend/src/modules/auth/ frontend/src/components/features/auth/
+git commit -m "feat(auth): complete login flow"
+
+# 6. ลบการแก้ไขไฟล์อื่นๆ ใน working directory ที่ไม่เกี่ยวทิ้ง (เพื่อไปทำ Branch อื่นต่อ)
+git reset --hard HEAD
+# หากมี Untracked files ให้ลบด้วย git clean -fd
+
+# 7. ทำแบบเดียวกันกับฟีเจอร์ B
+git checkout main
+git checkout -b feature/dashboard-updates
+git stash apply
+git add frontend/src/app/admin/dashboard/
+git commit -m "feat(admin): build admin dashboard UI"
+git reset --hard HEAD
+
+# 8. เมื่อจัดการครบแล้ว ค่อยลบ stash ทิ้ง
+git stash drop
+```
+
+#### 💥 การแก้ไข Conflict (Merge Conflicts) แบบมืออาชีพ
+
+เมื่อทำงานเป็นทีม อาจเจอสถานการณ์ที่คุณและเพื่อนร่วมทีมแก้ไขไฟล์เดียวกันบรรทัดเดียวกัน:
+
+1. **Pull (หรือ Merge/Rebase) แล้วเกิด Conflict**
+   ```bash
+   git checkout feature/your-feature
+   # ดึงข้อมูลมาอัปเดตและอาจเจอ Conflict
+   git pull origin main
+   ```
+2. **เปิด VS Code และแก้ไขมัน**
+   - ค้นหาไฟล์ที่มีปัญหา (`git status` จะขึ้นคำว่า `both modified`)
+   - VS Code จะไฮไลท์ **Current Change** (โค้ดของคุณ) และ **Incoming Change** (โค้ดที่ดึงลงมา)
+   - เลือก **Accept Current Change**, **Accept Incoming Change**, หรือ **Accept Both Changes** ให้ถูกต้องตาม Logic
+3. **ตรวจสอบว่าโปรแกรมรันผ่าน**
+   - อย่าเพิ่ง Commit ให้ลอง `npm run dev` และตรวจดูว่าโค้ดที่แก้ Conflict ไปใช้ได้จริง
+4. **ทำ Mark as Resolved และ Commit**
+   ```bash
+   git add file_ที่แก้_conflict_แล้ว
+   git commit -m "chore: resolve merge conflicts with main"
+   ```
 
 #### 3️⃣ Push ขึ้น Remote
 
