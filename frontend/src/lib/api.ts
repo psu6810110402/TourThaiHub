@@ -1,40 +1,87 @@
 import axios from 'axios';
 import { useAuthStore } from '@/stores/authStore';
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true, // ✅ ส่ง cookies ไปด้วยทุก request
 });
 
-api.interceptors.request.use(
-  (config) => {
-    const token = useAuthStore.getState().token;
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
+// ✅ Response Interceptor — handle 401 globally
+api.interceptors.response.use(
+  (response) => response,
   (error) => {
+    if (error.response?.status === 401) {
+      useAuthStore.getState().logout();
+      if (typeof window !== 'undefined') {
+        window.location.href = '/login';
+      }
+    }
     return Promise.reject(error);
   }
 );
 
-export const fetchTours = async (category?: string) => {
-  const params = category ? { category } : {};
-  const response = await api.get('/api/tours', { params }); 
-  return response.data;
+// ── Auth API ──
+export const authApi = {
+  login: async (email: string, password: string) => {
+    const response = await api.post('/auth/login', { email, password });
+    return response.data;
+  },
+
+  register: async (data: {
+    email: string;
+    password: string;
+    firstName: string;
+    lastName: string;
+  }) => {
+    const response = await api.post('/auth/register', data);
+    return response.data;
+  },
+
+  logout: async () => {
+    const response = await api.post('/auth/logout');
+    return response.data;
+  },
+
+  forgotPassword: async (email: string) => {
+    const response = await api.post('/auth/forgot-password', { email });
+    return response.data;
+  },
 };
 
-export const loginApi = async (credentials: Record<string, unknown>) => {
-  const response = await api.post('/auth/login', credentials);
-  return response.data; 
+// ── Tours API ──
+export const toursApi = {
+  getTours: async (params?: Record<string, unknown>) => {
+    const response = await api.get('/tours', { params });
+    return response.data;
+  },
+
+  getTourById: async (id: string) => {
+    const response = await api.get(`/tours/${id}`);
+    return response.data;
+  },
 };
 
-export const registerApi = async (userData: Record<string, unknown>) => {
-  const response = await api.post('/auth/register', userData);
-  return response.data;
+// ── Bookings API ──
+export const bookingsApi = {
+  createBooking: async (data: Record<string, unknown>) => {
+    const response = await api.post('/bookings', data);
+    return response.data;
+  },
+
+  getMyBookings: async () => {
+    const response = await api.get('/bookings/my');
+    return response.data;
+  },
+
+  cancelBooking: async (bookingId: string) => {
+    const response = await api.post(`/bookings/${bookingId}/cancel`);
+    return response.data;
+  },
 };
 
 export default api;
