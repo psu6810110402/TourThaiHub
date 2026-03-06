@@ -18,6 +18,14 @@ export default function AdminBookingsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState("");
+  const [tourFilter, setTourFilter] = useState("");
+
+  // Fetch available tours for the dropdown
+  const { data: toursData } = useQuery({
+    queryKey: ["admin", "tours", "list"],
+    queryFn: () => adminApi.getTours({}),
+    refetchOnWindowFocus: false,
+  });
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
@@ -27,7 +35,7 @@ export default function AdminBookingsPage() {
     queryKey: [
       "admin",
       "bookings",
-      { page, search, statusFilter, paymentStatusFilter },
+      { page, search, statusFilter, paymentStatusFilter, tourFilter },
     ],
     queryFn: () =>
       adminApi.getBookings({
@@ -36,6 +44,7 @@ export default function AdminBookingsPage() {
         search,
         status: statusFilter || undefined,
         paymentStatus: paymentStatusFilter || undefined,
+        tourId: tourFilter || undefined,
       }),
     refetchInterval: 30_000,
   });
@@ -143,16 +152,40 @@ export default function AdminBookingsPage() {
 
       {/* Filters */}
       <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap gap-4 items-center">
-        <div className="relative max-w-xs flex-1">
+        <div className="relative max-w-xs flex-1 min-w-[200px]">
           <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder="ค้นหาจาก รหัส, อีเมล, ชื่อ..."
+            placeholder="ค้นหาจาก รหัส, อีเมล, ชื่อผู้ติดต่อ..."
             className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition-all"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
+
+        <select
+          className="border border-slate-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 w-full sm:w-auto"
+          value={tourFilter}
+          onChange={(e) => setTourFilter(e.target.value)}
+        >
+          <option value="">ทัวร์ทั้งหมด</option>
+          {toursData?.data?.map((tour: { id: string; name: string }) => (
+            <option key={tour.id} value={tour.id}>
+              {tour.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          className="border border-slate-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 w-full sm:w-auto"
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
+          <option value="">สถานะการจองทั้งหมด</option>
+          <option value="PENDING">รอการดำเนินการ</option>
+          <option value="CONFIRMED">ยืนยันแล้ว</option>
+          <option value="CANCELLED">ยกเลิกแล้ว</option>
+        </select>
 
         <select
           className="border border-slate-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50"
@@ -163,17 +196,6 @@ export default function AdminBookingsPage() {
           <option value="PENDING_VERIFICATION">รอตรวจสอบสลิป</option>
           <option value="UNPAID">ยังไม่ชำระเงิน</option>
           <option value="PAID">ชำระเงินแล้ว</option>
-        </select>
-
-        <select
-          className="border border-slate-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-        >
-          <option value="">สถานะการจองทั้งหมด</option>
-          <option value="PENDING">รอการดำเนินการ</option>
-          <option value="CONFIRMED">ยืนยันแล้ว</option>
-          <option value="CANCELLED">ยกเลิกแล้ว</option>
         </select>
       </div>
 

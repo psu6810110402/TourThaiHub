@@ -10,6 +10,14 @@ import {
   CalendarX2,
   Trash2,
   Pencil,
+  Copy,
+  Users,
+  Calendar,
+  Clock,
+  X,
+  ChevronDown,
+  ChevronUp,
+  Search,
 } from "lucide-react";
 import Link from "next/link";
 import toast from "react-hot-toast";
@@ -21,10 +29,26 @@ export default function AdminToursPage() {
   const [cancelReason, setCancelReason] = useState("");
   const [cancelProgress, setCancelProgress] = useState<number | null>(null);
   const [cancelStatus, setCancelStatus] = useState<string | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [addScheduleFor, setAddScheduleFor] = useState<any | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const [customerListFor, setCustomerListFor] = useState<any | null>(null);
+  const [expandedTour, setExpandedTour] = useState<string | null>(null);
+  const [tourSearch, setTourSearch] = useState("");
+
+  // New schedule form state
+  const [schedStartDate, setSchedStartDate] = useState("");
+  const [schedEndDate, setSchedEndDate] = useState("");
+  const [schedStartTime, setSchedStartTime] = useState("");
+  const [schedEndTime, setSchedEndTime] = useState("");
+  const [schedTimeSlotName, setSchedTimeSlotName] = useState("");
+  const [schedMaxSeats, setSchedMaxSeats] = useState(20);
+  const [schedPrice, setSchedPrice] = useState("");
 
   const { data: tours, isLoading } = useQuery({
-    queryKey: ["admin", "tours"],
-    queryFn: () => adminApi.getTours(),
+    queryKey: ["admin", "tours", tourSearch],
+    queryFn: () =>
+      adminApi.getTours(tourSearch ? { search: tourSearch } : undefined),
   });
 
   const softDeleteMutation = useMutation({
@@ -38,6 +62,58 @@ export default function AdminToursPage() {
       toast.error(err.response?.data?.message || "ไม่สามารถลบข้อมูลทัวร์ได้"),
   });
 
+  const cloneMutation = useMutation({
+    mutationFn: (tourId: string) => adminApi.cloneTour(tourId),
+    onSuccess: () => {
+      toast.success("โคลนทัวร์สำเร็จ!");
+      queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
+    },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    onError: (err: any) =>
+      toast.error(err.response?.data?.message || "โคลนทัวร์ล้มเหลว"),
+  });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const handleAddSchedule = async (tour: any) => {
+    if (!schedStartDate) return toast.error("กรุณาเลือกวันเริ่มต้น");
+
+    try {
+      const payload: Parameters<typeof adminApi.createSchedule>[0] = {
+        tourId: tour.id,
+        startDate: new Date(schedStartDate).toISOString(),
+        maxSeats: schedMaxSeats,
+        price: schedPrice ? parseFloat(schedPrice) : tour.price,
+      };
+
+      if (schedEndDate) payload.endDate = new Date(schedEndDate).toISOString();
+      if (schedStartTime) payload.startTime = schedStartTime;
+      if (schedEndTime) payload.endTime = schedEndTime;
+      if (schedTimeSlotName) payload.timeSlotName = schedTimeSlotName;
+
+      await adminApi.createSchedule(payload);
+
+      toast.success("เพิ่มรอบการเดินทางสำเร็จ!");
+      setAddScheduleFor(null);
+      resetScheduleForm();
+      queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (err: any) {
+      toast.error(
+        err.response?.data?.message || err.message || "เกิดข้อผิดพลาด",
+      );
+    }
+  };
+
+  const resetScheduleForm = () => {
+    setSchedStartDate("");
+    setSchedEndDate("");
+    setSchedStartTime("");
+    setSchedEndTime("");
+    setSchedTimeSlotName("");
+    setSchedMaxSeats(20);
+    setSchedPrice("");
+  };
+
   const startMassCancel = async () => {
     if (!selectedSchedule || !cancelReason)
       return toast.error("กรุณาระบุเหตุผลในการยกเลิก");
@@ -47,7 +123,6 @@ export default function AdminToursPage() {
       setCancelProgress(0);
       await adminApi.massCancelSchedule(selectedSchedule.id, cancelReason);
 
-      // SSE connection to stream progress
       const eventSource = new EventSource(
         `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"}/schedules/${selectedSchedule.id}/cancel-progress`,
       );
@@ -57,7 +132,6 @@ export default function AdminToursPage() {
         if (data?.data) {
           setCancelProgress(data.data.progress);
           setCancelStatus(data.data.state);
-
           if (data.data.state === "completed" || data.data.progress >= 100) {
             eventSource.close();
             toast.success("ยกเลิกและคืนเงินสำเร็จ!");
@@ -67,24 +141,33 @@ export default function AdminToursPage() {
               setCancelStatus(null);
               setCancelReason("");
               queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
-              queryClient.invalidateQueries({ queryKey: ["admin", "kpis"] });
             }, 2000);
           }
         }
       };
 
-      eventSource.onerror = (err) => {
-        console.error("SSE Error:", err);
-        eventSource.close();
-      };
-
+      eventSource.onerror = () => eventSource.close();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
-      toast.error(
-        err.response?.data?.message || "ไม่สามารถเริ่มกระบวนการยกเลิกได้",
-      );
+      toast.error(err.response?.data?.message || "ไม่สามารถยกเลิกได้");
       setCancelStatus(null);
       setCancelProgress(null);
+    }
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const fetchCustomerList = async (schedule: any, tourName: string) => {
+    try {
+      const data = await adminApi.getTourBookings(
+        schedule.tourId || schedule.id,
+      );
+      setCustomerListFor({
+        ...schedule,
+        tourName,
+        customers: data?.data || data || [],
+      });
+    } catch {
+      toast.error("โหลดรายชื่อลูกค้าล้มเหลว");
     }
   };
 
@@ -96,7 +179,7 @@ export default function AdminToursPage() {
             ทัวร์และรอบการเดินทาง
           </h1>
           <p className="text-slate-500 mt-1">
-            จัดการข้อมูลทัวร์และควบคุมการจองในแต่ละรอบ
+            จัดการข้อมูลทัวร์ โคลน เพิ่มรอบ ดูลูกค้า
           </p>
         </div>
         <Link
@@ -107,232 +190,559 @@ export default function AdminToursPage() {
         </Link>
       </div>
 
+      {/* Search Bar */}
+      <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <div className="relative max-w-md">
+          <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            placeholder="ค้นหาชื่อทัวร์..."
+            className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition-all"
+            value={tourSearch}
+            onChange={(e) => setTourSearch(e.target.value)}
+          />
+        </div>
+      </div>
+
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden min-h-[400px]">
         {isLoading ? (
           <div className="flex justify-center items-center h-64">
             <Loader2 className="w-8 h-8 animate-spin text-teal-500" />
           </div>
-        ) : tours?.length === 0 ? (
+        ) : tours?.data?.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-12 text-slate-500">
             <AlertCircle className="w-12 h-12 mb-4 text-slate-300" />
             <p className="font-medium text-lg text-slate-600">
               ไม่พบข้อมูลทัวร์
             </p>
-            <p className="text-sm">
-              คลิก &quot;เพิ่มทัวร์ใหม่&quot; เพื่อเริ่มต้นสร้างแพ็คเกจของคุณ
-            </p>
           </div>
         ) : (
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-slate-600 font-medium border-b border-slate-200">
-              <tr>
-                <th className="px-6 py-4">รายละเอียดทัวร์</th>
-                <th className="px-6 py-4">สถานะและสถิติ</th>
-                <th className="px-6 py-4">รอบการเดินทาง</th>
-                <th className="px-6 py-4 text-right">จัดการ</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              {tours?.map((tour: any) => (
-                <tr
-                  key={tour.id}
-                  className="hover:bg-slate-50/50 transition-colors align-top"
-                >
-                  <td className="px-6 py-5">
-                    <div className="flex flex-col">
-                      <span className="font-bold text-slate-900 text-base">
+          <div className="divide-y divide-slate-100">
+            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+            {tours?.data?.map((tour: any) => (
+              <div
+                key={tour.id}
+                className="hover:bg-slate-50/30 transition-colors"
+              >
+                {/* ── Tour Header Row ───────────────────────── */}
+                <div className="flex items-center justify-between px-6 py-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-3">
+                      <h3 className="font-bold text-slate-900 text-base truncate">
                         {tour.name}
-                      </span>
-                      <span className="text-slate-500 line-clamp-1 max-w-[250px] mt-1">
-                        {tour.location}
-                      </span>
-                      <span className="inline-flex items-center mt-2 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800 w-fit">
-                        {tour.type} • ฿{tour.price.toLocaleString()}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-5">
-                    <div className="flex flex-col">
+                      </h3>
                       <span
-                        className={`inline-flex px-2 py-1 text-xs font-semibold rounded w-fit ${tour.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
+                        className={`px-2 py-0.5 text-xs font-semibold rounded ${tour.type === "ONE_DAY" ? "bg-amber-100 text-amber-700" : "bg-blue-100 text-blue-700"}`}
                       >
-                        {tour.isActive ? "ใช้งานอยู่" : "ปิดใช้งาน"}
+                        {tour.type === "ONE_DAY" ? "1 Day Trip" : "Package"}
                       </span>
-                      <span className="text-xs text-slate-500 mt-2">
-                        สูงสุด {tour.maxPeople} ท่านต่อการจอง
+                      <span
+                        className={`px-2 py-0.5 text-xs font-semibold rounded ${tour.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
+                      >
+                        {tour.isActive ? "Active" : "ปิด"}
                       </span>
                     </div>
-                  </td>
-                  <td className="px-6 py-5">
-                    <div className="flex flex-col gap-2">
+                    <p className="text-sm text-slate-500 mt-1">
+                      {tour.location} • ฿{Number(tour.price).toLocaleString()} •{" "}
+                      {tour.duration} • {tour.schedules?.length || 0} รอบ
+                    </p>
+                  </div>
+
+                  {/* Action buttons */}
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() =>
+                        setExpandedTour(
+                          expandedTour === tour.id ? null : tour.id,
+                        )
+                      }
+                      className="p-2 text-slate-400 hover:text-slate-700 transition-colors"
+                      title="ดูรอบการเดินทาง"
+                    >
+                      {expandedTour === tour.id ? (
+                        <ChevronUp className="w-5 h-5" />
+                      ) : (
+                        <ChevronDown className="w-5 h-5" />
+                      )}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setAddScheduleFor(tour);
+                        setSchedPrice(String(tour.price));
+                      }}
+                      className="p-2 text-slate-400 hover:text-teal-600 transition-colors"
+                      title="เพิ่มรอบ"
+                    >
+                      <Calendar className="w-5 h-5" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (
+                          confirm(
+                            `โคลนทัวร์ "${tour.name}" พร้อมข้อมูลทั้งหมด?`,
+                          )
+                        )
+                          cloneMutation.mutate(tour.id);
+                      }}
+                      disabled={cloneMutation.isPending}
+                      className="p-2 text-slate-400 hover:text-purple-600 transition-colors disabled:opacity-50"
+                      title="โคลนทัวร์"
+                    >
+                      <Copy className="w-5 h-5" />
+                    </button>
+                    <Link
+                      href={`/admin/tours/edit/${tour.id}`}
+                      className="p-2 text-slate-400 hover:text-blue-600 transition-colors"
+                      title="แก้ไข"
+                    >
+                      <Pencil className="w-5 h-5" />
+                    </Link>
+                    <button
+                      onClick={() => {
+                        if (confirm(`ลบทัวร์ "${tour.name}"?`))
+                          softDeleteMutation.mutate(tour.id);
+                      }}
+                      disabled={softDeleteMutation.isPending}
+                      className="p-2 text-slate-400 hover:text-red-600 transition-colors disabled:opacity-50"
+                      title="ลบ"
+                    >
+                      <Trash2 className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* ── Expanded: Schedule List ──────────────── */}
+                {expandedTour === tour.id && (
+                  <div className="px-6 pb-4">
+                    <div className="bg-slate-50 rounded-xl p-4 space-y-3">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="text-sm font-bold text-slate-700 flex items-center gap-2">
+                          <Calendar className="w-4 h-4" /> รอบการเดินทาง
+                        </h4>
+                      </div>
+
                       {tour.schedules?.length > 0 ? (
                         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                        tour.schedules.map((schedule: any) => (
+                        tour.schedules.map((sch: any) => (
                           <div
-                            key={schedule.id}
-                            className="flex justify-between items-center bg-slate-50 p-2 rounded border border-slate-100"
+                            key={sch.id}
+                            className="flex justify-between items-center bg-white p-3 rounded-lg border border-slate-100 shadow-sm"
                           >
-                            <div>
-                              <p className="font-medium text-slate-800">
-                                {new Date(
-                                  schedule.startDate,
-                                ).toLocaleDateString("th-TH")}
-                              </p>
-                              <p className="text-xs text-slate-500">
-                                จองแล้ว {schedule.bookedSeats} /{" "}
-                                {schedule.maxSeats} ที่นั่ง
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-medium text-slate-800">
+                                  {new Date(sch.startDate).toLocaleDateString(
+                                    "th-TH",
+                                    {
+                                      day: "numeric",
+                                      month: "short",
+                                      year: "numeric",
+                                    },
+                                  )}
+                                </span>
+                                {sch.endDate && (
+                                  <span className="text-slate-400">
+                                    →{" "}
+                                    {new Date(sch.endDate).toLocaleDateString(
+                                      "th-TH",
+                                      {
+                                        day: "numeric",
+                                        month: "short",
+                                        year: "numeric",
+                                      },
+                                    )}
+                                  </span>
+                                )}
+                                {sch.timeSlotName && (
+                                  <span className="px-2 py-0.5 text-xs bg-amber-50 text-amber-700 rounded-full font-medium border border-amber-200">
+                                    {sch.timeSlotName}
+                                  </span>
+                                )}
+                                {sch.startTime && (
+                                  <span className="flex items-center gap-1 text-xs text-slate-500">
+                                    <Clock className="w-3 h-3" />
+                                    {sch.startTime}
+                                    {sch.endTime ? ` - ${sch.endTime}` : ""}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-slate-500 mt-1">
+                                จองแล้ว {sch.bookedSeats}/{sch.maxSeats} ที่นั่ง
+                                {sch.price &&
+                                  ` • ฿${Number(sch.price).toLocaleString()}`}
                               </p>
                             </div>
-                            {schedule.status === "AVAILABLE" &&
-                              schedule.bookedSeats > 0 && (
-                                <button
-                                  onClick={() =>
-                                    setSelectedSchedule({
-                                      ...schedule,
-                                      tourName: tour.name,
-                                    })
-                                  }
-                                  className="px-2 py-1 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium rounded transition border border-red-200"
-                                  title="ยกเลิกกลุ่มและคืนเงิน"
-                                >
-                                  <CalendarX2 className="w-4 h-4" />
-                                </button>
+
+                            <div className="flex items-center gap-1">
+                              {sch.status === "CANCELLED" ? (
+                                <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">
+                                  ยกเลิกแล้ว
+                                </span>
+                              ) : (
+                                <>
+                                  <button
+                                    onClick={() =>
+                                      fetchCustomerList(sch, tour.name)
+                                    }
+                                    className="p-1.5 text-slate-400 hover:text-blue-600 transition-colors"
+                                    title="ดูรายชื่อลูกค้า"
+                                  >
+                                    <Users className="w-4 h-4" />
+                                  </button>
+                                  {sch.bookedSeats > 0 && (
+                                    <button
+                                      onClick={() =>
+                                        setSelectedSchedule({
+                                          ...sch,
+                                          tourName: tour.name,
+                                        })
+                                      }
+                                      className="p-1.5 text-slate-400 hover:text-red-600 transition-colors"
+                                      title="ยกเลิกรอบ"
+                                    >
+                                      <CalendarX2 className="w-4 h-4" />
+                                    </button>
+                                  )}
+                                </>
                               )}
-                            {schedule.status === "CANCELLED" && (
-                              <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">
-                                ยกเลิกแล้ว
-                              </span>
-                            )}
+                            </div>
                           </div>
                         ))
                       ) : (
-                        <span className="text-slate-400 italic text-xs">
-                          ไม่มีรอบการเดินทาง
-                        </span>
+                        <p className="text-sm text-slate-400 italic text-center py-4">
+                          ยังไม่มีรอบ — คลิกปุ่ม{" "}
+                          <Calendar className="w-4 h-4 inline" /> เพื่อเพิ่ม
+                        </p>
                       )}
                     </div>
-                  </td>
-                  <td className="px-6 py-5 text-right">
-                    <div className="flex justify-end gap-2">
-                      <Link
-                        href={`/admin/tours/edit/${tour.id}`}
-                        className="p-2 text-slate-400 hover:text-blue-600 transition-colors"
-                        title="แก้ไขข้อมูล"
-                      >
-                        <Pencil className="w-5 h-5" />
-                      </Link>
-                      <button
-                        onClick={() => {
-                          if (
-                            confirm(
-                              `คุณแน่ใจหรือไม่ว่าต้องการลบทัวร์ "${tour.name}"?`,
-                            )
-                          ) {
-                            softDeleteMutation.mutate(tour.id);
-                          }
-                        }}
-                        disabled={softDeleteMutation.isPending}
-                        className="p-2 text-slate-400 hover:text-red-600 transition-colors disabled:opacity-50"
-                        title="ลบข้อมูล"
-                      >
-                        <Trash2 className="w-5 h-5" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         )}
       </div>
 
-      {/* Mass Cancellation Modal */}
+      {/* ═══ Modal: เพิ่มรอบการเดินทาง ═══════════════════════ */}
+      {addScheduleFor && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <div>
+                <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                  <Calendar className="w-6 h-6 text-teal-500" />
+                  เพิ่มรอบการเดินทาง
+                </h3>
+                <p className="text-sm text-slate-500 mt-1">
+                  {addScheduleFor.name}
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  setAddScheduleFor(null);
+                  resetScheduleForm();
+                }}
+                className="p-2 hover:bg-slate-100 rounded-full"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              {/* Tour type badge */}
+              <div
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium ${addScheduleFor.type === "ONE_DAY" ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-blue-50 text-blue-700 border border-blue-200"}`}
+              >
+                {addScheduleFor.type === "ONE_DAY"
+                  ? "🌅 1 Day Trip — เลือกวัน + รอบเวลา"
+                  : "📦 Package — เลือกวันเริ่ม + วันจบ"}
+              </div>
+
+              {/* วันเริ่ม */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  วันเริ่มต้น *
+                </label>
+                <input
+                  type="date"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                  value={schedStartDate}
+                  onChange={(e) => setSchedStartDate(e.target.value)}
+                />
+              </div>
+
+              {/* วันจบ (Package only) */}
+              {addScheduleFor.type === "PACKAGE" && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    วันจบ *
+                  </label>
+                  <input
+                    type="date"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    value={schedEndDate}
+                    onChange={(e) => setSchedEndDate(e.target.value)}
+                  />
+                </div>
+              )}
+
+              {/* เวลา (1 Day only) */}
+              {addScheduleFor.type === "ONE_DAY" && (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                      ชื่อรอบ
+                    </label>
+                    <select
+                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                      value={schedTimeSlotName}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        setSchedTimeSlotName(v);
+                        if (v === "รอบเช้า") {
+                          setSchedStartTime("08:00");
+                          setSchedEndTime("12:00");
+                        } else if (v === "รอบบ่าย") {
+                          setSchedStartTime("13:00");
+                          setSchedEndTime("17:00");
+                        } else {
+                          setSchedStartTime("");
+                          setSchedEndTime("");
+                        }
+                      }}
+                    >
+                      <option value="">— เลือกรอบ —</option>
+                      <option value="รอบเช้า">
+                        🌅 รอบเช้า (08:00 - 12:00)
+                      </option>
+                      <option value="รอบบ่าย">
+                        🌇 รอบบ่าย (13:00 - 17:00)
+                      </option>
+                      <option value="กำหนดเอง">⏰ กำหนดเอง</option>
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">
+                        เวลาเริ่ม
+                      </label>
+                      <input
+                        type="time"
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                        value={schedStartTime}
+                        onChange={(e) => setSchedStartTime(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">
+                        เวลาจบ
+                      </label>
+                      <input
+                        type="time"
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                        value={schedEndTime}
+                        onChange={(e) => setSchedEndTime(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* จำนวนที่นั่ง + ราคา */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    จำนวนที่นั่ง
+                  </label>
+                  <input
+                    type="number"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    value={schedMaxSeats}
+                    onChange={(e) => setSchedMaxSeats(Number(e.target.value))}
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    ราคา (บาท)
+                  </label>
+                  <input
+                    type="number"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                    value={schedPrice}
+                    onChange={(e) => setSchedPrice(e.target.value)}
+                    placeholder={String(addScheduleFor.price)}
+                  />
+                </div>
+              </div>
+            </div>
+            <div className="p-4 border-t border-slate-100 flex justify-end gap-3 bg-slate-50">
+              <button
+                onClick={() => {
+                  setAddScheduleFor(null);
+                  resetScheduleForm();
+                }}
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition-colors"
+              >
+                ยกเลิก
+              </button>
+              <button
+                onClick={() => handleAddSchedule(addScheduleFor)}
+                className="px-6 py-2 bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-lg transition-colors shadow-md shadow-teal-500/20"
+              >
+                เพิ่มรอบ
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══ Modal: ดูรายชื่อลูกค้า ═══════════════════════════ */}
+      {customerListFor && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden max-h-[80vh] flex flex-col">
+            <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+              <div>
+                <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                  <Users className="w-6 h-6 text-blue-500" />
+                  รายชื่อลูกค้า
+                </h3>
+                <p className="text-sm text-slate-500 mt-1">
+                  {customerListFor.tourName}
+                </p>
+              </div>
+              <button
+                onClick={() => setCustomerListFor(null)}
+                className="p-2 hover:bg-slate-100 rounded-full"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6 overflow-y-auto flex-1">
+              {customerListFor.customers?.length > 0 ? (
+                <div className="space-y-3">
+                  {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+                  {customerListFor.customers.map(
+                    (booking: any, idx: number) => (
+                      <div
+                        key={booking.id || idx}
+                        className="flex items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-100"
+                      >
+                        <div>
+                          <p className="font-medium text-slate-800">
+                            {booking.contactName ||
+                              booking.user?.firstName ||
+                              "ไม่ระบุ"}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {booking.contactPhone || booking.user?.phone} •{" "}
+                            {booking.contactEmail || booking.user?.email}
+                          </p>
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            {booking.totalPeople} ท่าน • ฿
+                            {Number(
+                              booking.netPrice || booking.totalPrice,
+                            ).toLocaleString()}
+                          </p>
+                        </div>
+                        <span
+                          className={`px-2 py-0.5 text-xs font-semibold rounded ${
+                            booking.status === "CONFIRMED"
+                              ? "bg-green-100 text-green-700"
+                              : booking.status === "CANCELLED"
+                                ? "bg-red-100 text-red-700"
+                                : "bg-amber-100 text-amber-700"
+                          }`}
+                        >
+                          {booking.status === "CONFIRMED"
+                            ? "ยืนยัน"
+                            : booking.status === "CANCELLED"
+                              ? "ยกเลิก"
+                              : "รอดำเนินการ"}
+                        </span>
+                      </div>
+                    ),
+                  )}
+                </div>
+              ) : (
+                <p className="text-center text-slate-400 italic py-8">
+                  ยังไม่มีลูกค้าจองรอบนี้
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══ Modal: Mass Cancel ════════════════════════════════ */}
       {selectedSchedule && (
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
             <div className="p-6 border-b border-slate-100">
               <h3 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                 <AlertCircle className="w-6 h-6 text-red-500" />
-                ตั้งค่าการยกเลิกกลุ่ม
+                ยกเลิกรอบการเดินทาง
               </h3>
             </div>
             <div className="p-6 bg-slate-50">
               <p className="text-sm text-slate-600 mb-4">
-                คุณกำลังจะยกเลิกรอบการเดินทางของ{" "}
-                <strong>{selectedSchedule.tourName}</strong> ในวันที่{" "}
+                ยกเลิกรอบ <strong>{selectedSchedule.tourName}</strong> วันที่{" "}
                 <strong>
                   {new Date(selectedSchedule.startDate).toLocaleDateString(
                     "th-TH",
                   )}
                 </strong>
-                . ระบบจะทำการคืนเงินเต็มจำนวนโดยอัตโนมัติให้กับผู้จองทั้ง{" "}
-                {selectedSchedule.bookedSeats} ท่านผ่านระบบจัดการเบื้องหลัง
+                — คืนเงิน {selectedSchedule.bookedSeats} ท่าน
               </p>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    เหตุผลในการยกเลิก
-                  </label>
-                  <input
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:outline-none"
-                    placeholder="เช่น สภาพอากาศรุนแรง"
-                    value={cancelReason}
-                    onChange={(e) => setCancelReason(e.target.value)}
-                    disabled={cancelStatus !== null}
-                  />
-                </div>
-
-                {/* Progress Visualizer */}
-                {cancelStatus !== null && (
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm mt-4">
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm font-bold text-slate-700">
-                        สถานะระบบการยกเลิก
-                      </span>
-                      <span className="text-xs font-semibold px-2 py-1 rounded bg-slate-100 uppercase">
-                        {cancelStatus === "STARTING"
-                          ? "กำลังเริ่มต้น"
-                          : cancelStatus}
-                      </span>
-                    </div>
-                    <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                      <div
-                        className="bg-red-500 h-2.5 rounded-full transition-all duration-300 ease-out"
-                        style={{ width: `${cancelProgress || 0}%` }}
-                      ></div>
-                    </div>
-                    <p className="text-right text-xs text-slate-500 mt-1">
-                      เสร็จสิ้น {cancelProgress || 0}%
-                    </p>
-                  </div>
-                )}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1">
+                  เหตุผล
+                </label>
+                <input
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:outline-none"
+                  placeholder="เช่น สภาพอากาศรุนแรง"
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  disabled={cancelStatus !== null}
+                />
               </div>
+              {cancelStatus !== null && (
+                <div className="mt-4 bg-white p-4 rounded-xl border shadow-sm">
+                  <div className="flex justify-between mb-2">
+                    <span className="text-sm font-bold text-slate-700">
+                      สถานะ
+                    </span>
+                    <span className="text-xs font-semibold px-2 py-1 rounded bg-slate-100">
+                      {cancelStatus}
+                    </span>
+                  </div>
+                  <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                    <div
+                      className="bg-red-500 h-2.5 rounded-full transition-all"
+                      style={{ width: `${cancelProgress || 0}%` }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
-
-            <div className="p-4 border-t border-slate-100 flex justify-end gap-3 bg-white">
+            <div className="p-4 border-t flex justify-end gap-3">
               <button
                 onClick={() => {
-                  if (cancelStatus === null || cancelStatus === "completed") {
-                    setSelectedSchedule(null);
-                    setCancelReason("");
-                    setCancelStatus(null);
-                    setCancelProgress(null);
-                  }
+                  setSelectedSchedule(null);
+                  setCancelReason("");
+                  setCancelStatus(null);
+                  setCancelProgress(null);
                 }}
                 disabled={cancelStatus !== null && cancelStatus !== "completed"}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg transition-colors disabled:opacity-50"
+                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-lg disabled:opacity-50"
               >
-                ปิดหน้าต่าง
+                ปิด
               </button>
               {cancelStatus === null && (
                 <button
                   onClick={startMassCancel}
                   disabled={!cancelReason}
-                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 shadow-md shadow-red-500/20"
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg disabled:opacity-50 shadow-md shadow-red-500/20"
                 >
-                  เริ่มการยกเลิกกลุ่ม
+                  เริ่มยกเลิก
                 </button>
               )}
             </div>
