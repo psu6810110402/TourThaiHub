@@ -4,11 +4,9 @@
 import { useState, useEffect, use } from 'react';
 import api from '@/lib/api';
 import { StatusTimeline } from '@/components/features/booking/StatusTimeline';
-import { ArrowLeft, MapPin, Users, Calendar, Banknote, Star } from 'lucide-react';
+import { ArrowLeft, MapPin, Users, Calendar, Banknote } from 'lucide-react';
 import Link from 'next/link';
 import { CancelConfirmModal } from '@/components/ui/CancelConfirmModal';
-import { ReviewFormModal } from '@/components/ui/ReviewFormModal';
-import toast from 'react-hot-toast';
 
 export default function BookingDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const resolvedParams = use(params);
@@ -17,8 +15,6 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
     const [error, setError] = useState('');
     const [isCancelModalOpen, setCancelModalOpen] = useState(false);
     const [isCanceling, setIsCanceling] = useState(false);
-    const [isReviewModalOpen, setReviewModalOpen] = useState(false);
-    const [isSubmittingReview, setIsSubmittingReview] = useState(false);
 
     const handleCancel = async () => {
         setIsCanceling(true);
@@ -27,26 +23,11 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
             // Update local state instead of full reload to show user
             setBooking((prev: any) => ({ ...prev, status: 'CANCELLED' }));
             setCancelModalOpen(false);
-            toast.success('ยกเลิกการจองเรียบร้อยแล้ว');
         } catch (err: any) {
-            toast.error(err.response?.data?.message || 'ไม่สามารถยกเลิกได้');
+            alert(err.response?.data?.message || 'ไม่สามารถยกเลิกได้');
             setCancelModalOpen(false);
         } finally {
             setIsCanceling(false);
-        }
-    };
-
-    const handleReviewSubmit = async (rating: number, message: string) => {
-        setIsSubmittingReview(true);
-        try {
-            await api.post(`/reviews/tour/${booking.schedule.tour.id}`, { rating, message });
-            toast.success('ขอบคุณสำหรับรีวิวของคุณ!');
-            setReviewModalOpen(false);
-            // Optional: You could update booking state here if you have a field indicating `hasReviewed`
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || 'เกิดข้อผิดพลาดในการส่งรีวิว (คุณอาจเคยรีวิวมาแล้ว)');
-        } finally {
-            setIsSubmittingReview(false);
         }
     };
 
@@ -150,19 +131,6 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
                             </button>
                         </div>
                     )}
-
-                    {/* กรณียืนยันแล้วหรือเสร็จสิ้น สามารถเขียนรีวิวได้ */}
-                    {(booking.status === 'CONFIRMED' || booking.status === 'COMPLETED') && (
-                        <div className="mt-6 space-y-3">
-                            <button
-                                onClick={() => setReviewModalOpen(true)}
-                                className="w-full flex justify-center items-center gap-2 bg-yellow-50 hover:bg-yellow-100 text-yellow-700 font-bold py-3 rounded-xl shadow-sm transition-colors border border-yellow-200"
-                            >
-                                <Star size={18} fill="currentColor" />
-                                เขียนรีวิวทัวร์นี้
-                            </button>
-                        </div>
-                    )}
                 </div>
             </div>
 
@@ -172,15 +140,6 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
                 loading={isCanceling}
                 onClose={() => setCancelModalOpen(false)}
                 onConfirm={handleCancel}
-            />
-
-            {/* Review Modal */}
-            <ReviewFormModal
-                isOpen={isReviewModalOpen}
-                loading={isSubmittingReview}
-                onClose={() => setReviewModalOpen(false)}
-                onSubmit={handleReviewSubmit}
-                tourName={booking?.schedule?.tour?.name || 'ทัวร์'}
             />
         </div>
     );

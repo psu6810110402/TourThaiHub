@@ -11,16 +11,17 @@ export default function ProtectedLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const token = useAuthStore((state) => state.token);
+  // ✅ ใช้ isAuthenticated แทน token (token อยู่ใน httpOnly cookie)
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const router = useRouter();
 
   useEffect(() => {
-    if (!token) {
+    if (!isAuthenticated) {
       router.push("/login");
     }
-  }, [token, router]);
+  }, [isAuthenticated, router]);
 
-  if (!token) return null;
+  if (!isAuthenticated) return null;
 
   return (
     <>
