@@ -32,6 +32,10 @@ export class CreateScheduleDto {
   @IsOptional()
   startTime?: string; // e.g. "08:00", "13:00"
 
+  @IsString()
+  @IsOptional()
+  endTime?: string; // e.g. "12:00", "17:00"
+
   @IsInt()
   @Min(1)
   maxSeats: number;
@@ -69,6 +73,10 @@ class ScheduleItemDto {
   @IsOptional()
   startTime?: string;
 
+  @IsString()
+  @IsOptional()
+  endTime?: string;
+
   @IsInt()
   @Min(1)
   maxSeats: number;
@@ -95,6 +103,10 @@ export class UpdateScheduleDto {
   @IsString()
   @IsOptional()
   startTime?: string;
+
+  @IsString()
+  @IsOptional()
+  endTime?: string;
 
   @IsInt()
   @Min(1)

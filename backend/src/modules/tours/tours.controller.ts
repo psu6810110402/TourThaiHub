@@ -80,6 +80,44 @@ export class ToursController {
     return this.toursService.update(id, updateTourDto);
   }
 
+  @Get(':id/bookings')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  async getTourBookings(@Param('id') tourId: string) {
+    return this.toursService.getTourBookings(tourId);
+  }
+
+  @Post(':id/clone')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  async cloneTour(@Param('id') tourId: string) {
+    return this.toursService.cloneTour(tourId);
+  }
+
+  // ── Tour Image Management ────────────────────────────────
+  @Post(':id/images')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @UseInterceptors(
+    FilesInterceptor('images', 10, { limits: { fileSize: 5 * 1024 * 1024 } }),
+  )
+  async addImages(
+    @Param('id') tourId: string,
+    @UploadedFiles() files: Express.Multer.File[],
+  ) {
+    return this.toursService.addImages(tourId, files);
+  }
+
+  @Patch(':id/remove-images')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  async removeImages(
+    @Param('id') tourId: string,
+    @Body('imageUrls') imageUrls: string[],
+  ) {
+    return this.toursService.removeImages(tourId, imageUrls);
+  }
+
   @Patch(':id/soft-delete')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)

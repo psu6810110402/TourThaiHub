@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateTourDto } from './dto/create-tour.dto';
 import { UpdateTourDto } from './dto/update-tour.dto';
@@ -60,9 +61,6 @@ export class ToursService {
             where: { deletedAt: null },
             orderBy: { startDate: 'asc' },
           },
-          reviews: {
-            select: { rating: true },
-          },
         },
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
@@ -71,17 +69,8 @@ export class ToursService {
       this.prisma.tour.count({ where }),
     ]);
 
-    const toursWithRating = data.map(tour => {
-      const { reviews, ...rest } = tour;
-      const totalReviews = reviews.length;
-      const averageRating = totalReviews > 0
-        ? Number((reviews.reduce((sum, rev) => sum + rev.rating, 0) / totalReviews).toFixed(1))
-        : 0;
-      return { ...rest, averageRating, totalReviews };
-    });
-
     const result = {
-      data: toursWithRating,
+      data,
       pagination: {
         page,
         limit,
@@ -148,27 +137,16 @@ export class ToursService {
       return JSON.parse(cached);
     }
 
-    const tourRaw = await this.prisma.tour.findUnique({
+    const tour = await this.prisma.tour.findUnique({
       where: { id },
       include: {
         schedules: {
           where: { deletedAt: null },
           orderBy: { startDate: 'asc' },
         },
-        reviews: {
-          select: { rating: true },
-        },
       },
     });
-    if (!tourRaw) throw new NotFoundException('Tour not found');
-
-    const { reviews, ...rest } = tourRaw;
-    const totalReviews = reviews.length;
-    const averageRating = totalReviews > 0
-      ? Number((reviews.reduce((sum, rev) => sum + rev.rating, 0) / totalReviews).toFixed(1))
-      : 0;
-
-    const tour = { ...rest, averageRating, totalReviews };
+    if (!tour) throw new NotFoundException('Tour not found');
 
     // Cache (TTL 60s)
     await this.redis
@@ -238,6 +216,159 @@ export class ToursService {
 
     await this.invalidateTourCache(id);
     return result;
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // Admin: เพิ่มรูปภาพให้ทัวร์ (edit mode)
+  // ═══════════════════════════════════════════════════════════
+  async addImages(tourId: string, files: Express.Multer.File[]) {
+    const tour = await this.prisma.tour.findUnique({ where: { id: tourId } });
+    if (!tour) throw new NotFoundException('Tour not found');
+
+    // Upload new files
+    const newUrls: string[] = [];
+    for (const file of files) {
+      const url = await this.uploadService.uploadFile(file);
+      newUrls.push(url);
+    }
+
+    // Parse existing images and append
+    const existingImages: string[] = tour.images
+      ? (typeof tour.images === 'string' ? JSON.parse(tour.images as string) : tour.images as string[])
+      : [];
+
+    const allImages = [...existingImages, ...newUrls];
+
+    const result = await this.prisma.tour.update({
+      where: { id: tourId },
+      data: { images: JSON.stringify(allImages) },
+    });
+
+    await this.invalidateTourCache(tourId);
+    return { message: `เพิ่ม ${newUrls.length} รูปเรียบร้อย`, images: allImages, data: result };
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // Admin: ลบรูปภาพจากทัวร์
+  // ═══════════════════════════════════════════════════════════
+  async removeImages(tourId: string, imageUrls: string[]) {
+    const tour = await this.prisma.tour.findUnique({ where: { id: tourId } });
+    if (!tour) throw new NotFoundException('Tour not found');
+
+    const existingImages: string[] = tour.images
+      ? (typeof tour.images === 'string' ? JSON.parse(tour.images as string) : tour.images as string[])
+      : [];
+
+    // Filter out removed images
+    const remainingImages = existingImages.filter((img) => !imageUrls.includes(img));
+
+    const result = await this.prisma.tour.update({
+      where: { id: tourId },
+      data: { images: JSON.stringify(remainingImages) },
+    });
+
+    await this.invalidateTourCache(tourId);
+    return { message: `ลบ ${imageUrls.length} รูปเรียบร้อย`, images: remainingImages, data: result };
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // Admin: ดูรายชื่อลูกค้าแต่ละทัวร์
+  // ═══════════════════════════════════════════════════════════
+  async getTourBookings(tourId: string) {
+    const tour = await this.prisma.tour.findUnique({ where: { id: tourId } });
+    if (!tour) throw new NotFoundException('ไม่พบทัวร์นี้');
+
+    const bookings = await this.prisma.booking.findMany({
+      where: {
+        schedule: {
+          tourId,
+        },
+      },
+      include: {
+        attendees: {
+          include: {
+            allergy: true,
+          },
+        },
+        user: {
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+          },
+        },
+        schedule: {
+          select: {
+            startDate: true,
+            endDate: true,
+            timeSlotName: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    return {
+      success: true,
+      tour: { id: tour.id, name: tour.name },
+      data: bookings,
+    };
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // Admin: Clone Tour (ก๊อปปี้ทัวร์)
+  // ═══════════════════════════════════════════════════════════
+  async cloneTour(tourId: string) {
+    const original = await this.prisma.tour.findUnique({
+      where: { id: tourId },
+      include: { schedules: true },
+    });
+
+    if (!original) throw new NotFoundException('ไม่พบทัวร์ต้นฉบับ');
+
+    const cloned = await this.prisma.tour.create({
+      data: {
+        name: `${original.name} (Copy)`,
+        description: original.description,
+        price: original.price,
+        duration: original.duration,
+        location: original.location,
+        images: original.images as Prisma.InputJsonValue,
+        highlights: original.highlights as Prisma.InputJsonValue,
+        included: original.included as Prisma.InputJsonValue,
+        excluded: original.excluded as Prisma.InputJsonValue,
+        type: original.type,
+        category: original.category,
+        province: original.province,
+        region: original.region,
+        minPeople: original.minPeople,
+        maxPeople: original.maxPeople,
+        isActive: false, // ปิดไว้ก่อนจนกว่าจะตั้งค่ารอบเสร็จ
+        schedules: {
+          create: original.schedules.map((schedule) => ({
+            startDate: schedule.startDate,
+            endDate: schedule.endDate,
+            timeSlotName: schedule.timeSlotName,
+            startTime: schedule.startTime,
+            endTime: schedule.endTime,
+            maxSeats: schedule.maxSeats,
+            price: schedule.price,
+            status: 'AVAILABLE',
+          })),
+        },
+      },
+    });
+
+    await this.invalidateTourCache();
+
+    return {
+      success: true,
+      message: 'โคลนทัวร์สำเร็จ',
+      data: cloned,
+    };
   }
 
   // ── Cache Invalidation ──

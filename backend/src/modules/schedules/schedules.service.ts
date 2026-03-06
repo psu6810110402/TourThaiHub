@@ -46,6 +46,7 @@ export class SchedulesService {
         endDate: data.endDate ? new Date(data.endDate) : null,
         timeSlotName: data.timeSlotName ?? null,
         startTime: data.startTime ?? null,
+        endTime: data.endTime ?? null,
         maxSeats: data.maxSeats,
         price: data.price ?? null,
         bookedSeats: 0,
@@ -74,6 +75,7 @@ export class SchedulesService {
       endDate: s.endDate ? new Date(s.endDate) : null,
       timeSlotName: s.timeSlotName ?? null,
       startTime: s.startTime ?? null,
+      endTime: s.endTime ?? null,
       maxSeats: s.maxSeats,
       price: s.price ?? null,
       bookedSeats: 0,
@@ -213,6 +215,7 @@ export class SchedulesService {
     if (updateData.endDate) data.endDate = new Date(updateData.endDate);
     if (updateData.timeSlotName !== undefined) data.timeSlotName = updateData.timeSlotName;
     if (updateData.startTime !== undefined) data.startTime = updateData.startTime;
+    if (updateData.endTime !== undefined) data.endTime = updateData.endTime;
     if (updateData.price !== undefined) data.price = updateData.price;
 
     // Special: maxSeats validation
