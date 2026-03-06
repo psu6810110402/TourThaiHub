@@ -160,7 +160,10 @@ enum PromotionEventType {
 model User {
   id        String    @id @default(uuid()) @db.VarChar(36)
   email     String    @unique @db.VarChar(255)
-  password  String    @db.VarChar(255)
+  password  String?   @db.VarChar(255) // Optional for Google SSO
+  provider  String    @default("LOCAL") @db.VarChar(20) // 'LOCAL' or 'GOOGLE'
+  googleId  String?   @unique @db.VarChar(255)
+  avatar    String?   @db.Text
   firstName String    @db.VarChar(100)
   lastName  String    @db.VarChar(100)
   phone     String?   @db.VarChar(20)
