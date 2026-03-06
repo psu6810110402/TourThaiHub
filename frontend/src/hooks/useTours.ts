@@ -38,7 +38,8 @@ export function useTours(category?: string) {
     queryFn: async () => {
       const params = category && category !== "ทั้งหมด" ? { category } : {};
       const response = await api.get('/tours', { params });
-      return response.data as Tour[];
+      // The backend returns { data: [...], meta: {...} } so we need response.data.data
+      return (response.data?.data || response.data) as Tour[];
     },
     staleTime: 60 * 1000, // 1 minute
   });

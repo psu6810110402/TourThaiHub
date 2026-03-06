@@ -13,7 +13,8 @@ interface Booking {
   version: number;
 }
 
-export default function PaymentUpload({ booking }: { booking: Booking }) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export default function PaymentUpload({ booking }: { booking: Booking | any }) {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -29,9 +30,7 @@ export default function PaymentUpload({ booking }: { booking: Booking }) {
     try {
       const res = await fetch(`/api/bookings/${booking.id}/payment`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`, // Assuming token storage
-        },
+        credentials: "include",
         body: formData,
       });
 
@@ -41,9 +40,9 @@ export default function PaymentUpload({ booking }: { booking: Booking }) {
       }
 
       setSuccess(true);
-    } catch (error: unknown) {
-      const err = error as Error;
-      alert(`Upload Failed: ${err.message}`);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (error: any) {
+      alert(`Upload Failed: ${error.message}`);
     } finally {
       setUploading(false);
     }

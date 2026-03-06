@@ -2,8 +2,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-//import { useRouter } from "next/navigation";
-//import { v4 as uuidv4 } from "uuid";
+import { useRouter } from "next/navigation";
+import { v4 as uuidv4 } from "uuid";
 import { format } from "date-fns";
 import { useBookingStore } from "@/stores/useBookingStore";
 import { SeatSelection } from "./SeatSelection";

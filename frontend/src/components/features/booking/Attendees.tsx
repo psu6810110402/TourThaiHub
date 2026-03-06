@@ -36,13 +36,13 @@ export const Step2Attendees = () => {
     }
   });
 
-  const onSubmit = (data: FormValues) => {
+  const onSubmit = (data: any) => {
     updateAttendees(data.attendees);
     setContactInfo({
       contactName: data.contactName,
       contactEmail: data.contactEmail,
       contactPhone: data.contactPhone,
-      specialRequest: data.specialRequest || '',
+      specialRequest: data.specialRequest,
     });
     setStep(3); // ไปหน้าชำระเงิน
   };
