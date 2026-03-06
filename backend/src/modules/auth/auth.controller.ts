@@ -11,7 +11,7 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 const COOKIE_OPTIONS = (isProduction: boolean) => ({
   httpOnly: true,
   secure: isProduction,
-  sameSite: 'strict' as const,
+  sameSite: 'lax' as const,
   path: '/',
   maxAge: 24 * 60 * 60 * 1000, // 1 day (ตรงกับ JWT expiresIn)
 });

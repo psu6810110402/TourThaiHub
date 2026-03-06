@@ -168,7 +168,7 @@ export class ToursService {
     const result = await this.prisma.tour.create({
       data: {
         ...data,
-        province: data.province as ThaiProvince,
+        province: data.province,
         images: JSON.stringify(uploadedImages),
         highlights: JSON.stringify(data.highlights || []),
         included: JSON.stringify(data.included || []),

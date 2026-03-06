@@ -66,8 +66,9 @@ export class ReviewsService {
         });
 
         const starDistribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
-        starDistRaw.forEach((r: any) => {
-            starDistribution[r.rating as keyof typeof starDistribution] = r._count.rating;
+        starDistRaw.forEach((r) => {
+            const rating = r.rating as keyof typeof starDistribution;
+            starDistribution[rating] = r._count.rating;
         });
 
         return {

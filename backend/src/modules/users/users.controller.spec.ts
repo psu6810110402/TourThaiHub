@@ -5,6 +5,10 @@ import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Role } from '@prisma/client';
 
+import { AuthenticatedRequest } from '../../shared/types/request.types';
+
+type MockRequest = any; // Fallback to any for mock request in tests to avoid complex express mock types
+
 describe('UsersController', () => {
     let controller: UsersController;
     let service: UsersService;
@@ -60,15 +64,15 @@ describe('UsersController', () => {
 
     describe('GET /users/me', () => {
         it('should return the current user profile', async () => {
-            const mockRequest = {
+            const mockRequest: MockRequest = {
                 user: {
                     userId: '123',
                     email: 'test@example.com',
                     role: Role.CUSTOMER,
                 },
-            } as any;
+            };
 
-            const result = await controller.getProfile(mockRequest);
+            const result = await controller.getProfile(mockRequest as AuthenticatedRequest);
 
             expect(service.findById).toHaveBeenCalledWith('123');
             expect(result).toEqual({
@@ -85,14 +89,14 @@ describe('UsersController', () => {
 // 
     describe('PATCH /users/me', () => {
         it('should update the current user profile', async () => {
-            const mockRequest = {
+            const mockRequest: MockRequest = {
                 user: {
                     userId: '123',
                 },
-            } as any;
+            };
             const updateDto = { firstName: 'Updated' };
 
-            const result = await controller.updateProfile(mockRequest, updateDto);
+            const result = await controller.updateProfile(mockRequest as AuthenticatedRequest, updateDto);
 
             expect(service.updateProfile).toHaveBeenCalledWith('123', updateDto);
             expect(result).toEqual({
@@ -104,14 +108,14 @@ describe('UsersController', () => {
 
     describe('PATCH /users/me/password', () => {
         it('should change the current user password', async () => {
-            const mockRequest = {
+            const mockRequest: MockRequest = {
                 user: {
                     userId: '123',
                 },
-            } as any;
+            };
             const changePasswordDto = { oldPassword: 'old', newPassword: 'new' };
 
-            const result = await controller.changePassword(mockRequest, changePasswordDto);
+            const result = await controller.changePassword(mockRequest as AuthenticatedRequest, changePasswordDto);
 
             expect(service.changePassword).toHaveBeenCalledWith('123', changePasswordDto);
             expect(result).toEqual({

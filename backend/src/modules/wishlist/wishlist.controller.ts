@@ -2,6 +2,7 @@ import { Controller, Get, Post, Delete, Param, UseGuards, Request } from '@nestj
 import { WishlistService } from './wishlist.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { AuthenticatedRequest } from '../../shared/types/request.types';
 
 @ApiTags('Wishlist')
 @ApiBearerAuth()
@@ -12,19 +13,19 @@ export class WishlistController {
 
     @Get()
     @ApiOperation({ summary: 'Get current user wishlist' })
-    getUserWishlist(@Request() req: any) {
-        return this.wishlistService.getUserWishlist(req.user.userId || req.user.id);
+    getUserWishlist(@Request() req: AuthenticatedRequest) {
+        return this.wishlistService.getUserWishlist(req.user.userId);
     }
 
     @Post(':tourId')
     @ApiOperation({ summary: 'Add a tour to wishlist' })
-    addWishlist(@Request() req: any, @Param('tourId') tourId: string) {
-        return this.wishlistService.addWishlist(req.user.userId || req.user.id, tourId);
+    addWishlist(@Request() req: AuthenticatedRequest, @Param('tourId') tourId: string) {
+        return this.wishlistService.addWishlist(req.user.userId, tourId);
     }
 
     @Delete(':tourId')
     @ApiOperation({ summary: 'Remove a tour from wishlist' })
-    removeWishlist(@Request() req: any, @Param('tourId') tourId: string) {
-        return this.wishlistService.removeWishlist(req.user.userId || req.user.id, tourId);
+    removeWishlist(@Request() req: AuthenticatedRequest, @Param('tourId') tourId: string) {
+        return this.wishlistService.removeWishlist(req.user.userId, tourId);
     }
 }

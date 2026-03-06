@@ -1,5 +1,15 @@
-import { Injectable, ConflictException, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, ConflictException, NotFoundException, BadRequestException, HttpException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+interface WishlistTourItem {
+    id: string;
+    name: string;
+    images: Prisma.JsonValue;
+    price: Prisma.Decimal;
+    location: string;
+    duration: string;
+}
 
 @Injectable()
 export class WishlistService {
@@ -23,8 +33,8 @@ export class WishlistService {
             orderBy: { createdAt: 'desc' }
         });
 
-        return wishlists.map((w: any) => ({
-            ...w.tour,
+        return wishlists.map((w) => ({
+            ...(w.tour as unknown as WishlistTourItem),
             wishlistId: w.id,
             addedAt: w.createdAt
         }));
@@ -70,11 +80,13 @@ export class WishlistService {
                     }
                 }
             });
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("ADD WISHLIST ERROR:", error);
             // Re-throw known HttpExceptions, otherwise throw BadRequest with error message
-            if (error.response) throw error;
-            throw new BadRequestException(`Debug Error: ${error.message} \n ${error.stack}`);
+            if (error instanceof HttpException) throw error;
+            const message = error instanceof Error ? error.message : 'Unknown error';
+            const stack = error instanceof Error ? error.stack : '';
+            throw new BadRequestException(`Debug Error: ${message} \n ${stack}`);
         }
     }
 

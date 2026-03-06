@@ -1,7 +1,6 @@
 import { Controller, Get, Param, Patch, Body, Delete, UseGuards, Req } from '@nestjs/common';
-import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { RequestUser } from '../auth/jwt.strategy';
+import { AuthenticatedRequest } from '../../shared/types/request.types';
 import { UsersService } from './users.service';
 import { UpdateUserDto, UpdateUserProfileDto, ChangePasswordDto } from './users.dto';
 
@@ -11,7 +10,7 @@ export class UsersController {
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
-  async getProfile(@Req() req: Request & { user: RequestUser }) {
+  async getProfile(@Req() req: AuthenticatedRequest) {
     const user = await this.usersService.findById(req.user.userId);
     return { message: 'Get current user profile', data: user };
   }
@@ -19,7 +18,7 @@ export class UsersController {
   @Patch('me')
   @UseGuards(JwtAuthGuard)
   async updateProfile(
-    @Req() req: Request & { user: RequestUser },
+    @Req() req: AuthenticatedRequest,
     @Body() updateProfileDto: UpdateUserProfileDto,
   ) {
     const user = await this.usersService.updateProfile(req.user.userId, updateProfileDto);
@@ -29,7 +28,7 @@ export class UsersController {
   @Patch('me/password')
   @UseGuards(JwtAuthGuard)
   async changePassword(
-    @Req() req: Request & { user: RequestUser },
+    @Req() req: AuthenticatedRequest,
     @Body() changePasswordDto: ChangePasswordDto,
   ) {
     await this.usersService.changePassword(req.user.userId, changePasswordDto);
