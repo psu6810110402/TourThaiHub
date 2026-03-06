@@ -1,18 +1,18 @@
-// Auth helper functions
+// Auth helper functions (cookie-based — token is in httpOnly cookie, not accessible from JS)
 
-export const getToken = (): string | null => {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem('token');
-};
+import { useAuthStore } from '@/stores/authStore';
 
-export const setToken = (token: string) => {
-  localStorage.setItem('token', token);
-};
-
-export const removeToken = () => {
-  localStorage.removeItem('token');
-};
-
+/**
+ * ตรวจสอบว่า user login อยู่หรือไม่
+ * ใช้ isAuthenticated จาก Zustand store (ไม่ใช่ token — token อยู่ใน httpOnly cookie)
+ */
 export const isAuthenticated = (): boolean => {
-  return !!getToken();
+  return useAuthStore.getState().isAuthenticated;
+};
+
+/**
+ * ดึง user data ปัจจุบัน
+ */
+export const getCurrentUser = () => {
+  return useAuthStore.getState().user;
 };

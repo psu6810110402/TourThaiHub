@@ -4,49 +4,42 @@ import { persist } from 'zustand/middleware';
 interface User {
   id: string;
   email: string;
-  name?: string;
-  role?: string; //ไว้สำหรับแอดมิน
+  firstName: string;
+  lastName: string;
+  role: 'CUSTOMER' | 'ADMIN';
 }
 
 interface AuthState {
   user: User | null;
-  token: string | null;
+  isAuthenticated: boolean;
   setUser: (user: User | null) => void;
-  setToken: (token: string | null) => void;
-  login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
 }
 
+// ✅ เก็บแค่ user data — ไม่เก็บ token (token อยู่ใน httpOnly cookie)
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       user: null,
-      token: null,
-      setUser: (user) => set({ user }),
-      setToken: (token) => set({ token }),
-      login: async (email, password) => {
-        try {
-          const NEXT_PUBLIC_API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
-          const res = await fetch(`${NEXT_PUBLIC_API_URL}/auth/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password }),
-          });
+      isAuthenticated: false,
 
-          if (!res.ok) throw new Error('Login failed');
+      setUser: (user) => set({
+        user,
+        isAuthenticated: !!user,
+      }),
 
-          const data = await res.json();
-          set({ user: data.user, token: data.access_token });
-          return true;
-        } catch (error) {
-          console.error(error);
-          return false;
-        }
-      },
-      logout: () => set({ user: null, token: null }),
+      logout: () => set({
+        user: null,
+        isAuthenticated: false,
+      }),
     }),
     {
       name: 'auth-storage',
+      // ✅ persist แค่ user — ไม่เก็บ token ใน localStorage
+      partialize: (state) => ({
+        user: state.user,
+        isAuthenticated: state.isAuthenticated,
+      }),
     }
   )
 );

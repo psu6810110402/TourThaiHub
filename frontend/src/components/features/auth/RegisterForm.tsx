@@ -3,10 +3,37 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import api from "@/lib/api";
+import { authApi } from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
-import { Mail, Lock, User, Loader2, ArrowRight } from "lucide-react";
+import {
+  Mail,
+  Lock,
+  User,
+  Loader2,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Check,
+  X,
+} from "lucide-react";
 import { motion } from "framer-motion";
+
+// ── Password Strength Validation ──
+function validatePassword(password: string): string | null {
+  if (password.length < 8) {
+    return "รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร";
+  }
+  if (!/[A-Z]/.test(password)) {
+    return "รหัสผ่านต้องมีตัวพิมพ์ใหญ่อย่างน้อย 1 ตัว";
+  }
+  if (!/[a-z]/.test(password)) {
+    return "รหัสผ่านต้องมีตัวพิมพ์เล็กอย่างน้อย 1 ตัว";
+  }
+  if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
+    return "รหัสผ่านต้องมีอักขระพิเศษอย่างน้อย 1 ตัว";
+  }
+  return null;
+}
 
 export function RegisterForm() {
   const [firstName, setFirstName] = useState("");
@@ -14,6 +41,8 @@ export function RegisterForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [tosAccepted, setTosAccepted] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
@@ -21,7 +50,6 @@ export function RegisterForm() {
 
   const router = useRouter();
   const setUser = useAuthStore((state) => state.setUser);
-  const setToken = useAuthStore((state) => state.setToken);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,35 +61,40 @@ export function RegisterForm() {
       return;
     }
 
-    // 2. Validate passwords match
+    // 2. Validate password strength
+    const passwordError = validatePassword(password);
+    if (passwordError) {
+      setError(passwordError);
+      return;
+    }
+
+    // 3. Validate passwords match
     if (password !== confirmPassword) {
       setError("รหัสผ่านไม่ตรงกัน กรุณาตรวจสอบอีกครั้ง");
       return;
     }
 
-    // 3. Request API
+    // 4. Request API
     setIsLoading(true);
     try {
-      const response = await api.post("/auth/register", {
+      // ✅ Token ถูกเก็บใน httpOnly cookie อัตโนมัติ
+      const response = await authApi.register({
         firstName,
         lastName,
         email,
         password,
       });
 
-      const { user, access_token } = response.data;
-
-      // Log the user in immediately
-      setUser(user);
-      setToken(access_token);
+      // ✅ เก็บแค่ user data ใน Zustand (ไม่เก็บ token)
+      setUser(response.user);
 
       router.push("/");
       router.refresh();
     } catch (err: unknown) {
-      const error = err as { response?: { data?: { message?: string } } };
+      const axiosError = err as { response?: { data?: { message?: string } } };
       setError(
-        error.response?.data?.message ||
-        "การสมัครสมาชิกล้มเหลว กรุณาลองใหม่อีกครั้ง",
+        axiosError.response?.data?.message ||
+          "การสมัครสมาชิกล้มเหลว กรุณาลองใหม่อีกครั้ง",
       );
     } finally {
       setIsLoading(false);
@@ -69,16 +102,16 @@ export function RegisterForm() {
   };
 
   return (
-    <div className="w-full max-w-lg mx-auto p-8 sm:p-10 bg-white/80 backdrop-blur-xl rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/20">
+    <div className="w-full max-w-md mx-auto p-6 sm:p-8 bg-white/80 backdrop-blur-xl rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white/20">
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
         className="text-center mb-10"
       >
-        <div className="w-16 h-16 bg-slate-50 rounded-2xl mx-auto flex items-center justify-center mb-6 shadow-sm border border-slate-100/50">
+        <div className="w-12 h-12 bg-slate-50 rounded-2xl mx-auto flex items-center justify-center mb-4 shadow-sm border border-slate-100/50">
           <svg
-            className="w-8 h-8 text-slate-800"
+            className="w-6 h-6 text-slate-800"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -91,15 +124,15 @@ export function RegisterForm() {
             />
           </svg>
         </div>
-        <h2 className="text-3xl font-bold tracking-tight text-slate-900 mb-2">
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900 mb-1">
           สร้างบัญชีผู้ใช้
         </h2>
-        <p className="text-sm text-slate-500 font-medium">
+        <p className="text-xs text-slate-500 font-medium">
           เข้าร่วม TourThaiHub เพื่อค้นหาทริปที่คุณใฝ่ฝัน
         </p>
       </motion.div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
@@ -130,21 +163,21 @@ export function RegisterForm() {
                   type="text"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                  className="block w-full pl-9 pr-3 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
                   placeholder="สมชาย"
                   required
                 />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
                 นามสกุล
               </label>
               <input
                 type="text"
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
-                className="block w-full px-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                className="block w-full px-3 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
                 placeholder="ใจดี"
                 required
               />
@@ -156,18 +189,18 @@ export function RegisterForm() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
           >
-            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
               อีเมล
             </label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
                 <Mail className="h-4 w-4 text-slate-400 group-focus-within:text-slate-600 transition-colors" />
               </div>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                className="block w-full pl-9 pr-3 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
                 placeholder="john@example.com"
                 required
               />
@@ -179,23 +212,132 @@ export function RegisterForm() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, delay: 0.3 }}
           >
-            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
               รหัสผ่าน
             </label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
                 <Lock className="h-4 w-4 text-slate-400 group-focus-within:text-slate-600 transition-colors" />
               </div>
               <input
-                type="password"
+                type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
-                placeholder="อย่างน้อย 6 ตัวอักษร"
-                minLength={6}
+                className="block w-full pl-9 pr-10 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                placeholder="ตัวพิมพ์ใหญ่ + เล็ก + อักขระพิเศษ (8+)"
+                minLength={8}
                 required
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                tabIndex={-1}
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
             </div>
+            {/* Password Strength UI */}
+            {password.length > 0 ? (
+              <div className="mt-2 space-y-1.5 animate-in fade-in duration-300">
+                <div className="flex gap-1 h-1 w-full">
+                  {[1, 2, 3, 4].map((step) => {
+                    const score =
+                      (password.length >= 8 ? 1 : 0) +
+                      (/[A-Z]/.test(password) ? 1 : 0) +
+                      (/[a-z]/.test(password) ? 1 : 0) +
+                      (/[!@#$%^&*(),.?":{}|<>]/.test(password) ? 1 : 0);
+                    let colorClass = "bg-slate-200";
+                    if (score >= step) {
+                      if (score === 1) colorClass = "bg-red-500";
+                      else if (score === 2) colorClass = "bg-orange-500";
+                      else if (score === 3) colorClass = "bg-yellow-500";
+                      else if (score === 4) colorClass = "bg-green-500";
+                    }
+                    return (
+                      <div
+                        key={step}
+                        className={`h-full flex-1 rounded-full transition-colors duration-300 ${colorClass}`}
+                      />
+                    );
+                  })}
+                </div>
+                <div className="grid grid-cols-2 gap-y-0.5 mt-1">
+                  <div className="flex items-center gap-1 text-[10px] sm:text-xs">
+                    {password.length >= 8 ? (
+                      <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-green-500" />
+                    ) : (
+                      <X className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-300" />
+                    )}
+                    <span
+                      className={
+                        password.length >= 8
+                          ? "text-slate-700 font-medium"
+                          : "text-slate-400"
+                      }
+                    >
+                      8+ ตัวอักษร
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 text-[10px] sm:text-xs">
+                    {/[A-Z]/.test(password) ? (
+                      <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-green-500" />
+                    ) : (
+                      <X className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-300" />
+                    )}
+                    <span
+                      className={
+                        /[A-Z]/.test(password)
+                          ? "text-slate-700 font-medium"
+                          : "text-slate-400"
+                      }
+                    >
+                      พิมพ์ใหญ่อย่างน้อย 1
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 text-[10px] sm:text-xs">
+                    {/[a-z]/.test(password) ? (
+                      <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-green-500" />
+                    ) : (
+                      <X className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-300" />
+                    )}
+                    <span
+                      className={
+                        /[a-z]/.test(password)
+                          ? "text-slate-700 font-medium"
+                          : "text-slate-400"
+                      }
+                    >
+                      พิมพ์เล็กอย่างน้อย 1
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 text-[10px] sm:text-xs">
+                    {/[!@#$%^&*(),.?":{}|<>]/.test(password) ? (
+                      <Check className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-green-500" />
+                    ) : (
+                      <X className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-300" />
+                    )}
+                    <span
+                      className={
+                        /[!@#$%^&*(),.?":{}|<>]/.test(password)
+                          ? "text-slate-700 font-medium"
+                          : "text-slate-400"
+                      }
+                    >
+                      อักขระพิเศษอย่างน้อย 1
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-[10px] sm:text-xs text-slate-400 mt-1">
+                ความปลอดภัยตํ่า: ขาดพิมพ์ใหญ่/เล็ก/อักขระพิเศษ
+              </p>
+            )}
           </motion.div>
 
           <motion.div
@@ -203,22 +345,34 @@ export function RegisterForm() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, delay: 0.4 }}
           >
-            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-              Confirm Password
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              ยืนยันรหัสผ่าน
             </label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none transition-colors group-focus-within:text-slate-900">
                 <Lock className="h-4 w-4 text-slate-400 group-focus-within:text-slate-600 transition-colors" />
               </div>
               <input
-                type="password"
+                type={showConfirmPassword ? "text" : "password"}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                className="block w-full pl-9 pr-10 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
                 placeholder="กรอกรหัสผ่านอีกครั้ง"
-                minLength={6}
+                minLength={8}
                 required
               />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
+                tabIndex={-1}
+              >
+                {showConfirmPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
             </div>
           </motion.div>
         </div>
@@ -228,7 +382,7 @@ export function RegisterForm() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
-          className="flex items-start pt-2"
+          className="flex items-start pt-1"
         >
           <div className="flex items-center flex-shrink-0 mt-0.5">
             <input
@@ -236,10 +390,10 @@ export function RegisterForm() {
               type="checkbox"
               checked={tosAccepted}
               onChange={(e) => setTosAccepted(e.target.checked)}
-              className="w-4 h-4 text-slate-900 bg-white border-slate-300 rounded focus:ring-slate-900/30 focus:ring-2 transition-colors cursor-pointer accent-slate-900"
+              className="w-3.5 h-3.5 text-slate-900 bg-white border-slate-300 rounded focus:ring-slate-900/30 focus:ring-2 transition-colors cursor-pointer accent-slate-900"
             />
           </div>
-          <div className="ml-3 text-sm leading-relaxed">
+          <div className="ml-2 text-xs leading-relaxed">
             <label
               htmlFor="tos"
               className="font-medium text-slate-600 hover:cursor-pointer select-none"
@@ -250,9 +404,8 @@ export function RegisterForm() {
                 className="text-slate-900 font-bold hover:underline underline-offset-4"
                 target="_blank"
               >
-                ข้อกำหนดและเงื่อนไขการใช้งาน
-              </Link>{" "}
-              และนโยบายความเป็นส่วนตัว
+                ข้อกำหนดและเงื่อนไข
+              </Link>
             </label>
           </div>
         </motion.div>
@@ -262,11 +415,11 @@ export function RegisterForm() {
           disabled={isLoading}
           whileHover={{ scale: 1.01 }}
           whileTap={{ scale: 0.99 }}
-          className="w-full flex justify-center items-center gap-2 py-3.5 px-4 rounded-xl shadow-lg shadow-slate-900/20 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-4"
+          className="w-full flex justify-center items-center gap-2 py-2.5 px-4 rounded-xl shadow-lg shadow-slate-900/20 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-2"
         >
           {isLoading ? (
             <>
-              <Loader2 className="animate-spin h-5 w-5 text-slate-400" />
+              <Loader2 className="animate-spin h-4 w-4 text-slate-400" />
               กำลังสร้างบัญชี...
             </>
           ) : (
@@ -281,7 +434,7 @@ export function RegisterForm() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.6 }}
-          className="text-center text-sm text-slate-500 font-medium pt-4"
+          className="text-center text-xs text-slate-500 font-medium pt-2"
         >
           มีบัญชีอยู่แล้ว?{" "}
           <Link
