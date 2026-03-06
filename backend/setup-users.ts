@@ -3,14 +3,17 @@ import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
+// ⚠️ ใช้ env variable — ห้าม hardcode password
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'Admin@1234';
+const USER_PASSWORD = process.env.SEED_USER_PASSWORD || 'User@1234';
+const SALT_ROUNDS = 12;
+
 async function main() {
     // Admin User
     const adminEmail = 'admin@tourthaihub.com';
-    const adminPassword = 'password123';
 
     // Normal User
     const userEmail = 'user@tourthaihub.com';
-    const userPassword = 'password123';
 
     console.log('Starting user creation...');
 
@@ -27,7 +30,7 @@ async function main() {
             console.log('Admin user already exists');
         }
     } else {
-        const hashedAdminPassword = await bcrypt.hash(adminPassword, 10);
+        const hashedAdminPassword = await bcrypt.hash(ADMIN_PASSWORD, SALT_ROUNDS);
         await prisma.user.create({
             data: {
                 email: adminEmail,
@@ -45,7 +48,7 @@ async function main() {
     if (existingUser) {
         console.log('Normal user already exists');
     } else {
-        const hashedUserPassword = await bcrypt.hash(userPassword, 10);
+        const hashedUserPassword = await bcrypt.hash(USER_PASSWORD, SALT_ROUNDS);
         await prisma.user.create({
             data: {
                 email: userEmail,

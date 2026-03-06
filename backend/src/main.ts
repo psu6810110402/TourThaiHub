@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -31,23 +32,14 @@ async function bootstrap() {
 
   // ── CORS Configuration ──
   app.enableCors({
-    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-      const allowedOrigins = [
-        'http://localhost:3000',
-        'http://localhost:3010',
-        process.env.CORS_ORIGIN,
-      ].filter(Boolean);
-
-      if (!origin || allowedOrigins.includes(origin as string)) {
-        callback(null, true);
-      } else {
-        callback(new Error('Not allowed by CORS'));
-      }
-    },
+    origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : 'http://localhost:3000',
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Accept'],
   });
+
+  // ── Cookie Parser ──
+  app.use(cookieParser());
 
   // ── Global Validation Pipe ──
   app.useGlobalPipes(
