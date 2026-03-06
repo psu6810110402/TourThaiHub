@@ -171,6 +171,8 @@ export class ToursService {
       data: {
         ...data,
         province: data.province,
+        startTime: data.startTime,
+        endTime: data.endTime,
         images: JSON.stringify(uploadedImages),
         highlights: JSON.stringify(data.highlights || []),
         included: JSON.stringify(data.included || []),
@@ -211,6 +213,10 @@ export class ToursService {
     if (included) updateData.included = JSON.stringify(included);
     if (excluded) updateData.excluded = JSON.stringify(excluded);
     if (images) updateData.images = JSON.stringify(images);
+
+    // Also handle startTime and endTime if provided in the update
+    if (data.startTime !== undefined) updateData.startTime = data.startTime;
+    if (data.endTime !== undefined) updateData.endTime = data.endTime;
 
     const result = await this.prisma.tour.update({
       where: { id },
