@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
-import { Prisma, ThaiProvince } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateTourDto } from './dto/create-tour.dto';
 import { UpdateTourDto } from './dto/update-tour.dto';
@@ -13,6 +13,8 @@ interface FindAllOptions {
   region?: string;
   province?: string;
   search?: string;
+  startTime?: string;
+  endDate?: string;
 }
 
 @Injectable()

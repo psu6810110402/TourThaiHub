@@ -1,6 +1,6 @@
 import { IsArray, IsBoolean, IsEnum, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min, ValidateIf } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
-import { TourType, TourCategory, ThaiRegion, ThaiProvince } from '@prisma/client';
+import { TourType, TourCategory, ThaiRegion } from '@prisma/client';
 
 export class CreateTourDto {
   @IsString()
@@ -51,9 +51,9 @@ export class CreateTourDto {
   @IsOptional()
   category?: TourCategory;
 
-  @IsEnum(ThaiProvince)
+  @IsString()
   @IsOptional()
-  province?: ThaiProvince;
+  province?: string;
 
   @IsEnum(ThaiRegion)
   @IsOptional()
@@ -73,4 +73,12 @@ export class CreateTourDto {
   @IsBoolean()
   @Transform(({ value }) => value === 'true' || value === true || value === 1)
   isActive: boolean;
+
+  @IsString()
+  @IsOptional()
+  startTime?: string; // เช่น "09:00"
+
+  @IsString()
+  @IsOptional()
+  endTime?: string;   // เช่น "17:00"
 }
