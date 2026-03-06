@@ -1,11 +1,13 @@
 generator client {
   provider = "prisma-client-js"
+  output   = "../node_modules/@prisma/client"
 }
 
 datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
 }
+
 enum Role {
   CUSTOMER
   ADMIN
@@ -21,6 +23,86 @@ enum Gender {
 enum TourType {
   ONE_DAY
   PACKAGE
+}
+
+enum ThaiProvince {
+  BANGKOK @map("กรุงเทพมหานคร")
+  KRABI @map("กระบี่")
+  KANCHANABURI @map("กาญจนบุรี")
+  KALASIN @map("กาฬสินธุ์")
+  KAMPHAENG_PHET @map("กำแพงเพชร")
+  KHON_KAEN @map("ขอนแก่น")
+  CHANTHABURI @map("จันทบุรี")
+  CHACHOENGSAO @map("ฉะเชิงเทรา")
+  CHAI_NAT @map("ชัยนาท")
+  CHAIYAPHUM @map("ชัยภูมิ")
+  CHUMPHON @map("ชุมพร")
+  CHONBURI @map("ชลบุรี")
+  CHIANG_MAI @map("เชียงใหม่")
+  CHIANG_RAI @map("เชียงราย")
+  TRANG @map("ตรัง")
+  TRAT @map("ตราด")
+  TAK @map("ตาก")
+  NAKHON_NAYOK @map("นครนายก")
+  NAKHON_PATHOM @map("นครปฐม")
+  NAKHON_PHANOM @map("นครพนม")
+  NAKHON_RATCHASIMA @map("นครราชสีมา")
+  NAKHON_SI_THAMMARAT @map("นครศรีธรรมราช")
+  NAKHON_SAWAN @map("นครสวรรค์")
+  NARATHIWAT @map("นราธิวาส")
+  NAN @map("น่าน")
+  NONTHABURI @map("นนทบุรี")
+  BUENG_KAN @map("บึงกาฬ")
+  BURIRAM @map("บุรีรัมย์")
+  PRACHUAP_KHIRI_KHAN @map("ประจวบคีรีขันธ์")
+  PATHUM_THANI @map("ปทุมธานี")
+  PRACHINBURI @map("ปราจีนบุรี")
+  PATTANI @map("ปัตตานี")
+  PHAYAO @map("พะเยา")
+  PHRA_NAKHON_SI_AYUTTHAYA @map("พระนครศรีอยุธยา")
+  PHANG_NGA @map("พังงา")
+  PHICHIT @map("พิจิตร")
+  PHITSANULOK @map("พิษณุโลก")
+  PHETCHABURI @map("เพชรบุรี")
+  PHETCHABUN @map("เพชรบูรณ์")
+  PHRAE @map("แพร่")
+  PHATTHALUNG @map("พัทลุง")
+  PHUKET @map("ภูเก็ต")
+  MAHA_SARAKHAM @map("มหาสารคาม")
+  MUKDAHAN @map("มุกดาหาร")
+  MAE_HONG_SON @map("แม่ฮ่องสอน")
+  YASOTHON @map("ยโสธร")
+  YALA @map("ยะลา")
+  ROI_ET @map("ร้อยเอ็ด")
+  RANONG @map("ระนอง")
+  RAYONG @map("ระยอง")
+  RATCHABURI @map("ราชบุรี")
+  LOPBURI @map("ลพบุรี")
+  LAMPANG @map("ลำปาง")
+  LAMPHUN @map("ลำพูน")
+  LOEI @map("เลย")
+  SISAKET @map("ศรีสะเกษ")
+  SAKON_NAKHON @map("สกลนคร")
+  SONGKHLA @map("สงขลา")
+  SAMUT_SAKHON @map("สมุทรสาคร")
+  SAMUT_PRAKAN @map("สมุทรปราการ")
+  SAMUT_SONGKHRAM @map("สมุทรสงคราม")
+  SA_KAEO @map("สระแก้ว")
+  SARABURI @map("สระบุรี")
+  SING_BURI @map("สิงห์บุรี")
+  SUKHOTHAI @map("สุโขทัย")
+  SUPHAN_BURI @map("สุพรรณบุรี")
+  SURAT_THANI @map("สุราษฎร์ธานี")
+  SURIN @map("สุรินทร์")
+  SATUN @map("สตูล")
+  NONG_KHAI @map("หนองคาย")
+  NONG_BUA_LAMPHU @map("หนองบัวลำภู")
+  AMNAT_CHAROEN @map("อำนาจเจริญ")
+  UDON_THANI @map("อุดรธานี")
+  UTTARADIT @map("อุตรดิตถ์")
+  UTHAI_THANI @map("อุทัยธานี")
+  UBON_RATCHATHANI @map("อุบลราชธานี")
+  ANG_THONG @map("อ่างทอง")
 }
 
 enum TourCategory {
@@ -114,7 +196,7 @@ model Tour {
   excluded     Json
   type         TourType
   category     TourCategory   @default(OTHER)
-  province     String?        @db.VarChar(100)
+  province     ThaiProvince?
   region       ThaiRegion?
   minPeople    Int            @default(1)
   maxPeople    Int            @default(50)
