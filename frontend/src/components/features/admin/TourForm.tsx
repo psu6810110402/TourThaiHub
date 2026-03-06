@@ -12,19 +12,25 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { useAuthStore } from "@/stores/authStore";
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
-import { Plus, Trash2, ImageIcon, Loader2 } from "lucide-react";
+import { Plus, Trash2, ImageIcon, Loader2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { adminApi } from "@/lib/admin.api";
+import {
+  THAI_PROVINCES,
+  REGIONS,
+  CATEGORIES,
+  getRegionByProvince,
+  type RegionKey,
+} from "@/lib/thai-provinces";
 
-// Define the schema based on backend DTO
+// ── Zod Schema ──────────────────────────────────────────────
 const tourSchema = z.object({
   name: z.string().min(1, "กรุณากรอกชื่อทัวร์"),
   description: z.string().min(1, "กรุณากรอกคำอธิบาย"),
   price: z.coerce.number().min(0, "ราคาต้องมากกว่า 0"),
-  duration: z.string().min(1, "กรุณากรอกระยะเวลา"),
+  duration: z.string().min(1, "กรุณาเลือกระยะเวลา"),
   location: z.string().min(1, "กรุณากรอกสถานที่"),
   type: z.enum(["ONE_DAY", "PACKAGE"]),
   category: z.enum([
@@ -38,9 +44,7 @@ const tourSchema = z.object({
     "OTHER",
   ]),
   province: z.string().optional(),
-  region: z
-    .enum(["CENTRAL", "NORTH", "NORTHEAST", "EAST", "WEST", "SOUTH"])
-    .optional(),
+  region: z.enum(["CENTRAL", "NORTH", "NORTHEAST", "SOUTH"]).optional(),
   minPeople: z.coerce.number().min(1, "จำนวนคนขั้นต่ำต้องอย่างน้อย 1"),
   maxPeople: z.coerce.number().min(1, "จำนวนคนสูงสุดต้องอย่างน้อย 1"),
   isActive: z.boolean().optional(),
@@ -59,12 +63,17 @@ interface TourFormProps {
   isEdit?: boolean;
 }
 
+// ── Select styling helper ───────────────────────────────────
+const selectClass =
+  "flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500";
+
 export default function TourForm({
   initialData,
   isEdit = false,
 }: TourFormProps) {
-  const { token } = useAuthStore();
   const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [existingImages, setExistingImages] = useState<string[]>([]);
+  const [removedImages, setRemovedImages] = useState<string[]>([]);
   const [highlights, setHighlights] = useState<string[]>([]);
   const [included, setIncluded] = useState<string[]>([]);
   const [excluded, setExcluded] = useState<string[]>([]);
@@ -75,6 +84,8 @@ export default function TourForm({
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<TourFormValues>({
     resolver: zodResolver(tourSchema),
@@ -87,6 +98,19 @@ export default function TourForm({
     },
   });
 
+  const selectedProvince = watch("province");
+
+  // ── Auto-fill Region เมื่อเลือกจังหวัด ────────────────────
+  useEffect(() => {
+    if (selectedProvince) {
+      const region = getRegionByProvince(selectedProvince);
+      if (region) {
+        setValue("region", region);
+      }
+    }
+  }, [selectedProvince, setValue]);
+
+  // ── Initialize form with existing data ─────────────────────
   useEffect(() => {
     if (initialData) {
       reset({
@@ -96,43 +120,88 @@ export default function TourForm({
         duration: initialData.duration,
         location: initialData.location,
         type: initialData.type,
+        category: initialData.category,
+        province: initialData.province,
+        region: initialData.region,
         minPeople: initialData.minPeople,
         maxPeople: initialData.maxPeople,
         isActive: initialData.isActive,
       });
-      setHighlights(
-        typeof initialData.highlights === "string"
-          ? JSON.parse(initialData.highlights)
-          : initialData.highlights || [],
-      );
-      setIncluded(
-        typeof initialData.included === "string"
-          ? JSON.parse(initialData.included)
-          : initialData.included || [],
-      );
-      setExcluded(
-        typeof initialData.excluded === "string"
-          ? JSON.parse(initialData.excluded)
-          : initialData.excluded || [],
-      );
+
+      // Parse images — อาจเป็น JSON string หรือ array
+      const imgs = initialData.images;
+      if (Array.isArray(imgs)) {
+        setExistingImages(imgs);
+      } else if (typeof imgs === "string") {
+        try {
+          setExistingImages(JSON.parse(imgs));
+        } catch {
+          setExistingImages([]);
+        }
+      } else {
+        setExistingImages([]);
+      }
+
+      // Parse list fields
+      const parseList = (val: string[] | string | undefined): string[] => {
+        if (Array.isArray(val)) return val;
+        if (typeof val === "string") {
+          try {
+            return JSON.parse(val);
+          } catch {
+            return [];
+          }
+        }
+        return [];
+      };
+      setHighlights(parseList(initialData.highlights));
+      setIncluded(parseList(initialData.included));
+      setExcluded(parseList(initialData.excluded));
     }
   }, [initialData, reset]);
 
+
+  // ── Remove existing image ──────────────────────────────────
+  const handleRemoveExistingImage = (imageUrl: string) => {
+    setExistingImages((prev) => prev.filter((img) => img !== imageUrl));
+    setRemovedImages((prev) => [...prev, imageUrl]);
+  };
+
+  // ── Remove new image file ──────────────────────────────────
+  const handleRemoveNewImage = (index: number) => {
+    setImageFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  // ── Submit ─────────────────────────────────────────────────
   const onSubmit = async (data: TourFormValues) => {
     setIsLoading(true);
     try {
       if (isEdit) {
-        // Update logic
         const updatePayload = {
           ...data,
           highlights,
           included,
           excluded,
+          removedImages,
         };
         await adminApi.updateTour(initialData!.id, updatePayload);
+
+        // Upload new images if any
+        if (imageFiles.length > 0) {
+          const formData = new FormData();
+          imageFiles.forEach((file) => formData.append("images", file));
+          await fetch(
+            `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"}/tours/${initialData!.id}/images`,
+            {
+              method: "POST",
+              credentials: "include",
+              body: formData,
+            },
+          );
+        }
+
         toast.success("อัปเดตข้อมูลทัวร์เรียบร้อยแล้ว!");
       } else {
-        // Create logic
         const formData = new FormData();
         formData.append("name", data.name);
         formData.append("description", data.description);
@@ -158,9 +227,7 @@ export default function TourForm({
           `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"}/tours`,
           {
             method: "POST",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+            credentials: "include",
             body: formData,
           },
         );
@@ -183,6 +250,7 @@ export default function TourForm({
     }
   };
 
+  // ── Add/Remove list items ──────────────────────────────────
   const handleAddItem = (
     setter: React.Dispatch<React.SetStateAction<string[]>>,
     currentItems: string[],
@@ -216,6 +284,7 @@ export default function TourForm({
       </CardHeader>
       <CardContent className="pt-8">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {/* ── Row 1: ข้อมูลพื้นฐาน ──────────────────────────── */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
               <label className="text-sm font-semibold text-slate-700">
@@ -239,7 +308,7 @@ export default function TourForm({
               </label>
               <Input
                 {...register("location")}
-                placeholder="เช่น จังหวัดภูเก็ต, ประเทศไทย"
+                placeholder="เช่น หาดป่าตอง, ภูเก็ต"
               />
               {errors.location && (
                 <p className="text-red-500 text-xs mt-1">
@@ -293,10 +362,7 @@ export default function TourForm({
               <label className="text-sm font-semibold text-slate-700">
                 ประเภททัวร์
               </label>
-              <select
-                {...register("type")}
-                className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-              >
+              <select {...register("type")} className={selectClass}>
                 <option value="PACKAGE">แพ็คเกจทัวร์ (Package)</option>
                 <option value="ONE_DAY">ทัวร์วันเดียว (One Day Trip)</option>
               </select>
@@ -306,48 +372,48 @@ export default function TourForm({
               <label className="text-sm font-semibold text-slate-700">
                 หมวดหมู่
               </label>
-              <select
-                {...register("category")}
-                className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-              >
-                <option value="ADVENTURE">ผจญภัย (Adventure)</option>
-                <option value="RELAXATION">พักผ่อน (Relaxation)</option>
-                <option value="CULTURAL">วัฒนธรรม (Cultural)</option>
-                <option value="NATURE">ธรรมชาติ (Nature)</option>
-                <option value="HISTORICAL">ประวัติศาสตร์ (Historical)</option>
-                <option value="FOOD">อาหาร (Food)</option>
-                <option value="SHOPPING">ช้อปปิ้ง (Shopping)</option>
-                <option value="OTHER">อื่นๆ</option>
+              <select {...register("category")} className={selectClass}>
+                {CATEGORIES.map((cat) => (
+                  <option key={cat.value} value={cat.value}>
+                    {cat.label}
+                  </option>
+                ))}
               </select>
             </div>
 
+            {/* ── จังหวัด Dropdown 77 จังหวัด ──────────────────── */}
             <div className="space-y-2">
               <label className="text-sm font-semibold text-slate-700">
                 จังหวัด
               </label>
-              <Input
-                {...register("province")}
-                placeholder="เช่น กรุงเทพฯ, เชียงใหม่, ภูเก็ต"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">
-                ภาค
-              </label>
-              <select
-                {...register("region")}
-                className="flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-              >
-                <option value="">— ไม่ระบุ —</option>
-                <option value="CENTRAL">ภาคกลาง</option>
-                <option value="NORTH">ภาคเหนือ</option>
-                <option value="NORTHEAST">ภาคอีสาน</option>
-                <option value="EAST">ภาคตะวันออก</option>
-                <option value="WEST">ภาคตะวันตก</option>
-                <option value="SOUTH">ภาคใต้</option>
+              <select {...register("province")} className={selectClass}>
+                <option value="">— เลือกจังหวัด —</option>
+                {THAI_PROVINCES.map((p) => (
+                  <option key={p.name} value={p.name}>
+                    {p.name}
+                  </option>
+                ))}
               </select>
             </div>
+
+            {/* ── ภาค (Auto-fill จากจังหวัด) ──────────────────── */}
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700">
+                ภาค{" "}
+                <span className="text-xs text-gray-400 font-normal">
+                  (เลือกจังหวัดแล้ว auto-fill)
+                </span>
+              </label>
+              <select {...register("region")} className={selectClass}>
+                <option value="">— ไม่ระบุ —</option>
+                {REGIONS.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="space-y-2 flex items-end pb-3">
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
@@ -362,6 +428,7 @@ export default function TourForm({
             </div>
           </div>
 
+          {/* ── คำอธิบาย ──────────────────────────────────────── */}
           <div className="space-y-2">
             <label className="text-sm font-semibold text-slate-700">
               คำอธิบายรายละเอียดทัวร์
@@ -379,44 +446,91 @@ export default function TourForm({
             )}
           </div>
 
+          {/* ── รูปภาพ + Lists ────────────────────────────────── */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
-            {!isEdit && (
-              <div className="space-y-3">
-                <label className="text-sm font-bold text-slate-800">
-                  รูปภาพหน้าปก/อัลบั้ม
-                </label>
-                <div className="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center hover:border-teal-500 transition-colors">
-                  <Input
-                    type="file"
-                    multiple
-                    accept="image/*"
-                    className="cursor-pointer"
-                    onChange={(e) => {
-                      if (e.target.files) {
-                        setImageFiles(Array.from(e.target.files));
-                      }
-                    }}
-                  />
-                  <p className="text-xs text-slate-400 mt-2">
-                    อัปโหลดรูปภาพได้สูงสุด 10 รูป
+            {/* ── รูปภาพ (ทั้ง create และ edit) ────────────────── */}
+            <div className="space-y-3">
+              <label className="text-sm font-bold text-slate-800">
+                รูปภาพหน้าปก/อัลบั้ม
+              </label>
+
+              {/* แสดงรูปเดิม (edit mode) — พร้อมปุ่มลบ */}
+              {existingImages.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-xs text-slate-500 font-medium">
+                    รูปปัจจุบัน ({existingImages.length} รูป)
                   </p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {existingImages.map((url, idx) => (
+                      <div key={idx} className="relative group">
+                        <img
+                          src={url}
+                          alt={`Tour image ${idx + 1}`}
+                          className="w-full h-24 object-cover rounded-lg border border-slate-200"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveExistingImage(url)}
+                          className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md hover:bg-red-600"
+                          title="ลบรูปนี้"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2 mt-2">
+              )}
+
+              {/* Upload รูปใหม่ */}
+              <div className="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center hover:border-teal-500 transition-colors">
+                <Input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  className="cursor-pointer"
+                  onChange={(e) => {
+                    if (e.target.files) {
+                      setImageFiles((prev) => [
+                        ...prev,
+                        ...Array.from(e.target.files!),
+                      ]);
+                    }
+                  }}
+                />
+                <p className="text-xs text-slate-400 mt-2">
+                  {isEdit
+                    ? "เพิ่มรูปภาพใหม่ (ต่อจากรูปเดิม)"
+                    : "อัปโหลดรูปภาพได้สูงสุด 10 รูป"}
+                </p>
+              </div>
+
+              {/* Preview รูปใหม่ */}
+              {imageFiles.length > 0 && (
+                <div className="grid grid-cols-3 gap-2">
                   {imageFiles.map((file, idx) => (
                     <div
                       key={idx}
-                      className="flex flex-col items-center gap-1 p-2 border rounded-lg bg-slate-50 text-[10px]"
+                      className="relative group flex flex-col items-center gap-1 p-2 border rounded-lg bg-slate-50 text-[10px]"
                     >
                       <ImageIcon className="h-4 w-4 text-slate-400" />
                       <span className="truncate w-full text-center">
                         {file.name}
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveNewImage(idx)}
+                        className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
 
+            {/* ── จุดเด่น ─────────────────────────────────────── */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-bold text-slate-800">
@@ -460,6 +574,7 @@ export default function TourForm({
               </div>
             </div>
 
+            {/* ── สิ่งที่รวม ──────────────────────────────────── */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-bold text-slate-800">
@@ -503,6 +618,7 @@ export default function TourForm({
               </div>
             </div>
 
+            {/* ── สิ่งที่ไม่รวม ───────────────────────────────── */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-bold text-slate-800">
@@ -545,6 +661,7 @@ export default function TourForm({
             </div>
           </div>
 
+          {/* ── Submit ────────────────────────────────────────── */}
           <div className="pt-6">
             <Button
               type="submit"
