@@ -1,5 +1,5 @@
 import * as bcrypt from 'bcrypt';
-import { PrismaClient, TourType } from '@prisma/client';
+import { PrismaClient, TourType, ThaiProvince } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -120,7 +120,7 @@ async function main() {
       price: 25800.00,
       duration: '4 วัน 3 คืน',
       location: 'ภูเก็ต, กระบี่',
-      province: 'ภูเก็ต',
+      province: ThaiProvince.PHUKET,
       region: 'SOUTH',
       category: 'NATURE',
       type: TourType.PACKAGE,
@@ -144,7 +144,7 @@ async function main() {
       price: 2990.00,
       duration: '1 วัน',
       location: 'พัทยา, ชลบุรี',
-      province: 'ชลบุรี',
+      province: ThaiProvince.CHONBURI,
       region: 'CENTRAL',
       category: 'ADVENTURE',
       type: TourType.ONE_DAY,
@@ -167,7 +167,7 @@ async function main() {
       price: 39900.00,
       duration: '5 วัน 4 คืน',
       location: 'โตเกียว, ญี่ปุ่น',
-      province: 'กรุงเทพมหานคร',
+      province: ThaiProvince.BANGKOK,
       region: 'CENTRAL',
       category: 'CULTURAL',
       type: TourType.PACKAGE,
@@ -191,7 +191,7 @@ async function main() {
       price: 899.00,
       duration: '1 วัน',
       location: 'สมุทรสงคราม',
-      province: 'สมุทรสงคราม',
+      province: ThaiProvince.SAMUT_SONGKHRAM,
       region: 'CENTRAL',
       category: 'FOOD',
       type: TourType.ONE_DAY,
@@ -214,7 +214,7 @@ async function main() {
       price: 6500.00,
       duration: '3 วัน 2 คืน',
       location: 'เชียงราย',
-      province: 'เชียงราย',
+      province: ThaiProvince.CHIANG_RAI,
       region: 'NORTH',
       category: 'CULTURAL',
       type: TourType.PACKAGE,
