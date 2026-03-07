@@ -30,7 +30,7 @@ export default function RecommendedTours() {
     */
 
     return (
-        <section className="py-16 px-6 max-w-7xl mx-auto w-full bg-white">
+        <section className="py-12 px-6 max-w-7xl mx-auto w-full bg-white">
             <div className="mb-10">
                 <h2 className="text-3xl font-black text-gray-900 mb-2">ทัวร์ยอดนิยม</h2>
                 <p className="text-gray-500 font-medium">ทัวร์ที่มียอดจองสูงสุดในขณะนี้ </p>

@@ -5,7 +5,7 @@ import Image from "next/image";
 export default function HighlightSection() {
   return (
     /* ปรับสีตรงนี้: จากม่วงเข้มไปหาเขียวน้ำทะเล */
-    <section className="relative w-full py-24 overflow-hidden bg-gradient-to-r from-[#2e1065] via-[#1e3a8a] to-[#0d9488]">
+    <section className="relative w-full py-16 overflow-hidden bg-gradient-to-r from-[#2e1065] via-[#1e3a8a] to-[#0d9488]">
       {/* เพิ่มแสงฟุ้งๆ (Glow) ด้านหลังเพื่อให้ดูมีมิติ */}
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-teal-500/20 rounded-full blur-[120px] -mr-40 -mt-40" />
       <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-purple-600/20 rounded-full blur-[120px] -ml-40 -mb-40" />

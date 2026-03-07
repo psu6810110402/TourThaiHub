@@ -60,7 +60,7 @@ export default function QuickSearch() {
   };
 
   return (
-    <section className="w-full relative z-30 -mt-10 sm:-mt-14 pb-12 px-4">
+    <section className="w-full relative z-30 -mt-10 sm:-mt-14 pb-8 px-4">
       <div className="max-w-6xl mx-auto">
         {/* Unified Card Container with Soft Shadow */}
         <div className="bg-white rounded-2xl p-5 sm:p-6 shadow-[0_8px_30px_rgba(0,0,0,0.06)] border border-gray-100">
