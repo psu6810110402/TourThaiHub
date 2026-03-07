@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { useAuthStore } from '@/stores/authStore';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -49,6 +49,14 @@ export const authApi = {
 
   forgotPassword: async (email: string) => {
     const response = await api.post('/auth/forgot-password', { email });
+    return response.data;
+  },
+};
+
+// ── Users API ──
+export const usersApi = {
+  getMe: async () => {
+    const response = await api.get('/users/me');
     return response.data;
   },
 };
