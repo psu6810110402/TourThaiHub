@@ -19,7 +19,7 @@ export default function TourSection() {
     const mainTour = tours[0];
 
     return (
-        <section className="py-16 px-6 max-w-7xl mx-auto w-full bg-white">
+        <section className="py-12 px-6 max-w-7xl mx-auto w-full bg-white">
             {/* ส่วนหัวข้อที่ดูสะอาดตา */}
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4">
                 <div>
