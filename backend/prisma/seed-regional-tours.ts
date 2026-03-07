@@ -512,15 +512,7 @@ const toursData = [
 async function main() {
     console.log('🌱 Starting to seed regional tours...');
 
-    // ล้างข้อมูลเก่าของตาราง Tour ที่เกี่ยวข้อง
-    await prisma.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0;');
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE `Review`;');
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE `Wishlist`;');
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE `TourSchedule`;');
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE `Tour`;');
-    await prisma.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1;');
-
-    console.log('🗑️ Old tours cleared. Inserting new regional tours...');
+    console.log('Inserting new regional tours without wiping old data...');
 
     for (const tour of toursData) {
         // Generate dates for schedule
