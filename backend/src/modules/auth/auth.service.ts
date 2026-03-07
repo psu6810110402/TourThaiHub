@@ -38,7 +38,7 @@ export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
-  ) {}
+  ) { }
 
   /**
    * Validates user credentials.
@@ -70,6 +70,12 @@ export class AuthService {
       return null;
     }
 
+    // Guard: Users registered via Google might not have a password
+    if (!user.password) {
+      this.logger.warn(`Login attempt with password for SSO user: ${email}`);
+      return null;
+    }
+
     // Timing-safe password comparison via bcrypt
     const isPasswordValid = await bcrypt.compare(pass, user.password);
     if (!isPasswordValid) {
@@ -78,7 +84,7 @@ export class AuthService {
 
     // Principle of Least Privilege: strip password before returning
     const { password: _password, deletedAt: _deleted, ...safeUser } = user;
-    return safeUser;
+    return safeUser as SafeUser;
   }
 
   async login(loginDto: LoginDto): Promise<AuthResponse> {
@@ -162,7 +168,72 @@ export class AuthService {
       this.logger.log(`[Mock Email] Password reset link sent to ${email}`);
     }
 
-    // Always return success to prevent email enumeration
+    // Constant-time response prevents email enumeration
     return { message: 'หากอีเมลนี้ลงทะเบียนอยู่ ลิงก์รีเซ็ตรหัสผ่านจะถูกส่งไปให้' };
+  }
+
+  async googleLogin(reqUser: any): Promise<AuthResponse> {
+    if (!reqUser) {
+      throw new UnauthorizedException('No user from google');
+    }
+
+    // Check if user exists by email
+    let user = await this.prisma.user.findUnique({
+      where: { email: reqUser.email },
+    });
+
+    if (!user) {
+      // User doesn't exist, create a new one using Google profile data
+      user = await this.prisma.user.create({
+        data: {
+          email: reqUser.email,
+          firstName: reqUser.firstName,
+          lastName: reqUser.lastName,
+          avatar: reqUser.avatar,
+          provider: 'GOOGLE',
+          googleId: reqUser.googleId,
+          role: Role.CUSTOMER,
+          // Left password undefined/null
+        },
+      });
+    } else {
+      // If user exists but doesn't have a googleId (e.g., they registered locally first)
+      // we can link the accounts here by updating the googleId and provider.
+      if (!user.googleId) {
+        user = await this.prisma.user.update({
+          where: { id: user.id },
+          data: {
+            googleId: reqUser.googleId,
+            provider: 'GOOGLE',
+            avatar: user.avatar || reqUser.avatar, // keep existing avatar if present
+          },
+        });
+      }
+    }
+
+    // Check for banned / deleted users
+    if (!user.isActive || user.deletedAt) {
+      this.logger.warn(`SSO Login attempt by deactivated/deleted user: ${user.email}`);
+      throw new UnauthorizedException('บัญชีผู้ใช้นี้ถูกระงับการใช้งาน');
+    }
+
+    // Generate JWT token
+    const payload: JwtPayload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    };
+
+    return {
+      access_token: this.jwtService.sign(payload),
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        // Optional: cast avatar to the type if needed in the frontend, but we stick to the AuthResponse interface
+      },
+    };
   }
 }
