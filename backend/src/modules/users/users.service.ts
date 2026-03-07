@@ -84,6 +84,10 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
 
+    if (!user.password) {
+      throw new BadRequestException('Cannot change password for users registered via Google SSO');
+    }
+
     const isPasswordValid = await bcrypt.compare(changePasswordDto.oldPassword, user.password);
     if (!isPasswordValid) {
       throw new BadRequestException('Invalid old password');

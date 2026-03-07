@@ -1,4 +1,5 @@
-import { Body, Controller, Post, HttpCode, HttpStatus, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post, Get, Req, HttpCode, HttpStatus, Res, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { AuthService } from './auth.service';
@@ -19,7 +20,7 @@ const COOKIE_OPTIONS = (isProduction: boolean) => ({
 @Controller('auth')
 @SkipThrottle() // Override global throttle — use custom per endpoint
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(private authService: AuthService) { }
 
   // S10: Login — strict rate limit (5 per minute to prevent brute force)
   @Throttle({ default: { ttl: 60000, limit: 5 } })
@@ -89,5 +90,26 @@ export class AuthController {
   @Post('forgot-password')
   async forgotPassword(@Body() body: ForgotPasswordDto) {
     return this.authService.forgotPassword(body.email);
+  }
+
+  // ── Google SSO ──
+  @Get('google')
+  @UseGuards(AuthGuard('google'))
+  async googleAuth(@Req() req: Request) {
+    // Guard initiates the Google OAuth flow
+  }
+
+  @Get('google/callback')
+  @UseGuards(AuthGuard('google'))
+  async googleAuthRedirect(@Req() req: any, @Res({ passthrough: true }) res: Response) {
+    // user payload comes from GoogleStrategy.validate
+    const result = await this.authService.googleLogin(req.user);
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    res.cookie('access_token', result.access_token, COOKIE_OPTIONS(isProduction));
+
+    // Redirect to frontend upon successful login
+    const frontendUrl = process.env.CORS_ORIGIN?.split(',')[0] || 'http://localhost:3010';
+    res.redirect(`${frontendUrl}/login/success`);
   }
 }

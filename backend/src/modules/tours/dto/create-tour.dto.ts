@@ -73,4 +73,12 @@ export class CreateTourDto {
   @IsBoolean()
   @Transform(({ value }) => value === 'true' || value === true || value === 1)
   isActive: boolean;
+
+  @IsString()
+  @IsOptional()
+  startTime?: string; // เช่น "09:00"
+
+  @IsString()
+  @IsOptional()
+  endTime?: string;   // เช่น "17:00"
 }

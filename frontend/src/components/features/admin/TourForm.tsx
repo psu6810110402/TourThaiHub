@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/card";
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
-import { Plus, Trash2, ImageIcon, Loader2, X } from "lucide-react";
+import { Plus, Trash2, ImageIcon, Loader2, X, ChevronLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { adminApi } from "@/lib/admin.api";
 import {
@@ -47,6 +47,8 @@ const tourSchema = z.object({
   region: z.enum(["CENTRAL", "NORTH", "NORTHEAST", "SOUTH"]).optional(),
   minPeople: z.coerce.number().min(1, "จำนวนคนขั้นต่ำต้องอย่างน้อย 1"),
   maxPeople: z.coerce.number().min(1, "จำนวนคนสูงสุดต้องอย่างน้อย 1"),
+  startTime: z.string().optional(),
+  endTime: z.string().optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -59,6 +61,8 @@ interface TourFormProps {
     highlights?: string[] | string;
     included?: string[] | string;
     excluded?: string[] | string;
+    startTime?: string;
+    endTime?: string;
   };
   isEdit?: boolean;
 }
@@ -95,6 +99,8 @@ export default function TourForm({
       isActive: true,
       minPeople: 1,
       maxPeople: 10,
+      startTime: "",
+      endTime: "",
     },
   });
 
@@ -125,6 +131,8 @@ export default function TourForm({
         region: initialData.region,
         minPeople: initialData.minPeople,
         maxPeople: initialData.maxPeople,
+        startTime: initialData.startTime || "",
+        endTime: initialData.endTime || "",
         isActive: initialData.isActive,
       });
 
@@ -211,6 +219,8 @@ export default function TourForm({
         formData.append("category", data.category);
         if (data.province) formData.append("province", data.province);
         if (data.region) formData.append("region", data.region);
+        if (data.startTime) formData.append("startTime", data.startTime);
+        if (data.endTime) formData.append("endTime", data.endTime);
         formData.append("minPeople", data.minPeople.toString());
         formData.append("maxPeople", data.maxPeople.toString());
         formData.append("isActive", (data.isActive ?? true).toString());
@@ -270,417 +280,455 @@ export default function TourForm({
   };
 
   return (
-    <Card className="max-w-4xl mx-auto my-8 shadow-md border-slate-200">
-      <CardHeader className="bg-slate-50 border-b border-slate-100 rounded-t-xl">
-        <CardTitle className="text-2xl font-bold text-slate-800">
-          {isEdit ? "แก้ไขข้อมูลทัวร์" : "เพิ่มทัวร์ใหม่"}
-        </CardTitle>
-        <CardDescription className="text-slate-500">
-          {isEdit
-            ? "แก้ไขรายละเอียดแพ็คเกจทัวร์ของคุณ"
-            : "กรอกรายละเอียดเพื่อเพิ่มแพ็คเกจทัวร์ใหม่ลงในระบบ"}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="pt-8">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          {/* ── Row 1: ข้อมูลพื้นฐาน ──────────────────────────── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">
-                ชื่อทัวร์
-              </label>
-              <Input
-                {...register("name")}
-                placeholder="เช่น ทริปเที่ยวทะเลภูเก็ต 3 วัน 2 คืน"
-                className="focus:ring-teal-500"
-              />
-              {errors.name && (
-                <p className="text-red-500 text-xs mt-1">
-                  {errors.name.message}
-                </p>
-              )}
-            </div>
+    <div className="max-w-4xl mx-auto my-8">
+      {/* ── Breadcrumb/Back link ─────────────────────────── */}
+      <div className="mb-4">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-slate-500 hover:text-slate-800 flex items-center gap-1"
+          onClick={() => router.push("/admin/tours")}
+        >
+          <ChevronLeft className="w-4 h-4" />
+          กลับหน้าจัดการทัวร์
+        </Button>
+      </div>
 
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">
-                สถานที่
-              </label>
-              <Input
-                {...register("location")}
-                placeholder="เช่น หาดป่าตอง, ภูเก็ต"
-              />
-              {errors.location && (
-                <p className="text-red-500 text-xs mt-1">
-                  {errors.location.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">
-                ราคา (บาท)
-              </label>
-              <Input type="number" {...register("price")} placeholder="2500" />
-              {errors.price && (
-                <p className="text-red-500 text-xs mt-1">
-                  {errors.price.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">
-                ระยะเวลาทริป
-              </label>
-              <Input
-                {...register("duration")}
-                placeholder="เช่น 3 วัน 2 คืน หรือ 1 วัน"
-              />
-              {errors.duration && (
-                <p className="text-red-500 text-xs mt-1">
-                  {errors.duration.message}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">
-                จำนวนคนขั้นต่ำ
-              </label>
-              <Input type="number" {...register("minPeople")} />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">
-                จำนวนคนสูงสุด
-              </label>
-              <Input type="number" {...register("maxPeople")} />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">
-                ประเภททัวร์
-              </label>
-              <select {...register("type")} className={selectClass}>
-                <option value="PACKAGE">แพ็คเกจทัวร์ (Package)</option>
-                <option value="ONE_DAY">ทัวร์วันเดียว (One Day Trip)</option>
-              </select>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">
-                หมวดหมู่
-              </label>
-              <select {...register("category")} className={selectClass}>
-                {CATEGORIES.map((cat: { value: string; label: string }) => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* ── จังหวัด Dropdown 77 จังหวัด ──────────────────── */}
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">
-                จังหวัด
-              </label>
-              <select {...register("province")} className={selectClass}>
-                <option value="">— เลือกจังหวัด —</option>
-                {THAI_PROVINCES.map((p: { name: string; region: string }) => (
-                  <option key={p.name} value={p.name}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* ── ภาค (Auto-fill จากจังหวัด) ──────────────────── */}
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700">
-                ภาค{" "}
-                <span className="text-xs text-gray-400 font-normal">
-                  (เลือกจังหวัดแล้ว auto-fill)
-                </span>
-              </label>
-              <select {...register("region")} className={selectClass}>
-                <option value="">— ไม่ระบุ —</option>
-                {REGIONS.map((r: { value: string; label: string }) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-2 flex items-end pb-3">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  {...register("isActive")}
-                  className="w-4 h-4 accent-teal-600 rounded"
+      <Card className="shadow-md border-slate-200">
+        <CardHeader className="bg-slate-50 border-b border-slate-100 rounded-t-xl">
+          <CardTitle className="text-2xl font-bold text-slate-800">
+            {isEdit ? "แก้ไขข้อมูลทัวร์" : "เพิ่มทัวร์ใหม่"}
+          </CardTitle>
+          <CardDescription className="text-slate-500">
+            {isEdit
+              ? "แก้ไขรายละเอียดแพ็คเกจทัวร์ของคุณ"
+              : "กรอกรายละเอียดเพื่อเพิ่มแพ็คเกจทัวร์ใหม่ลงในระบบ"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="pt-8">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            {/* ── Row 1: ข้อมูลพื้นฐาน ──────────────────────────── */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  ชื่อทัวร์
+                </label>
+                <Input
+                  {...register("name")}
+                  placeholder="เช่น ทริปเที่ยวทะเลภูเก็ต 3 วัน 2 คืน"
+                  className="focus:ring-teal-500"
                 />
-                <span className="text-sm font-semibold text-slate-700">
-                  เปิดใช้งาน (Active)
-                </span>
-              </label>
-            </div>
-          </div>
-
-          {/* ── คำอธิบาย ──────────────────────────────────────── */}
-          <div className="space-y-2">
-            <label className="text-sm font-semibold text-slate-700">
-              คำอธิบายรายละเอียดทัวร์
-            </label>
-            <textarea
-              {...register("description")}
-              rows={4}
-              className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-              placeholder="กรอกรายละเอียดแผนการเดินทางโดยสังเขป..."
-            />
-            {errors.description && (
-              <p className="text-red-500 text-xs mt-1">
-                {errors.description.message}
-              </p>
-            )}
-          </div>
-
-          {/* ── รูปภาพ + Lists ────────────────────────────────── */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
-            {/* ── รูปภาพ (ทั้ง create และ edit) ────────────────── */}
-            <div className="space-y-3">
-              <label className="text-sm font-bold text-slate-800">
-                รูปภาพหน้าปก/อัลบั้ม
-              </label>
-
-              {/* แสดงรูปเดิม (edit mode) — พร้อมปุ่มลบ */}
-              {existingImages.length > 0 && (
-                <div className="space-y-2">
-                  <p className="text-xs text-slate-500 font-medium">
-                    รูปปัจจุบัน ({existingImages.length} รูป)
+                {errors.name && (
+                  <p className="text-red-500 text-xs mt-1">
+                    {errors.name.message}
                   </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  สถานที่
+                </label>
+                <Input
+                  {...register("location")}
+                  placeholder="เช่น หาดป่าตอง, ภูเก็ต"
+                />
+                {errors.location && (
+                  <p className="text-red-500 text-xs mt-1">
+                    {errors.location.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  ราคา (บาท)
+                </label>
+                <Input type="number" {...register("price")} placeholder="2500" />
+                {errors.price && (
+                  <p className="text-red-500 text-xs mt-1">
+                    {errors.price.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  ระยะเวลาทริป
+                </label>
+                <Input
+                  {...register("duration")}
+                  placeholder="เช่น 3 วัน 2 คืน หรือ 1 วัน"
+                />
+                {errors.duration && (
+                  <p className="text-red-500 text-xs mt-1">
+                    {errors.duration.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Time Picker ส่วนที่เพิ่มมาใหม่ */}
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  เวลาเริ่มเดินทาง
+                </label>
+                <Input
+                  type="time"
+                  {...register("startTime")}
+                  defaultValue="08:00"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  เวลาสิ้นสุด
+                </label>
+                <Input
+                  type="time"
+                  {...register("endTime")}
+                  defaultValue="17:00"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  จำนวนคนขั้นต่ำ
+                </label>
+                <Input type="number" {...register("minPeople")} />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  จำนวนคนสูงสุด
+                </label>
+                <Input type="number" {...register("maxPeople")} />
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  ประเภททัวร์
+                </label>
+                <select {...register("type")} className={selectClass}>
+                  <option value="PACKAGE">แพ็คเกจทัวร์ (Package)</option>
+                  <option value="ONE_DAY">ทัวร์วันเดียว (One Day Trip)</option>
+                </select>
+              </div>
+
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  หมวดหมู่
+                </label>
+                <select {...register("category")} className={selectClass}>
+                  {CATEGORIES.map((cat: { value: string; label: string }) => (
+                    <option key={cat.value} value={cat.value}>
+                      {cat.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* ── จังหวัด Dropdown 77 จังหวัด ──────────────────── */}
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  จังหวัด
+                </label>
+                <select {...register("province")} className={selectClass}>
+                  <option value="">— เลือกจังหวัด —</option>
+                  {THAI_PROVINCES.map((p: { name: string; region: string }) => (
+                    <option key={p.name} value={p.name}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* ── ภาค (Auto-fill จากจังหวัด) ──────────────────── */}
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  ภาค{" "}
+                  <span className="text-xs text-gray-400 font-normal">
+                    (เลือกจังหวัดแล้ว auto-fill)
+                  </span>
+                </label>
+                <select {...register("region")} className={selectClass}>
+                  <option value="">— ไม่ระบุ —</option>
+                  {REGIONS.map((r: { value: string; label: string }) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-2 flex items-end pb-3">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    {...register("isActive")}
+                    className="w-4 h-4 accent-teal-600 rounded"
+                  />
+                  <span className="text-sm font-semibold text-slate-700">
+                    เปิดใช้งาน (Active)
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {/* ── คำอธิบาย ──────────────────────────────────────── */}
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-slate-700">
+                คำอธิบายรายละเอียดทัวร์
+              </label>
+              <textarea
+                {...register("description")}
+                rows={4}
+                className="flex min-h-[80px] w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                placeholder="กรอกรายละเอียดแผนการเดินทางโดยสังเขป..."
+              />
+              {errors.description && (
+                <p className="text-red-500 text-xs mt-1">
+                  {errors.description.message}
+                </p>
+              )}
+            </div>
+
+            {/* ── รูปภาพ + Lists ────────────────────────────────── */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-4">
+              {/* ── รูปภาพ (ทั้ง create และ edit) ────────────────── */}
+              <div className="space-y-3">
+                <label className="text-sm font-bold text-slate-800">
+                  รูปภาพหน้าปก/อัลบั้ม
+                </label>
+
+                {/* แสดงรูปเดิม (edit mode) — พร้อมปุ่มลบ */}
+                {existingImages.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-slate-500 font-medium">
+                      รูปปัจจุบัน ({existingImages.length} รูป)
+                    </p>
+                    <div className="grid grid-cols-3 gap-2">
+                      {existingImages.map((url, idx) => (
+                        <div key={idx} className="relative group">
+                          <img
+                            src={url}
+                            alt={`Tour image ${idx + 1}`}
+                            className="w-full h-24 object-cover rounded-lg border border-slate-200"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveExistingImage(url)}
+                            className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md hover:bg-red-600"
+                            title="ลบรูปนี้"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Upload รูปใหม่ */}
+                <div className="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center hover:border-teal-500 transition-colors">
+                  <Input
+                    type="file"
+                    multiple
+                    accept="image/*"
+                    className="cursor-pointer"
+                    onChange={(e) => {
+                      if (e.target.files) {
+                        setImageFiles((prev) => [
+                          ...prev,
+                          ...Array.from(e.target.files!),
+                        ]);
+                      }
+                    }}
+                  />
+                  <p className="text-xs text-slate-400 mt-2">
+                    {isEdit
+                      ? "เพิ่มรูปภาพใหม่ (ต่อจากรูปเดิม)"
+                      : "อัปโหลดรูปภาพได้สูงสุด 10 รูป"}
+                  </p>
+                </div>
+
+                {/* Preview รูปใหม่ */}
+                {imageFiles.length > 0 && (
                   <div className="grid grid-cols-3 gap-2">
-                    {existingImages.map((url, idx) => (
-                      <div key={idx} className="relative group">
-                        <img
-                          src={url}
-                          alt={`Tour image ${idx + 1}`}
-                          className="w-full h-24 object-cover rounded-lg border border-slate-200"
-                        />
+                    {imageFiles.map((file, idx) => (
+                      <div
+                        key={idx}
+                        className="relative group flex flex-col items-center gap-1 p-2 border rounded-lg bg-slate-50 text-[10px]"
+                      >
+                        <ImageIcon className="h-4 w-4 text-slate-400" />
+                        <span className="truncate w-full text-center">
+                          {file.name}
+                        </span>
                         <button
                           type="button"
-                          onClick={() => handleRemoveExistingImage(url)}
-                          className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-md hover:bg-red-600"
-                          title="ลบรูปนี้"
+                          onClick={() => handleRemoveNewImage(idx)}
+                          className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           <X className="w-3 h-3" />
                         </button>
                       </div>
                     ))}
                   </div>
-                </div>
-              )}
-
-              {/* Upload รูปใหม่ */}
-              <div className="border-2 border-dashed border-slate-200 rounded-xl p-4 text-center hover:border-teal-500 transition-colors">
-                <Input
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  className="cursor-pointer"
-                  onChange={(e) => {
-                    if (e.target.files) {
-                      setImageFiles((prev) => [
-                        ...prev,
-                        ...Array.from(e.target.files!),
-                      ]);
-                    }
-                  }}
-                />
-                <p className="text-xs text-slate-400 mt-2">
-                  {isEdit
-                    ? "เพิ่มรูปภาพใหม่ (ต่อจากรูปเดิม)"
-                    : "อัปโหลดรูปภาพได้สูงสุด 10 รูป"}
-                </p>
+                )}
               </div>
 
-              {/* Preview รูปใหม่ */}
-              {imageFiles.length > 0 && (
-                <div className="grid grid-cols-3 gap-2">
-                  {imageFiles.map((file, idx) => (
+              {/* ── จุดเด่น ─────────────────────────────────────── */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-bold text-slate-800">
+                    จุดเด่นของทัวร์
+                  </label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 py-0 border-teal-600 text-teal-600 hover:bg-teal-50"
+                    onClick={() =>
+                      handleAddItem(setHighlights, highlights, "จุดเด่น")
+                    }
+                  >
+                    <Plus className="h-3 w-3 mr-1" /> เพิ่ม
+                  </Button>
+                </div>
+                <div className="space-y-2 max-h-[150px] overflow-y-auto pr-2">
+                  {highlights.map((item, idx) => (
                     <div
                       key={idx}
-                      className="relative group flex flex-col items-center gap-1 p-2 border rounded-lg bg-slate-50 text-[10px]"
+                      className="flex justify-between items-center bg-teal-50/50 border border-teal-100 p-2 rounded-lg text-sm"
                     >
-                      <ImageIcon className="h-4 w-4 text-slate-400" />
-                      <span className="truncate w-full text-center">
-                        {file.name}
-                      </span>
+                      <span className="text-slate-700">{item}</span>
                       <button
                         type="button"
-                        onClick={() => handleRemoveNewImage(idx)}
-                        className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() =>
+                          handleRemoveItem(setHighlights, highlights, idx)
+                        }
+                        className="text-red-400 hover:text-red-600"
                       >
-                        <X className="w-3 h-3" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   ))}
+                  {highlights.length === 0 && (
+                    <p className="text-xs text-slate-400 italic">
+                      ยังไม่ได้ระบุจุดเด่น
+                    </p>
+                  )}
                 </div>
-              )}
-            </div>
-
-            {/* ── จุดเด่น ─────────────────────────────────────── */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-bold text-slate-800">
-                  จุดเด่นของทัวร์
-                </label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-8 py-0 border-teal-600 text-teal-600 hover:bg-teal-50"
-                  onClick={() =>
-                    handleAddItem(setHighlights, highlights, "จุดเด่น")
-                  }
-                >
-                  <Plus className="h-3 w-3 mr-1" /> เพิ่ม
-                </Button>
               </div>
-              <div className="space-y-2 max-h-[150px] overflow-y-auto pr-2">
-                {highlights.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="flex justify-between items-center bg-teal-50/50 border border-teal-100 p-2 rounded-lg text-sm"
+
+              {/* ── สิ่งที่รวม ──────────────────────────────────── */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-bold text-slate-800">
+                    สิ่งที่รวมอยู่ด้วย
+                  </label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 py-0 border-teal-600 text-teal-600 hover:bg-teal-50"
+                    onClick={() =>
+                      handleAddItem(setIncluded, included, "สิ่งที่รวม")
+                    }
                   >
-                    <span className="text-slate-700">{item}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleRemoveItem(setHighlights, highlights, idx)
-                      }
-                      className="text-red-400 hover:text-red-600"
+                    <Plus className="h-3 w-3 mr-1" /> เพิ่ม
+                  </Button>
+                </div>
+                <div className="space-y-2 max-h-[150px] overflow-y-auto pr-2">
+                  {included.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="flex justify-between items-center bg-green-50/50 border border-green-100 p-2 rounded-lg text-sm"
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                ))}
-                {highlights.length === 0 && (
-                  <p className="text-xs text-slate-400 italic">
-                    ยังไม่ได้ระบุจุดเด่น
-                  </p>
-                )}
+                      <span className="text-slate-700">{item}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleRemoveItem(setIncluded, included, idx)
+                        }
+                        className="text-red-400 hover:text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                  {included.length === 0 && (
+                    <p className="text-xs text-slate-400 italic">
+                      ยังไม่ได้ระบุสาระสำคัญ
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
 
-            {/* ── สิ่งที่รวม ──────────────────────────────────── */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-bold text-slate-800">
-                  สิ่งที่รวมอยู่ด้วย
-                </label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-8 py-0 border-teal-600 text-teal-600 hover:bg-teal-50"
-                  onClick={() =>
-                    handleAddItem(setIncluded, included, "สิ่งที่รวม")
-                  }
-                >
-                  <Plus className="h-3 w-3 mr-1" /> เพิ่ม
-                </Button>
-              </div>
-              <div className="space-y-2 max-h-[150px] overflow-y-auto pr-2">
-                {included.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="flex justify-between items-center bg-green-50/50 border border-green-100 p-2 rounded-lg text-sm"
+              {/* ── สิ่งที่ไม่รวม ───────────────────────────────── */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-bold text-slate-800">
+                    สิ่งที่ไม่รวมอยู่ด้วย
+                  </label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 py-0 border-teal-600 text-teal-600 hover:bg-teal-50"
+                    onClick={() =>
+                      handleAddItem(setExcluded, excluded, "สิ่งที่ไม่รวม")
+                    }
                   >
-                    <span className="text-slate-700">{item}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleRemoveItem(setIncluded, included, idx)
-                      }
-                      className="text-red-400 hover:text-red-600"
+                    <Plus className="h-3 w-3 mr-1" /> เพิ่ม
+                  </Button>
+                </div>
+                <div className="space-y-2 max-h-[150px] overflow-y-auto pr-2">
+                  {excluded.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className="flex justify-between items-center bg-orange-50/50 border border-orange-100 p-2 rounded-lg text-sm"
                     >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                ))}
-                {included.length === 0 && (
-                  <p className="text-xs text-slate-400 italic">
-                    ยังไม่ได้ระบุสาระสำคัญ
-                  </p>
-                )}
+                      <span className="text-slate-700">{item}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleRemoveItem(setExcluded, excluded, idx)
+                        }
+                        className="text-red-400 hover:text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                  {excluded.length === 0 && (
+                    <p className="text-xs text-slate-400 italic">ยังไม่ได้ระบุ</p>
+                  )}
+                </div>
               </div>
             </div>
 
-            {/* ── สิ่งที่ไม่รวม ───────────────────────────────── */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="text-sm font-bold text-slate-800">
-                  สิ่งที่ไม่รวมอยู่ด้วย
-                </label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-8 py-0 border-teal-600 text-teal-600 hover:bg-teal-50"
-                  onClick={() =>
-                    handleAddItem(setExcluded, excluded, "สิ่งที่ไม่รวม")
-                  }
-                >
-                  <Plus className="h-3 w-3 mr-1" /> เพิ่ม
-                </Button>
-              </div>
-              <div className="space-y-2 max-h-[150px] overflow-y-auto pr-2">
-                {excluded.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="flex justify-between items-center bg-orange-50/50 border border-orange-100 p-2 rounded-lg text-sm"
-                  >
-                    <span className="text-slate-700">{item}</span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleRemoveItem(setExcluded, excluded, idx)
-                      }
-                      className="text-red-400 hover:text-red-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                ))}
-                {excluded.length === 0 && (
-                  <p className="text-xs text-slate-400 italic">ยังไม่ได้ระบุ</p>
+            {/* ── Submit ────────────────────────────────────────── */}
+            <div className="pt-6">
+              <Button
+                type="submit"
+                className={`w-full h-12 text-lg font-bold shadow-lg ${isEdit ? "bg-blue-600 hover:bg-blue-700 shadow-blue-500/20" : "bg-teal-600 hover:bg-teal-700 shadow-teal-500/20"}`}
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <span className="flex items-center gap-2">
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    กำลังดำเนินการ...
+                  </span>
+                ) : isEdit ? (
+                  "อัปเดตข้อมูลทัวร์"
+                ) : (
+                  "ยืนยันการเพิ่มทัวร์ใหม่"
                 )}
-              </div>
+              </Button>
             </div>
-          </div>
-
-          {/* ── Submit ────────────────────────────────────────── */}
-          <div className="pt-6">
-            <Button
-              type="submit"
-              className={`w-full h-12 text-lg font-bold shadow-lg ${isEdit ? "bg-blue-600 hover:bg-blue-700 shadow-blue-500/20" : "bg-teal-600 hover:bg-teal-700 shadow-teal-500/20"}`}
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <span className="flex items-center gap-2">
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  กำลังดำเนินการ...
-                </span>
-              ) : isEdit ? (
-                "อัปเดตข้อมูลทัวร์"
-              ) : (
-                "ยืนยันการเพิ่มทัวร์ใหม่"
-              )}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

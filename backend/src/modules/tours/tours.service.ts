@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
-import { Prisma, ThaiProvince } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateTourDto } from './dto/create-tour.dto';
 import { UpdateTourDto } from './dto/update-tour.dto';
@@ -13,6 +13,8 @@ interface FindAllOptions {
   region?: string;
   province?: string;
   search?: string;
+  startTime?: string;
+  endDate?: string;
 }
 
 @Injectable()
@@ -169,6 +171,8 @@ export class ToursService {
       data: {
         ...data,
         province: data.province,
+        startTime: data.startTime,
+        endTime: data.endTime,
         images: JSON.stringify(uploadedImages),
         highlights: JSON.stringify(data.highlights || []),
         included: JSON.stringify(data.included || []),
@@ -209,6 +213,10 @@ export class ToursService {
     if (included) updateData.included = JSON.stringify(included);
     if (excluded) updateData.excluded = JSON.stringify(excluded);
     if (images) updateData.images = JSON.stringify(images);
+
+    // Also handle startTime and endTime if provided in the update
+    if (data.startTime !== undefined) updateData.startTime = data.startTime;
+    if (data.endTime !== undefined) updateData.endTime = data.endTime;
 
     const result = await this.prisma.tour.update({
       where: { id },
