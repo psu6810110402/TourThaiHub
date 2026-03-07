@@ -59,6 +59,14 @@ export const usersApi = {
     const response = await api.get('/users/me');
     return response.data;
   },
+  getAll: async () => {
+    const response = await api.get('/users');
+    return response.data;
+  },
+  updateRole: async (id: string, role: string) => {
+    const response = await api.patch(`/users/${id}/role`, { role });
+    return response.data;
+  }
 };
 
 // ── Tours API ──
