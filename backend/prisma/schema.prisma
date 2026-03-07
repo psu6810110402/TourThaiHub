@@ -201,13 +201,14 @@ model Tour {
   category     TourCategory   @default(OTHER)
   province     ThaiProvince?
   region       ThaiRegion?
+  startTime    String?        @db.VarChar(10)
+  endTime      String?        @db.VarChar(10)
   minPeople    Int            @default(1)
   maxPeople    Int            @default(50)
   isActive     Boolean        @default(true)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   deletedAt    DateTime?
-  //ส่วนที่เพิ่มเข้ามาเพื่อใช้โค้ดส่วนลด
   schedules    TourSchedule[]
   reviews      Review[]
   wishlistedBy Wishlist[]
