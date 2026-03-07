@@ -28,7 +28,7 @@ export default function AdminBookingsPage() {
     refetchOnWindowFocus: false,
   });
 
-   
+
   const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
@@ -59,9 +59,12 @@ export default function AdminBookingsPage() {
       setSelectedBooking(null);
       alert("อนุมัติการจองเรียบร้อยแล้ว");
     },
-     
-    onError: (error: any) =>
-      alert(error.response?.data?.message || "การอนุมัติล้มเหลว"),
+
+    onError: (error: any) => {
+      alert(error.response?.data?.message || "การอนุมัติล้มเหลว");
+      setSelectedBooking(null);
+      queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+    }
   });
 
   const rejectMutation = useMutation({
@@ -81,9 +84,12 @@ export default function AdminBookingsPage() {
       setRejectReason("");
       alert("ปฏิเสธการจองเรียบร้อยแล้ว");
     },
-     
-    onError: (error: any) =>
-      alert(error.response?.data?.message || "การปฏิเสธล้มเหลว"),
+
+    onError: (error: any) => {
+      alert(error.response?.data?.message || "การปฏิเสธล้มเหลว");
+      setSelectedBooking(null);
+      queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+    }
   });
 
   const handleApprove = () => {
@@ -236,7 +242,7 @@ export default function AdminBookingsPage() {
                   </td>
                 </tr>
               ) : (
-                 
+
                 data?.data?.map((booking: any) => (
                   <tr
                     key={booking.id}
