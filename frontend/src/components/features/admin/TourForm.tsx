@@ -89,6 +89,7 @@ export default function TourForm({
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
+
   const {
     register,
     handleSubmit,
@@ -106,10 +107,40 @@ export default function TourForm({
       maxPeople: 10,
       startTime: "",
       endTime: "",
+      startDate: "",
+      endDate: "",
     },
   });
 
+  const tourType = watch("type");
+  const watchedDuration = watch("duration");
+  const watchedStartDate = watch("startDate");
   const selectedProvince = watch("province");
+
+  // ── Auto-fill วันที่กลับ (Magic Logic) ────────────────────
+  useEffect(() => {
+    // ตรวจสอบว่ามีทั้งวันที่เริ่มและระยะเวลาทริป
+    if (watchedStartDate && watchedDuration) {
+      // ใช้ Regex ดึงตัวเลขตัวแรกจากช่อง duration (เช่น "3 วัน 2 คืน" จะได้เลข 3)
+      const match = watchedDuration.match(/\d+/);
+      if (match) {
+        const days = parseInt(match[0]);
+        if (days > 1) {
+          const start = new Date(watchedStartDate);
+          // วันที่จบ = วันที่เริ่ม + (จำนวนวัน - 1)
+          const end = new Date(start);
+          end.setDate(start.getDate() + (days - 1));
+
+          // แปลงกลับเป็น format YYYY-MM-DD เพื่อใส่ใน input date
+          const formattedEnd = end.toISOString().split("T")[0];
+          setValue("endDate", formattedEnd);
+        } else if (days === 1) {
+          // ถ้าเป็น 1 วัน ให้วันที่จบเป็นวันเดียวกัน
+          setValue("endDate", watchedStartDate);
+        }
+      }
+    }
+  }, [watchedStartDate, watchedDuration, setValue]);
 
   // ── Auto-fill Region เมื่อเลือกจังหวัด ────────────────────
   useEffect(() => {
@@ -240,19 +271,16 @@ export default function TourForm({
         formData.append("location", data.location);
         formData.append("type", data.type);
         formData.append("category", data.category);
-
         if (provinceEnum) {
           formData.append("province", provinceEnum);
         } else if (data.province) {
           formData.append("province", data.province);
         }
-
         if (data.region) formData.append("region", data.region);
         if (data.startTime) formData.append("startTime", data.startTime);
         if (data.endTime) formData.append("endTime", data.endTime);
         if (data.startDate) formData.append("startDate", data.startDate);
         if (data.endDate) formData.append("endDate", data.endDate);
-
         formData.append("minPeople", data.minPeople.toString());
         formData.append("maxPeople", data.maxPeople.toString());
         formData.append("isActive", (data.isActive ?? true).toString());

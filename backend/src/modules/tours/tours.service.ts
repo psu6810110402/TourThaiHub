@@ -172,6 +172,9 @@ export class ToursService {
     const result = await this.prisma.tour.create({
       data: {
         ...restData,
+        province: data.province,
+        startTime: data.startTime,
+        endTime: data.endTime,
         startDate: (startDate && startDate !== "") ? new Date(startDate) : null,
         endDate: (endDate && endDate !== "") ? new Date(endDate) : null,
         images: uploadedImages,
@@ -224,7 +227,6 @@ export class ToursService {
       updateData.endDate = (endDate && endDate !== "") ? new Date(endDate) : null;
     }
 
-    // Also handle startTime and endTime if provided in the update
     if (data.startTime !== undefined) updateData.startTime = data.startTime;
     if (data.endTime !== undefined) updateData.endTime = data.endTime;
 

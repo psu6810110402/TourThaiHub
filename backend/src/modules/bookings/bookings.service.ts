@@ -85,7 +85,6 @@ export class BookingsService {
     const booking = await this.withRetry(() =>
       this.prisma.$transaction(
         async (tx: Prisma.TransactionClient) => {
-          // 1. Fetch Schedule + Tour (S1: Server-side pricing)
           const schedule = await tx.tourSchedule.findUnique({
             where: { id: scheduleId },
             include: {
@@ -107,11 +106,10 @@ export class BookingsService {
             throw new ConflictException('ทัวร์นี้ถูกปิดใช้งานแล้ว');
           }
 
-          if (!schedule.startDate || schedule.startDate < new Date()) {
+          if (schedule.startDate && schedule.startDate < new Date()) {
             throw new ConflictException('รอบทัวร์นี้เลยกำหนดแล้ว');
           }
 
-          // Validate attendees count matches totalPeople
           if (attendees.length !== totalPeople) {
             throw new ConflictException(
               `จำนวนผู้เดินทาง (${attendees.length}) ไม่ตรงกับจำนวนที่ระบุ (${totalPeople})`,
@@ -122,7 +120,7 @@ export class BookingsService {
           const seatResult = await tx.tourSchedule.updateMany({
             where: {
               id: scheduleId,
-              bookedSeats: { lte: schedule.maxSeats - totalPeople }, // Guard: prevent overselling
+              bookedSeats: { lte: schedule.maxSeats - totalPeople },
             },
             data: {
               bookedSeats: { increment: totalPeople },
@@ -211,7 +209,7 @@ export class BookingsService {
               netPrice,
               pricePerPersonSnapshot: pricePerPerson,
               tourNameSnapshot: schedule.tour.name,
-              scheduleDateSnapshot: schedule.startDate || new Date(), // Fallback or strict check above
+              scheduleDateSnapshot: schedule.startDate ?? new Date(),
               contactName,
               contactPhone,
               contactEmail,
