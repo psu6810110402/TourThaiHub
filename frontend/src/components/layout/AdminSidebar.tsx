@@ -12,6 +12,7 @@ import {
   Settings,
   LogOut,
   ChevronLeft,
+  MessageSquare,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -21,12 +22,13 @@ const adminRoutes = [
   { name: "การจอง", href: "/admin/bookings", icon: CalendarCheck },
   { name: "ผู้ใช้งาน", href: "/admin/users", icon: Users },
   { name: "โปรโมชั่น", href: "/admin/promotions", icon: Ticket },
+  { name: "ข้อความติดต่อ", href: "/admin/contacts", icon: MessageSquare },
   { name: "ตั้งค่าระบบ", href: "/admin/settings", icon: Settings },
 ];
 
 export function AdminSidebar() {
   const pathname = usePathname();
-   
+
   const logout = useAuthStore((state: any) => state.logout);
 
   return (

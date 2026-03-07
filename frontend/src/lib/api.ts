@@ -92,4 +92,29 @@ export const bookingsApi = {
   },
 };
 
+// ── Contact API ──
+export const contactApi = {
+  submitMessage: async (data: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone?: string;
+    subject: string;
+    message: string;
+  }) => {
+    const response = await api.post('/contact', data);
+    return response.data;
+  },
+
+  getAdminMessages: async (status?: string, subject?: string, startDate?: string, endDate?: string) => {
+    const response = await api.get('/contact/admin', { params: { status, subject, startDate, endDate } });
+    return response.data;
+  },
+
+  updateStatus: async (id: string, status: string) => {
+    const response = await api.patch(`/contact/admin/${id}/status`, { status });
+    return response.data;
+  },
+};
+
 export default api;

@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Cookie, X, Info } from "lucide-react";
+import Link from "next/link";
 
 const CookieConsent = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -83,7 +84,11 @@ const CookieConsent = () => {
 
               <div className="flex items-center gap-2 text-xs text-gray-400 mt-1 cursor-pointer hover:text-emerald-600 transition-colors">
                 <Info className="w-3.5 h-3.5" />
-                <span>อ่านนโยบายคุกกี้เพิ่มเติม</span>
+                <Link href="/privacy-policy">
+                  <span className="hover:underline">
+                    อ่านนโยบายคุกกี้เพิ่มเติม
+                  </span>
+                </Link>
               </div>
             </div>
           </div>

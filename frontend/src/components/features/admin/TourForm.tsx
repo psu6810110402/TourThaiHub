@@ -189,9 +189,13 @@ export default function TourForm({
           highlights,
           included,
           excluded,
-          removedImages,
         };
         await adminApi.updateTour(initialData!.id, updatePayload);
+
+        // Remove images if any
+        if (removedImages.length > 0) {
+          await adminApi.removeImages(initialData!.id, removedImages);
+        }
 
         // Upload new images if any
         if (imageFiles.length > 0) {
@@ -344,7 +348,11 @@ export default function TourForm({
                 <label className="text-sm font-semibold text-slate-700">
                   ราคา (บาท)
                 </label>
-                <Input type="number" {...register("price")} placeholder="2500" />
+                <Input
+                  type="number"
+                  {...register("price")}
+                  placeholder="2500"
+                />
                 {errors.price && (
                   <p className="text-red-500 text-xs mt-1">
                     {errors.price.message}
@@ -701,7 +709,9 @@ export default function TourForm({
                     </div>
                   ))}
                   {excluded.length === 0 && (
-                    <p className="text-xs text-slate-400 italic">ยังไม่ได้ระบุ</p>
+                    <p className="text-xs text-slate-400 italic">
+                      ยังไม่ได้ระบุ
+                    </p>
                   )}
                 </div>
               </div>
