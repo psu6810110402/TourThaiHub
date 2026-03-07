@@ -167,16 +167,17 @@ export class ToursService {
       }
     }
 
+    const { startDate, endDate, ...restData } = data;
+
     const result = await this.prisma.tour.create({
       data: {
-        ...data,
-        province: data.province,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        images: JSON.stringify(uploadedImages),
-        highlights: JSON.stringify(data.highlights || []),
-        included: JSON.stringify(data.included || []),
-        excluded: JSON.stringify(data.excluded || []),
+        ...restData,
+        startDate: (startDate && startDate !== "") ? new Date(startDate) : null,
+        endDate: (endDate && endDate !== "") ? new Date(endDate) : null,
+        images: uploadedImages,
+        highlights: data.highlights || [],
+        included: data.included || [],
+        excluded: data.excluded || [],
       },
     });
 
@@ -206,13 +207,22 @@ export class ToursService {
     const tour = await this.prisma.tour.findUnique({ where: { id } });
     if (!tour) throw new NotFoundException('Tour not found');
 
-    const { highlights, included, excluded, images, ...rest } = data;
+    const { highlights, included, excluded, images, startDate, endDate, ...rest } = data;
 
     const updateData: Record<string, unknown> = { ...rest };
-    if (highlights) updateData.highlights = JSON.stringify(highlights);
-    if (included) updateData.included = JSON.stringify(included);
-    if (excluded) updateData.excluded = JSON.stringify(excluded);
-    if (images) updateData.images = JSON.stringify(images);
+
+    if (highlights) updateData.highlights = highlights;
+    if (included) updateData.included = included;
+    if (excluded) updateData.excluded = excluded;
+    if (images) updateData.images = images;
+
+    // Handle Dates safely
+    if (startDate !== undefined) {
+      updateData.startDate = (startDate && startDate !== "") ? new Date(startDate) : null;
+    }
+    if (endDate !== undefined) {
+      updateData.endDate = (endDate && endDate !== "") ? new Date(endDate) : null;
+    }
 
     // Also handle startTime and endTime if provided in the update
     if (data.startTime !== undefined) updateData.startTime = data.startTime;

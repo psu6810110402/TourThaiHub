@@ -200,6 +200,8 @@ model Tour {
   region       ThaiRegion?
   startTime    String?        @db.VarChar(10)
   endTime      String?        @db.VarChar(10)
+  startDate    DateTime?
+  endDate      DateTime?
   minPeople    Int            @default(1)
   maxPeople    Int            @default(50)
   isActive     Boolean        @default(true)

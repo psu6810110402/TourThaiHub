@@ -107,7 +107,7 @@ export class BookingsService {
             throw new ConflictException('ทัวร์นี้ถูกปิดใช้งานแล้ว');
           }
 
-          if (schedule.startDate < new Date()) {
+          if (!schedule.startDate || schedule.startDate < new Date()) {
             throw new ConflictException('รอบทัวร์นี้เลยกำหนดแล้ว');
           }
 
@@ -211,7 +211,7 @@ export class BookingsService {
               netPrice,
               pricePerPersonSnapshot: pricePerPerson,
               tourNameSnapshot: schedule.tour.name,
-              scheduleDateSnapshot: schedule.startDate,
+              scheduleDateSnapshot: schedule.startDate || new Date(), // Fallback or strict check above
               contactName,
               contactPhone,
               contactEmail,

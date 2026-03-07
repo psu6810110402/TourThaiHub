@@ -41,6 +41,7 @@ const tourSchema = z.object({
     "HISTORICAL",
     "FOOD",
     "SHOPPING",
+    "NIGHTLIFE",
     "OTHER",
   ]),
   province: z.string().optional(),
@@ -49,6 +50,8 @@ const tourSchema = z.object({
   maxPeople: z.coerce.number().min(1, "จำนวนคนสูงสุดต้องอย่างน้อย 1"),
   startTime: z.string().optional(),
   endTime: z.string().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -63,6 +66,8 @@ interface TourFormProps {
     excluded?: string[] | string;
     startTime?: string;
     endTime?: string;
+    startDate?: string;
+    endDate?: string;
   };
   isEdit?: boolean;
 }
@@ -133,6 +138,12 @@ export default function TourForm({
         maxPeople: initialData.maxPeople,
         startTime: initialData.startTime || "",
         endTime: initialData.endTime || "",
+        startDate: initialData.startDate
+          ? new Date(initialData.startDate).toISOString().split("T")[0]
+          : "",
+        endDate: initialData.endDate
+          ? new Date(initialData.endDate).toISOString().split("T")[0]
+          : "",
         isActive: initialData.isActive,
       });
 
@@ -183,14 +194,25 @@ export default function TourForm({
   const onSubmit = async (data: TourFormValues) => {
     setIsLoading(true);
     try {
+      // 1. Map province name/value to Enum value (English)
+      const provinceEnum = THAI_PROVINCES.find(
+        (p) => p.name === data.province || p.value === data.province,
+      )?.value;
+
       if (isEdit) {
+        // Prepare update payload
         const updatePayload = {
           ...data,
+          province: provinceEnum || data.province,
           highlights,
           included,
           excluded,
           removedImages,
+          // Ensure dates are passed (even if empty string)
+          startDate: data.startDate || "",
+          endDate: data.endDate || "",
         };
+
         await adminApi.updateTour(initialData!.id, updatePayload);
 
         // Upload new images if any
@@ -209,6 +231,7 @@ export default function TourForm({
 
         toast.success("อัปเดตข้อมูลทัวร์เรียบร้อยแล้ว!");
       } else {
+        // Create new tour using FormData
         const formData = new FormData();
         formData.append("name", data.name);
         formData.append("description", data.description);
@@ -217,10 +240,19 @@ export default function TourForm({
         formData.append("location", data.location);
         formData.append("type", data.type);
         formData.append("category", data.category);
-        if (data.province) formData.append("province", data.province);
+
+        if (provinceEnum) {
+          formData.append("province", provinceEnum);
+        } else if (data.province) {
+          formData.append("province", data.province);
+        }
+
         if (data.region) formData.append("region", data.region);
         if (data.startTime) formData.append("startTime", data.startTime);
         if (data.endTime) formData.append("endTime", data.endTime);
+        if (data.startDate) formData.append("startDate", data.startDate);
+        if (data.endDate) formData.append("endDate", data.endDate);
+
         formData.append("minPeople", data.minPeople.toString());
         formData.append("maxPeople", data.maxPeople.toString());
         formData.append("isActive", (data.isActive ?? true).toString());
@@ -242,8 +274,15 @@ export default function TourForm({
         );
 
         if (!res.ok) {
-          const errorData = await res.json();
-          throw new Error(errorData.message || "ล้มเหลวในการสร้างทัวร์");
+          let errorMessage = "ล้มเหลวในการสร้างทัวร์";
+          try {
+            const errorData = await res.json();
+            errorMessage = errorData.message || errorMessage;
+          } catch (e) {
+            // If not JSON, use the status text
+            errorMessage = `Error ${res.status}: ${res.statusText}`;
+          }
+          throw new Error(errorMessage);
         }
         toast.success("สร้างทัวร์ใหม่สำเร็จ!");
       }
@@ -307,7 +346,7 @@ export default function TourForm({
         </CardHeader>
         <CardContent className="pt-8">
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-            {/* ── Row 1: ข้อมูลพื้นฐาน ──────────────────────────── */}
+            {/* ── ส่วนที่ 1: ข้อมูลพื้นฐาน ──────────────────────────── */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700">
@@ -339,12 +378,19 @@ export default function TourForm({
                   </p>
                 )}
               </div>
+            </div>
 
+            {/* ── แถวที่ 2: ราคา และ ระยะเวลาทริป ── */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700">
                   ราคา (บาท)
                 </label>
-                <Input type="number" {...register("price")} placeholder="2500" />
+                <Input
+                  type="number"
+                  {...register("price")}
+                  placeholder="2500"
+                />
                 {errors.price && (
                   <p className="text-red-500 text-xs mt-1">
                     {errors.price.message}
@@ -354,56 +400,19 @@ export default function TourForm({
 
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700">
-                  ระยะเวลาทริป
+                  ระยะเวลาทริป (เช่น 3 วัน 2 คืน)
                 </label>
-                <Input
-                  {...register("duration")}
-                  placeholder="เช่น 3 วัน 2 คืน หรือ 1 วัน"
-                />
+                <Input {...register("duration")} placeholder="เช่น 3 วัน 2 คืน" />
                 {errors.duration && (
                   <p className="text-red-500 text-xs mt-1">
                     {errors.duration.message}
                   </p>
                 )}
               </div>
+            </div>
 
-              {/* Time Picker ส่วนที่เพิ่มมาใหม่ */}
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">
-                  เวลาเริ่มเดินทาง
-                </label>
-                <Input
-                  type="time"
-                  {...register("startTime")}
-                  defaultValue="08:00"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">
-                  เวลาสิ้นสุด
-                </label>
-                <Input
-                  type="time"
-                  {...register("endTime")}
-                  defaultValue="17:00"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">
-                  จำนวนคนขั้นต่ำ
-                </label>
-                <Input type="number" {...register("minPeople")} />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-semibold text-slate-700">
-                  จำนวนคนสูงสุด
-                </label>
-                <Input type="number" {...register("maxPeople")} />
-              </div>
-
+            {/* ── แถวที่ 3: ประเภททัวร์ และ หมวดหมู่ ── */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700">
                   ประเภททัวร์
@@ -426,23 +435,82 @@ export default function TourForm({
                   ))}
                 </select>
               </div>
+            </div>
 
-              {/* ── จังหวัด Dropdown 77 จังหวัด ──────────────────── */}
+            {/* ── แถวที่ 4: วันที่เริ่มทริป และ วันที่จบการเดินทาง ── */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  วันที่เริ่มทริป
+                </label>
+                <Input type="date" {...register("startDate")} />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  วันที่จบการเดินทาง
+                </label>
+                <Input type="date" {...register("endDate")} />
+              </div>
+            </div>
+
+            {/* ── แถวที่ 5: เวลาเริ่มเดินทาง และ เวลาสิ้นสุด ── */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  เวลาเริ่มเดินทาง
+                </label>
+                <Input
+                  type="time"
+                  {...register("startTime")}
+                  defaultValue="08:00"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  เวลาสิ้นสุด
+                </label>
+                <Input
+                  type="time"
+                  {...register("endTime")}
+                  defaultValue="17:00"
+                />
+              </div>
+            </div>
+
+            {/* ── แถวที่ 6: จำนวนคนขั้นต่ำ และ จำนวนคนสูงสุด ── */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  จำนวนคนขั้นต่ำ
+                </label>
+                <Input type="number" {...register("minPeople")} />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-semibold text-slate-700">
+                  จำนวนคนสูงสุด
+                </label>
+                <Input type="number" {...register("maxPeople")} />
+              </div>
+            </div>
+
+            {/* ── แถวที่ 7: จังหวัด และ ภาค ──────────────────── */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700">
                   จังหวัด
                 </label>
                 <select {...register("province")} className={selectClass}>
                   <option value="">— เลือกจังหวัด —</option>
-                  {THAI_PROVINCES.map((p: { name: string; region: string }) => (
-                    <option key={p.name} value={p.name}>
-                      {p.name}
-                    </option>
-                  ))}
+                  {THAI_PROVINCES.map(
+                    (p: { name: string; value: string; region: string }) => (
+                      <option key={p.value} value={p.value}>
+                        {p.name}
+                      </option>
+                    ),
+                  )}
                 </select>
               </div>
 
-              {/* ── ภาค (Auto-fill จากจังหวัด) ──────────────────── */}
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700">
                   ภาค{" "}
@@ -459,19 +527,19 @@ export default function TourForm({
                   ))}
                 </select>
               </div>
+            </div>
 
-              <div className="space-y-2 flex items-end pb-3">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    {...register("isActive")}
-                    className="w-4 h-4 accent-teal-600 rounded"
-                  />
-                  <span className="text-sm font-semibold text-slate-700">
-                    เปิดใช้งาน (Active)
-                  </span>
-                </label>
-              </div>
+            <div className="space-y-2 flex items-end pb-3">
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  {...register("isActive")}
+                  className="w-4 h-4 accent-teal-600 rounded"
+                />
+                <span className="text-sm font-semibold text-slate-700">
+                  เปิดใช้งาน (Active)
+                </span>
+              </label>
             </div>
 
             {/* ── คำอธิบาย ──────────────────────────────────────── */}
