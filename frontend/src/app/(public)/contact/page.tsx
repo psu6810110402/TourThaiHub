@@ -1,6 +1,36 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
 
 export default function ContactPage() {
+  const [formData, setFormData] = useState({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    category: "",
+    message: ""
+  });
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    // Simulate sending data to admin
+    console.log("Sending to admin:", formData);
+    alert("ส่งข้อความถึงผู้ดูแลระบบเรียบร้อยแล้ว");
+    setFormData({
+      firstName: "",
+      lastName: "",
+      email: "",
+      phone: "",
+      category: "",
+      message: ""
+    });
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 pt-28 pb-20 px-4">
       {/* Header */}
@@ -36,29 +66,78 @@ export default function ContactPage() {
 
         {/* Right Panel */}
         <div className="w-full md:w-3/5 p-10 lg:p-16">
-          <form className="space-y-8">
+          <form className="space-y-6" onSubmit={handleSubmit}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <input placeholder="ชื่อจริง" className="border-b py-2" />
-              <input placeholder="นามสกุล" className="border-b py-2" />
+              <input 
+                name="firstName"
+                value={formData.firstName}
+                onChange={handleChange}
+                placeholder="ชื่อจริง" 
+                className="border-b py-2 outline-none focus:border-[#10B981] transition-colors" 
+                required
+              />
+              <input 
+                name="lastName"
+                value={formData.lastName}
+                onChange={handleChange}
+                placeholder="นามสกุล" 
+                className="border-b py-2 outline-none focus:border-[#10B981] transition-colors" 
+                required
+              />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <input
                 type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
                 placeholder="อีเมล"
-                className="border-b py-2"
+                className="border-b py-2 outline-none focus:border-[#10B981] transition-colors"
+                required
               />
               <input
                 type="tel"
+                name="phone"
+                value={formData.phone}
+                onChange={handleChange}
                 placeholder="เบอร์โทร"
-                className="border-b py-2"
+                className="border-b py-2 outline-none focus:border-[#10B981] transition-colors"
+                required
               />
             </div>
 
-            <input placeholder="ข้อความ" className="border-b py-2 w-full" />
+            <div className="flex flex-col">
+              <select 
+                name="category"
+                value={formData.category}
+                onChange={handleChange}
+                className={`border-b py-2 outline-none bg-transparent cursor-pointer focus:border-[#10B981] transition-colors ${!formData.category ? 'text-gray-400' : 'text-black'}`}
+                required
+              >
+                <option value="" disabled className="text-gray-400">เลือกหมวดหมู่การติดต่อ</option>
+                <option value="general" className="text-black">สอบถามข้อมูลทั่วไป</option>
+                <option value="support" className="text-black">แจ้งปัญหาการใช้งาน</option>
+                <option value="payment" className="text-black">ปัญหาการชำระเงิน</option>
+                <option value="feedback" className="text-black">ข้อเสนอแนะ / ติชม</option>
+                <option value="other" className="text-black">อื่นๆ</option>
+              </select>
+            </div>
 
-            <div className="flex justify-end">
-              <button className="bg-[#10B981] text-white px-8 py-3 rounded-lg">
+            <textarea 
+              name="message"
+              value={formData.message}
+              onChange={handleChange}
+              placeholder="ข้อความที่ต้องการส่งถึงผู้ดูแลระบบ" 
+              className="border-b py-2 w-full min-h-[120px] resize-y outline-none focus:border-[#10B981] transition-colors" 
+              required
+            />
+
+            <div className="flex justify-end pt-4">
+              <button 
+                type="submit"
+                className="bg-[#10B981] hover:bg-emerald-600 transition-colors text-white px-8 py-3 rounded-lg font-medium"
+              >
                 ส่งข้อความถึงเรา
               </button>
             </div>
