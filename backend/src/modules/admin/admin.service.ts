@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Role } from '@prisma/client';
 import { RedisService } from '../../shared/redis/redis.service';
@@ -8,12 +8,21 @@ export class AdminService {
   constructor(
     private prisma: PrismaService,
     private redis: RedisService,
-  ) {}
+  ) { }
 
   async updateUserRole(userId: string, newRole: Role) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
       throw new NotFoundException('User not found');
+    }
+
+    if (user.role === 'ADMIN' && newRole === 'CUSTOMER') {
+      const adminCount = await this.prisma.user.count({
+        where: { role: 'ADMIN', deletedAt: null, isActive: true }
+      });
+      if (adminCount <= 1) {
+        throw new BadRequestException('Cannot demote the last active admin.');
+      }
     }
 
     const updatedUser = await this.prisma.user.update({
@@ -136,7 +145,7 @@ export class AdminService {
       by: ['gender'],
       _count: { id: true },
     });
-    
+
     // Formatting for Recharts
     const formattedData = genders.map(g => ({
       name: g.gender,
