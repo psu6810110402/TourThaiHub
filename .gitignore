@@ -13,3 +13,7 @@ files.txt
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+node_modules/
+dist/
+build/
+.env
