@@ -13,7 +13,7 @@ export const adminApi = {
     const response = await api.get('/admin/dashboard/promotions/funnel');
     return response.data;
   },
-  
+
   // Bookings Methods
   getBookings: async (params?: { page?: number; limit?: number; status?: string; paymentStatus?: string; search?: string; tourId?: string }) => {
     const response = await api.get('/bookings/admin', { params });
@@ -31,10 +31,10 @@ export const adminApi = {
     const response = await api.get('/bookings/pending-verification');
     return response.data;
   },
-  
+
   // Tours & Schedules Methods
-  getTours: async (params?: { search?: string }) => {
-    const response = await api.get('/tours', { params });
+  getTours: async (params?: { search?: string; limit?: number; page?: number }) => {
+    const response = await api.get('/tours', { params: { limit: 100, ...params } });
     return response.data;
   },
   getTourById: async (id: string) => {
