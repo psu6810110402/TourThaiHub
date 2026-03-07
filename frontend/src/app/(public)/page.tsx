@@ -7,6 +7,7 @@ import RecommendedTours from "@/components/features/home/RecommendedTours";
 import HighlightSection from "@/components/features/home/HighlightSection";
 import AdditionalTrips from "@/components/features/home/AdditionalTrips";
 import ServiceHighlights from "@/components/features/home/ServiceHighlights";
+import RegionalTours from "@/components/features/home/RegionalTours";
 
 export default function Home() {
   return (
@@ -14,6 +15,7 @@ export default function Home() {
       <HeroSection />
       <QuickSearch />
       <FeaturedTours />
+      <RegionalTours />
       <Promotions />
       <RecommendedTours />
       <HighlightSection />
