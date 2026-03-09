@@ -13,6 +13,8 @@ export interface Tour {
   location: string;
   images: string[]; // JSON string array from DB
   type: string;
+  region?: string;
+  province?: string;
 }
 
 interface TourCardProps {
@@ -40,6 +42,15 @@ export function TourCard({ tour }: TourCardProps) {
     minimumFractionDigits: 0,
   }).format(tour.price);
 
+  const regionMap: Record<string, string> = {
+    NORTH: "ภาคเหนือ",
+    SOUTH: "ภาคใต้",
+    CENTRAL: "ภาคกลาง",
+    NORTHEAST: "ภาคอีสาน",
+  };
+
+  const regionLabel = tour.region ? regionMap[tour.region] || tour.region : null;
+
   return (
     <Card className="group overflow-hidden border-0 shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-white flex flex-col h-full">
       {/* Image Section */}
@@ -51,17 +62,24 @@ export function TourCard({ tour }: TourCardProps) {
           className="object-cover transition-transform duration-500 group-hover:scale-110"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
         />
-        <div className="absolute top-3 right-3 bg-emerald-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md z-10">
-          {tour.type.replace("_", " ")}
+        <div className="absolute top-3 right-3 flex flex-col items-end gap-1 z-10">
+          <div className="bg-emerald-600/90 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
+            {tour.type.replace("_", " ")}
+          </div>
+          {regionLabel && (
+            <div className="bg-orange-500/90 backdrop-blur-sm text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wider">
+              {regionLabel}
+            </div>
+          )}
         </div>
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
       </div>
 
       {/* Content Section */}
       <div className="flex flex-col flex-grow p-5">
-        <div className="flex items-center text-sm text-emerald-600 font-medium mb-2 gap-1">
+        <div className="flex items-center text-sm text-emerald-600 font-medium mb-2 gap-1 line-clamp-1">
           <MapPin size={16} />
-          <span className="line-clamp-1">{tour.location}</span>
+          <span>{tour.province || tour.location}</span>
         </div>
 
         <h3 className="text-xl font-bold text-gray-900 line-clamp-2 mb-2 group-hover:text-emerald-700 transition-colors">
