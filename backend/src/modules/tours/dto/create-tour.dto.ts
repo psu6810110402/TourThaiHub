@@ -76,9 +76,17 @@ export class CreateTourDto {
 
   @IsString()
   @IsOptional()
-  startTime?: string; // เช่น "09:00"
+  startTime?: string; // เช่น "08:00"
 
   @IsString()
   @IsOptional()
   endTime?: string;   // เช่น "17:00"
+
+  @IsString()
+  @IsOptional()
+  startDate?: string; // เช่น "2024-03-20"
+
+  @IsString()
+  @IsOptional()
+  endDate?: string;   // เช่น "2024-03-22"
 }

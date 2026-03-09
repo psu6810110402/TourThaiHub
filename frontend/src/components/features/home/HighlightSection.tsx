@@ -18,7 +18,7 @@ export default function HighlightSection() {
           <div className="absolute top-20 -right-6 w-12 h-12 bg-purple-400/40 rounded-full blur-lg" />
 
           <div className="relative w-80 h-80 md:w-[480px] md:h-[480px] bg-white/10 backdrop-blur-sm p-3 shadow-2xl rounded-[40%_60%_70%_30%/40%_50%_60%_50%] border border-white/20">
-            <div className="w-full h-full overflow-hidden rounded-[38%_62%_68%_32%/38%_52%_58%_48%]">
+            <div className="relative w-full h-full overflow-hidden rounded-[38%_62%_68%_32%/38%_52%_58%_48%]">
               <Image
                 src="/Phuket.png"
                 alt="Phuket Thailand"

@@ -215,4 +215,18 @@ export class BookingsController {
     await this.bookingsService.approveBooking(id, version, req.user.userId);
     return { message: 'Booking approved successfully' };
   }
+
+  // ── Admin: Cancel Booking ──
+  @Post(':id/admin-cancel')
+  @Roles(Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Cancel any booking by admin' })
+  async adminCancelBooking(
+    @Param('id') id: string,
+    @Body() dto: { version: number; reason: string },
+    @Req() req: AuthenticatedRequest,
+  ) {
+    await this.bookingsService.adminCancel(id, dto.reason, dto.version, req.user.userId);
+    return { message: 'Booking cancelled by admin successfully' };
+  }
 }

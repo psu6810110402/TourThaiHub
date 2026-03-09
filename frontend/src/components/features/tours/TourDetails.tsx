@@ -16,6 +16,8 @@ import {
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useBookingStore, ScheduleDetails } from "@/stores/useBookingStore";
+import TourHero from "./TourHero";
+import { getImageUrl } from "@/lib/utils";
 
 interface ItineraryItem {
   time: string;
@@ -44,7 +46,7 @@ interface Tour {
 }
 
 interface TourDetailsProps {
-  tour: Tour;
+  tour: any; // Using any for now to facilitate mock data variety
 }
 
 export function TourDetails({ tour }: TourDetailsProps) {
@@ -64,17 +66,26 @@ export function TourDetails({ tour }: TourDetailsProps) {
 
   const handleBookNow = () => {
     if (tour.schedules && tour.schedules.length > 0) {
-      // Pick the first available schedule for now
-      const availableSchedule = tour.schedules.find(s => s.availableSeats > 0) || tour.schedules[0];
+      // 🛠️ Task 3.1: Calculate available seats if not present
+      const schedulesWithSeats = tour.schedules.map((s: any) => ({
+        ...s,
+        availableSeats: s.availableSeats !== undefined ? s.availableSeats : (s.maxSeats - (s.bookedSeats || 0))
+      }));
+
+      const availableSchedule = schedulesWithSeats.find((s: any) => s.availableSeats > 0) || schedulesWithSeats[0];
       initBooking(availableSchedule.id, availableSchedule);
       router.push(`/tours/${tour.id}/book`);
     } else {
-      // Fallback alert for demo
       alert("ขออภัย ขณะนี้ยังไม่มีรอบเดินทางที่ระบุในระบบ");
     }
   };
 
-  const galleryImages = tour.images || (tour.image ? [tour.image] : Array(8).fill("/placeholder-tour.jpg"));
+  const mainImage = getImageUrl(tour.images?.[0] || tour.image);
+  const galleryImages = Array.isArray(tour.images)
+    ? tour.images.map((img: string) => getImageUrl(img))
+    : (tour.image ? [getImageUrl(tour.image)] : Array(8).fill("https://placehold.co/800x600/e9c46a/ffffff?text=Tour"));
+
+  const tourName = tour.name || tour.title;
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 animate-fade-in bg-white">
@@ -84,7 +95,7 @@ export function TourDetails({ tour }: TourDetailsProps) {
         <ChevronRight className="w-4 h-4" />
         <span className="hover:text-emerald-600 cursor-pointer transition-colors" onClick={() => router.push("/tours")}>ทัวร์ทั้งหมด</span>
         <ChevronRight className="w-4 h-4" />
-        <span className="text-foreground font-medium truncate">{tour.title}</span>
+        <span className="text-foreground font-medium truncate">{tourName}</span>
       </nav>
 
       <div className="grid lg:grid-cols-3 gap-8">
@@ -92,10 +103,10 @@ export function TourDetails({ tour }: TourDetailsProps) {
         <div className="lg:col-span-2 space-y-10">
           {/* Main Photo Area */}
           <div className="group relative aspect-video rounded-3xl overflow-hidden shadow-2xl">
-            {tour.image ? (
+            {mainImage ? (
               <Image
-                src={tour.image}
-                alt={tour.title}
+                src={mainImage}
+                alt={tourName}
                 fill
                 priority
                 className="object-cover transition-transform duration-700 group-hover:scale-105"
@@ -131,7 +142,7 @@ export function TourDetails({ tour }: TourDetailsProps) {
             </div>
 
             <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-              {tour.title}
+              {tourName}
             </h1>
 
             <div className="flex flex-wrap items-center gap-6 text-slate-600">
@@ -168,7 +179,7 @@ export function TourDetails({ tour }: TourDetailsProps) {
               ตารางการเดินทาง
             </h2>
             <div className="space-y-0 pl-3">
-              {displayItinerary.map((item, idx) => (
+              {displayItinerary.map((item: ItineraryItem, idx: number) => (
                 <div key={idx} className="relative pl-8 pb-8 last:pb-0 group">
                   {idx !== displayItinerary.length - 1 && (
                     <div className="absolute left-[7px] top-6 w-[2px] h-full bg-slate-200 group-hover:bg-emerald-200 transition-colors" />
@@ -196,7 +207,7 @@ export function TourDetails({ tour }: TourDetailsProps) {
                 สิ่งที่รวมในแพ็กเกจ
               </h3>
               <ul className="space-y-3">
-                {(tour.included || ["ค่าเรือไป-กลับ", "ประกันภัยการเดินทาง", "อุปกรณ์ดำน้ำ"]).map((item, idx) => (
+                {(tour.included || ["ค่าเรือไป-กลับ", "ประกันภัยการเดินทาง", "อุปกรณ์ดำน้ำ"]).map((item: string, idx: number) => (
                   <li key={idx} className="flex items-start gap-3 text-slate-700 text-sm">
                     <div className="mt-1 w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                     {item}
@@ -211,7 +222,7 @@ export function TourDetails({ tour }: TourDetailsProps) {
                 สิ่งที่ไม่รวมในแพ็กเกจ
               </h3>
               <ul className="space-y-3">
-                {(tour.excluded || ["อาหารและเครื่องดื่ม", "ค่าใช้จ่ายส่วนตัว"]).map((item, idx) => (
+                {(tour.excluded || ["อาหารและเครื่องดื่ม", "ค่าใช้จ่ายส่วนตัว"]).map((item: string, idx: number) => (
                   <li key={idx} className="flex items-start gap-3 text-slate-500 text-sm">
                     <div className="mt-1 w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0" />
                     {item}
@@ -225,7 +236,7 @@ export function TourDetails({ tour }: TourDetailsProps) {
           <section className="space-y-6">
             <h2 className="text-2xl font-bold text-slate-900 border-t pt-8">แกลเลอรีรูปภาพ</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              {galleryImages.map((src, idx) => (
+              {galleryImages.map((src: string, idx: number) => (
                 <div key={idx} className="aspect-square relative rounded-xl overflow-hidden group cursor-pointer shadow-md hover:shadow-xl transition-all">
                   <Image
                     src={src}
@@ -275,19 +286,22 @@ export function TourDetails({ tour }: TourDetailsProps) {
                   </h4>
                   <div className="space-y-2">
                     {tour.schedules && tour.schedules.length > 0 ? (
-                      tour.schedules.map((s, idx) => (
-                        <div key={idx} className="flex items-center justify-between text-xs p-2.5 bg-slate-50 rounded-lg hover:bg-emerald-50 transition-colors group cursor-pointer" onClick={() => {
-                          initBooking(s.id, s);
-                          router.push(`/tours/${tour.id}/book`);
-                        }}>
-                          <span className="font-medium text-slate-700">
-                            {new Date(s.startDate).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
-                          </span>
-                          <span className={`${s.availableSeats > 0 ? 'text-emerald-600' : 'text-rose-500'} font-bold bg-white px-2 py-0.5 rounded-full border border-emerald-100`}>
-                            {s.availableSeats > 0 ? `ว่าง ${s.availableSeats}` : 'เต็ม'}
-                          </span>
-                        </div>
-                      ))
+                      tour.schedules.map((s: any, idx: number) => {
+                        const availableSeats = s.availableSeats !== undefined ? s.availableSeats : (s.maxSeats - (s.bookedSeats || 0));
+                        return (
+                          <div key={idx} className="flex items-center justify-between text-xs p-2.5 bg-slate-50 rounded-lg hover:bg-emerald-50 transition-colors group cursor-pointer" onClick={() => {
+                            initBooking(s.id, { ...s, availableSeats });
+                            router.push(`/tours/${tour.id}/book`);
+                          }}>
+                            <span className="font-medium text-slate-700">
+                              {new Date(s.startDate).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
+                            </span>
+                            <span className={`${availableSeats > 0 ? 'text-emerald-600' : 'text-rose-500'} font-bold bg-white px-2 py-0.5 rounded-full border border-emerald-100`}>
+                              {availableSeats > 0 ? `ว่าง ${availableSeats}` : 'เต็ม'}
+                            </span>
+                          </div>
+                        );
+                      })
                     ) : (
                       <p className="text-xs text-slate-400 italic">ไม่มีรอบเดินทางที่ระบุ</p>
                     )}

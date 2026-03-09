@@ -2,6 +2,7 @@ import Image from "next/image";
 import { MapPin, Clock } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { getImageUrl } from "@/lib/utils";
 
 // Define Tour type locally for now, or import from shared types if available
 export interface Tour {
@@ -11,7 +12,7 @@ export interface Tour {
   price: number;
   duration: string; // e.g., "1 Day"
   location: string;
-  images: string[]; // JSON string array from DB
+  images: string[] | string; // Mixed type handling in getImageUrl
   type: string;
   region?: string;
   province?: string;
@@ -22,18 +23,7 @@ interface TourCardProps {
 }
 
 export function TourCard({ tour }: TourCardProps) {
-  // Parse images if they come as string, or use directly if array
-  let imageUrl = "https://placehold.co/600x400?text=No+Image";
-  if (Array.isArray(tour.images) && tour.images.length > 0) {
-    imageUrl = tour.images[0];
-  } else if (typeof tour.images === "string") {
-    try {
-      const parsed = JSON.parse(tour.images);
-      if (parsed.length > 0) imageUrl = parsed[0];
-    } catch {
-      // console.error("Failed to parse tour images");
-    }
-  }
+  const imageUrl = getImageUrl(tour.images);
 
   // Format price
   const formattedPrice = new Intl.NumberFormat("th-TH", {
