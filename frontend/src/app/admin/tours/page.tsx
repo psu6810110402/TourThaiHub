@@ -25,14 +25,14 @@ import toast from "react-hot-toast";
 
 export default function AdminToursPage() {
   const queryClient = useQueryClient();
-   
+
   const [selectedSchedule, setSelectedSchedule] = useState<any | null>(null);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelProgress, setCancelProgress] = useState<number | null>(null);
   const [cancelStatus, setCancelStatus] = useState<string | null>(null);
-   
+
   const [addScheduleFor, setAddScheduleFor] = useState<any | null>(null);
-   
+
   const [customerListFor, setCustomerListFor] = useState<any | null>(null);
   const [expandedTour, setExpandedTour] = useState<string | null>(null);
   const [tourSearch, setTourSearch] = useState("");
@@ -49,7 +49,7 @@ export default function AdminToursPage() {
   const { data: tours, isLoading } = useQuery({
     queryKey: ["admin", "tours", tourSearch],
     queryFn: () =>
-      adminApi.getTours(tourSearch ? { search: tourSearch } : undefined),
+      adminApi.getTours(tourSearch ? { search: tourSearch, all: true } : { all: true }),
   });
 
   const softDeleteMutation = useMutation({
@@ -58,23 +58,37 @@ export default function AdminToursPage() {
       toast.success("ลบข้อมูลทัวร์เรียบร้อยแล้ว");
       queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
     },
-     
+
     onError: (err: any) =>
       toast.error(err.response?.data?.message || "ไม่สามารถลบข้อมูลทัวร์ได้"),
   });
 
-  const cloneMutation = useMutation({
-    mutationFn: (tourId: string) => adminApi.cloneTour(tourId),
+  const [cloneModalFor, setCloneModalFor] = useState<any | null>(null);
+  const [cloneForm, setCloneForm] = useState({
+    name: "",
+    price: "",
+    category: "",
+    location: "",
+    type: "PACKAGE",
+    startDate: "",
+    endDate: "",
+    startTime: "",
+    endTime: "",
+  });
+
+  const cloneWithDataMutation = useMutation({
+    mutationFn: (data: { id: string; payload: any }) =>
+      adminApi.cloneTourWithData(data.id, data.payload),
     onSuccess: () => {
-      toast.success("โคลนทัวร์สำเร็จ!");
+      toast.success("โคลนและสร้างทัวร์ใหม่สำเร็จ!");
+      setCloneModalFor(null);
       queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
     },
-     
     onError: (err: any) =>
       toast.error(err.response?.data?.message || "โคลนทัวร์ล้มเหลว"),
   });
 
-   
+
   const handleAddSchedule = async (tour: any) => {
     if (!schedStartDate) return toast.error("กรุณาเลือกวันเริ่มต้น");
 
@@ -97,7 +111,7 @@ export default function AdminToursPage() {
       setAddScheduleFor(null);
       resetScheduleForm();
       queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
-       
+
     } catch (err: any) {
       toast.error(
         err.response?.data?.message || err.message || "เกิดข้อผิดพลาด",
@@ -148,7 +162,7 @@ export default function AdminToursPage() {
       };
 
       eventSource.onerror = () => eventSource.close();
-       
+
     } catch (err: any) {
       toast.error(err.response?.data?.message || "ไม่สามารถยกเลิกได้");
       setCancelStatus(null);
@@ -156,7 +170,7 @@ export default function AdminToursPage() {
     }
   };
 
-   
+
   const fetchCustomerList = async (schedule: any, tourName: string) => {
     try {
       const data = await adminApi.getTourBookings(
@@ -278,16 +292,21 @@ export default function AdminToursPage() {
                     </button>
                     <button
                       onClick={() => {
-                        if (
-                          confirm(
-                            `โคลนทัวร์ "${tour.name}" พร้อมข้อมูลทั้งหมด?`,
-                          )
-                        )
-                          cloneMutation.mutate(tour.id);
+                        setCloneModalFor(tour);
+                        setCloneForm({
+                          name: `${tour.name} (Copy)`,
+                          price: String(tour.price),
+                          category: tour.category || "",
+                          location: tour.location || "",
+                          type: tour.type,
+                          startDate: tour.startDate ? new Date(tour.startDate).toISOString().split('T')[0] : "",
+                          endDate: tour.endDate ? new Date(tour.endDate).toISOString().split('T')[0] : "",
+                          startTime: tour.startTime || "08:00",
+                          endTime: tour.endTime || "17:00",
+                        });
                       }}
-                      disabled={cloneMutation.isPending}
-                      className="p-2 text-slate-400 hover:text-purple-600 transition-colors disabled:opacity-50"
-                      title="โคลนทัวร์"
+                      className="p-2 text-slate-400 hover:text-purple-600 transition-colors"
+                      title="โคลนทัวร์และแก้ไข"
                     >
                       <Copy className="w-5 h-5" />
                     </button>
@@ -323,7 +342,7 @@ export default function AdminToursPage() {
                       </div>
 
                       {tour.schedules?.length > 0 ? (
-                         
+
                         tour.schedules.map((sch: any) => (
                           <div
                             key={sch.id}
@@ -645,13 +664,12 @@ export default function AdminToursPage() {
                           </p>
                         </div>
                         <span
-                          className={`px-2 py-0.5 text-xs font-semibold rounded ${
-                            booking.status === "CONFIRMED"
-                              ? "bg-green-100 text-green-700"
-                              : booking.status === "CANCELLED"
-                                ? "bg-red-100 text-red-700"
-                                : "bg-amber-100 text-amber-700"
-                          }`}
+                          className={`px-2 py-0.5 text-xs font-semibold rounded ${booking.status === "CONFIRMED"
+                            ? "bg-green-100 text-green-700"
+                            : booking.status === "CANCELLED"
+                              ? "bg-red-100 text-red-700"
+                              : "bg-amber-100 text-amber-700"
+                            }`}
                         >
                           {booking.status === "CONFIRMED"
                             ? "ยืนยัน"
@@ -746,6 +764,210 @@ export default function AdminToursPage() {
                   เริ่มยกเลิก
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══ Modal: Clone & Edit ═══════════════════════════ */}
+      {cloneModalFor && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-100">
+            <div className="p-8 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+              <div>
+                <h3 className="text-2xl font-black text-slate-900 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center shadow-sm">
+                    <Copy className="w-6 h-6" />
+                  </div>
+                  โคลนทัวร์ใหม่
+                </h3>
+                <p className="text-xs font-black text-slate-400 mt-2 uppercase tracking-widest border-l-4 border-purple-500 pl-3">
+                  ต้นฉบับ: {cloneModalFor.name}
+                </p>
+              </div>
+              <button
+                onClick={() => setCloneModalFor(null)}
+                className="w-10 h-10 flex items-center justify-center hover:bg-white rounded-full transition-colors text-slate-400 hover:text-red-500 shadow-sm border border-transparent hover:border-slate-100"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-8 space-y-6 max-h-[70vh] overflow-y-auto">
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
+                    ชื่อทัวร์ใหม่
+                  </label>
+                  <input
+                    type="text"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 text-slate-900 font-bold focus:bg-white focus:outline-none focus:ring-4 focus:ring-purple-500/10 placeholder:text-slate-300 transition-all shadow-inner"
+                    value={cloneForm.name}
+                    onChange={(e) =>
+                      setCloneForm({ ...cloneForm, name: e.target.value })
+                    }
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
+                      ราคา (บาท)
+                    </label>
+                    <input
+                      type="number"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 text-slate-900 font-bold focus:bg-white focus:outline-none focus:ring-4 focus:ring-purple-500/10 transition-all shadow-inner"
+                      value={cloneForm.price}
+                      onChange={(e) =>
+                        setCloneForm({ ...cloneForm, price: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
+                      หมวดหมู่
+                    </label>
+                    <select
+                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 text-slate-900 font-bold focus:bg-white focus:outline-none focus:ring-4 focus:ring-purple-500/10 transition-all shadow-inner"
+                      value={cloneForm.category}
+                      onChange={(e) =>
+                        setCloneForm({
+                          ...cloneForm,
+                          category: e.target.value,
+                        })
+                      }
+                    >
+                      <option value="CULTURE">วัฒนธรรม</option>
+                      <option value="ADVENTURE">ผจญภัย</option>
+                      <option value="NATURE">ธรรมชาติ</option>
+                      <option value="FOOD">อาหาร</option>
+                      <option value="RELAX">พักผ่อน</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">
+                    สถานที่ / จังหวัด
+                  </label>
+                  <input
+                    type="text"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 text-slate-900 font-bold focus:bg-white focus:outline-none focus:ring-4 focus:ring-purple-500/10 transition-all shadow-inner"
+                    value={cloneForm.location}
+                    onChange={(e) =>
+                      setCloneForm({ ...cloneForm, location: e.target.value })
+                    }
+                  />
+                </div>
+
+                {/* 🕒 Time & Date Settings */}
+                <div className="bg-slate-50 p-6 rounded-3xl border border-slate-100 space-y-4">
+                  <h4 className="text-[10px] font-black text-indigo-500 uppercase tracking-widest flex items-center gap-2">
+                    <Clock className="w-4 h-4" /> ตั้งค่าวันเวลาเริ่มต้น
+                  </h4>
+
+                  {cloneForm.type === "PACKAGE" ? (
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-500 mb-2">
+                          วันที่เริ่ม
+                        </label>
+                        <input
+                          type="date"
+                          className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm font-bold"
+                          value={cloneForm.startDate}
+                          onChange={(e) =>
+                            setCloneForm({
+                              ...cloneForm,
+                              startDate: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-500 mb-2">
+                          วันที่จบ
+                        </label>
+                        <input
+                          type="date"
+                          className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm font-bold"
+                          value={cloneForm.endDate}
+                          onChange={(e) =>
+                            setCloneForm({
+                              ...cloneForm,
+                              endDate: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-500 mb-2">
+                          เวลาเริ่ม
+                        </label>
+                        <input
+                          type="time"
+                          className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm font-bold"
+                          value={cloneForm.startTime}
+                          onChange={(e) =>
+                            setCloneForm({
+                              ...cloneForm,
+                              startTime: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-500 mb-2">
+                          เวลาจบ
+                        </label>
+                        <input
+                          type="time"
+                          className="w-full bg-white border border-slate-200 rounded-xl p-3 text-sm font-bold"
+                          value={cloneForm.endTime}
+                          onChange={(e) =>
+                            setCloneForm({
+                              ...cloneForm,
+                              endTime: e.target.value,
+                            })
+                          }
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="bg-purple-50 rounded-2xl p-4 border border-purple-100 flex gap-3">
+                <AlertCircle className="w-5 h-5 text-purple-500 flex-shrink-0" />
+                <p className="text-xs text-purple-700 font-medium">
+                  ระบบจะคัดลอกข้อมูลส่วนอื่นๆ เช่น รูปภาพ และไฮไลท์
+                  มาจากทัวร์ต้นฉบับให้โดยอัตโนมัติ
+                </p>
+              </div>
+            </div>
+
+            <div className="p-8 bg-slate-50 border-t border-slate-100 flex gap-4">
+              <button
+                onClick={() => setCloneModalFor(null)}
+                className="flex-1 py-4 bg-white border border-slate-200 text-slate-400 font-bold rounded-2xl hover:bg-slate-100 hover:text-slate-600 transition-all uppercase tracking-widest text-[10px]"
+              >
+                ยกเลิก
+              </button>
+              <button
+                onClick={() => {
+                  cloneWithDataMutation.mutate({
+                    id: cloneModalFor.id,
+                    payload: cloneForm
+                  });
+                }}
+                disabled={cloneWithDataMutation.isPending}
+                className="flex-[2] py-4 bg-purple-600 text-white font-black rounded-2xl hover:bg-purple-700 transition-all shadow-xl shadow-purple-600/20 active:scale-95 disabled:opacity-50 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
+              >
+                {cloneWithDataMutation.isPending ? <Loader2 className="animate-spin" /> : "ยืนยันการโคลนทัวร์"}
+              </button>
             </div>
           </div>
         </div>

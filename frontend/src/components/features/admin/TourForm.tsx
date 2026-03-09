@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/card";
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
-import { Plus, Trash2, ImageIcon, Loader2, X, ChevronLeft } from "lucide-react";
+import { Plus, Trash2, ImageIcon, Loader2, X, ChevronLeft, Lightbulb, CheckCircle2, ShieldAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { adminApi } from "@/lib/admin.api";
 import {
@@ -76,6 +76,31 @@ interface TourFormProps {
 const selectClass =
   "flex h-10 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500";
 
+// ── Quick Suggestions ──────────────────────────────────────
+const QUICK_SUGGESTIONS = {
+  HIGHLIGHTS: [
+    "พาเที่ยวครบทุกจุดสำคัญ",
+    "ชมพระอาทิตย์ตกดิน",
+    "อาหารทะเลสดๆ มื้อใหญ่",
+    "ไกด์ท้องถิ่นผู้เชี่ยวชาญ",
+    "เรือสปีดโบ๊ทส่วนตัว",
+    "ถ่ายรูปสวยทุกมุม",
+  ],
+  INCLUDED: [
+    "รถรับ-ส่งโรงแรม",
+    "ประกันคุมครองอุบัติเหตุ",
+    "มัคคุเทศก์ (ไกด์)",
+    "ค่าธรรมเนียมเข้าอุทยาน",
+    "อาหารกลางวัน และน้ำดื่ม",
+  ],
+  EXCLUDED: [
+    "ทิปสำหรับไกด์และคนขับรถ",
+    "ค่าใช้จ่ายส่วนตัวอื่นๆ",
+    "เครื่องดื่มแอลกอฮอล์",
+    "ภาษีมูลค่าเพิ่ม 7%",
+  ],
+};
+
 export default function TourForm({
   initialData,
   isEdit = false,
@@ -87,6 +112,14 @@ export default function TourForm({
   const [included, setIncluded] = useState<string[]>([]);
   const [excluded, setExcluded] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [listModal, setListModal] = useState<{
+    isOpen: boolean;
+    type: "HIGHLIGHTS" | "INCLUDED" | "EXCLUDED";
+    label: string;
+    setter: React.Dispatch<React.SetStateAction<string[]>>;
+    currentItems: string[];
+  } | null>(null);
+  const [modalInput, setModalInput] = useState("");
   const router = useRouter();
 
 
@@ -232,21 +265,29 @@ export default function TourForm({
 
       if (isEdit) {
         // Prepare update payload
+        const { province, ...restData } = data;
+        const finalProvince = provinceEnum || (province && province !== "" ? province : undefined);
+
         const updatePayload = {
-          ...data,
-          province: provinceEnum || data.province,
+          ...restData,
+          province: finalProvince,
           highlights,
           included,
           excluded,
-          removedImages,
           // Ensure dates are passed (even if empty string)
           startDate: data.startDate || "",
           endDate: data.endDate || "",
         };
 
+        // 1. Call Update API (Whitelisted fields only)
         await adminApi.updateTour(initialData!.id, updatePayload);
 
-        // Upload new images if any
+        // 2. Handle Image Removal if any
+        if (removedImages.length > 0) {
+          await adminApi.removeImages(initialData!.id, removedImages);
+        }
+
+        // 3. Upload new images if any
         if (imageFiles.length > 0) {
           const formData = new FormData();
           imageFiles.forEach((file) => formData.append("images", file));
@@ -327,13 +368,27 @@ export default function TourForm({
   };
 
   // ── Add/Remove list items ──────────────────────────────────
-  const handleAddItem = (
+  const openListModal = (
+    type: "HIGHLIGHTS" | "INCLUDED" | "EXCLUDED",
+    label: string,
     setter: React.Dispatch<React.SetStateAction<string[]>>,
     currentItems: string[],
-    label: string,
   ) => {
-    const item = prompt(`กรุณากรอกข้อมูล ${label}:`);
-    if (item && item.trim() !== "") setter([...currentItems, item.trim()]);
+    setListModal({ isOpen: true, type, label, setter, currentItems });
+    setModalInput("");
+  };
+
+  const handleModalAdd = () => {
+    if (modalInput.trim() !== "" && listModal) {
+      listModal.setter((prev) => [...prev, modalInput.trim()]);
+      setModalInput("");
+    }
+  };
+
+  const handleSuggestionClick = (text: string) => {
+    if (listModal) {
+      listModal.setter((prev) => [...prev, text]);
+    }
   };
 
   const handleRemoveItem = (
@@ -606,7 +661,7 @@ export default function TourForm({
                       {existingImages.map((url, idx) => (
                         <div key={idx} className="relative group">
                           <img
-                            src={url}
+                            src={url.startsWith('http') ? url : `${process.env.NEXT_PUBLIC_S3_URL || 'http://localhost:4566/tourthaihub-uploads'}/${url}`}
                             alt={`Tour image ${idx + 1}`}
                             className="w-full h-24 object-cover rounded-lg border border-slate-200"
                           />
@@ -640,10 +695,10 @@ export default function TourForm({
                       }
                     }}
                   />
-                  <p className="text-xs text-slate-400 mt-2">
+                  <p className="text-[10px] text-slate-400 mt-2 font-medium">
                     {isEdit
                       ? "เพิ่มรูปภาพใหม่ (ต่อจากรูปเดิม)"
-                      : "อัปโหลดรูปภาพได้สูงสุด 10 รูป"}
+                      : "แนะนำขนาด 1200x800px • สูงสุด 10 รูป"}
                   </p>
                 </div>
 
@@ -684,7 +739,7 @@ export default function TourForm({
                     size="sm"
                     className="h-8 py-0 border-teal-600 text-teal-600 hover:bg-teal-50"
                     onClick={() =>
-                      handleAddItem(setHighlights, highlights, "จุดเด่น")
+                      openListModal("HIGHLIGHTS", "จุดเด่น", setHighlights, highlights)
                     }
                   >
                     <Plus className="h-3 w-3 mr-1" /> เพิ่ม
@@ -728,7 +783,7 @@ export default function TourForm({
                     size="sm"
                     className="h-8 py-0 border-teal-600 text-teal-600 hover:bg-teal-50"
                     onClick={() =>
-                      handleAddItem(setIncluded, included, "สิ่งที่รวม")
+                      openListModal("INCLUDED", "สิ่งที่รวม", setIncluded, included)
                     }
                   >
                     <Plus className="h-3 w-3 mr-1" /> เพิ่ม
@@ -772,7 +827,7 @@ export default function TourForm({
                     size="sm"
                     className="h-8 py-0 border-teal-600 text-teal-600 hover:bg-teal-50"
                     onClick={() =>
-                      handleAddItem(setExcluded, excluded, "สิ่งที่ไม่รวม")
+                      openListModal("EXCLUDED", "สิ่งที่ไม่รวม", setExcluded, excluded)
                     }
                   >
                     <Plus className="h-3 w-3 mr-1" /> เพิ่ม
@@ -825,6 +880,84 @@ export default function TourForm({
           </form>
         </CardContent>
       </Card>
+
+      {/* ── List Editor Modal ────────────────────────────────── */}
+      {listModal?.isOpen && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden border border-slate-100 animate-in fade-in zoom-in duration-200">
+            <div className="p-6 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
+              <div>
+                <h3 className="text-xl font-black text-slate-900 flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center">
+                    {listModal.type === "HIGHLIGHTS" ? <Lightbulb className="w-5 h-5" /> :
+                      listModal.type === "INCLUDED" ? <CheckCircle2 className="w-5 h-5" /> :
+                        <ShieldAlert className="w-5 h-5" />}
+                  </div>
+                  จัดการ{listModal.label}
+                </h3>
+              </div>
+              <button
+                onClick={() => setListModal(null)}
+                className="w-8 h-8 flex items-center justify-center hover:bg-white rounded-full transition-colors text-slate-400"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              {/* Input section */}
+              <div className="flex gap-2">
+                <Input
+                  className="flex-1 rounded-xl h-12 font-medium"
+                  placeholder={`กรอก${listModal.label}ที่นี่...`}
+                  value={modalInput}
+                  onChange={(e) => setModalInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleModalAdd())}
+                />
+                <Button
+                  type="button"
+                  onClick={handleModalAdd}
+                  className="bg-teal-600 hover:bg-teal-700 h-12 px-6 rounded-xl font-bold"
+                >
+                  เพิ่ม
+                </Button>
+              </div>
+
+              {/* Suggestions Section */}
+              <div className="space-y-3">
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">คำแนะนำยอดนิยม</label>
+                <div className="flex flex-wrap gap-2">
+                  {QUICK_SUGGESTIONS[listModal.type].map((suggest) => (
+                    <button
+                      key={suggest}
+                      type="button"
+                      onClick={() => handleSuggestionClick(suggest)}
+                      className="px-3 py-1.5 bg-white border border-slate-200 rounded-full text-xs font-bold text-slate-600 hover:border-teal-500 hover:text-teal-600 hover:bg-teal-50 transition-all shadow-sm"
+                    >
+                      + {suggest}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-slate-100">
+                <p className="text-[10px] text-slate-400 font-medium italic">
+                  * ข้อมูลที่เพิ่มจะปรากฏในหน้ารายละเอียดทัวร์เพื่อให้ลูกค้าตัดสินใจได้ง่ายขึ้น
+                </p>
+              </div>
+            </div>
+
+            <div className="p-6 bg-slate-50 border-t border-slate-100">
+              <Button
+                onClick={() => setListModal(null)}
+                className="w-full bg-slate-900 hover:bg-slate-800 text-white font-black rounded-xl h-12 uppercase tracking-widest text-xs"
+              >
+                เสร็จเรียบร้อย
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
