@@ -1005,4 +1005,86 @@ export class BookingsService {
       data: enhancedBookings,
     };
   }
+
+  async adminCancel(id: string, reason: string, version: number, adminId: string): Promise<void> {
+    await this.prisma.$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        // 1. Atomic State Transition
+        const updateResult = await tx.booking.updateMany({
+          where: {
+            id,
+            version,
+            status: { not: BookingStatus.CANCELLED },
+          },
+          data: {
+            status: BookingStatus.CANCELLED,
+            cancelledAt: new Date(),
+            updatedByAdminId: adminId,
+            version: { increment: 1 },
+          },
+        });
+
+        if (updateResult.count === 0) {
+          throw new ConflictException('รายการนี้ถูกดำเนินการไปแล้วหรือเวอร์ชันไม่ถูกต้อง');
+        }
+
+        // 2. Fetch Data
+        const booking = await tx.booking.findUniqueOrThrow({
+          where: { id },
+          select: { scheduleId: true, totalPeople: true, promotionId: true },
+        });
+
+        // 3. Release Seats
+        await tx.tourSchedule.updateMany({
+          where: {
+            id: booking.scheduleId,
+            bookedSeats: { gte: booking.totalPeople },
+          },
+          data: {
+            bookedSeats: { decrement: booking.totalPeople },
+            version: { increment: 1 },
+          },
+        });
+
+        // 4. Release Promotion
+        if (booking.promotionId) {
+          await tx.promotion.updateMany({
+            where: {
+              id: booking.promotionId,
+              usedCount: { gt: 0 },
+            },
+            data: {
+              usedCount: { decrement: 1 },
+            },
+          });
+        }
+
+        // 5. Audit Log
+        await tx.auditLog.create({
+          data: {
+            actorId: adminId,
+            entityType: 'Booking',
+            entityId: id,
+            action: 'ADMIN_CANCEL',
+            afterData: { reason, status: 'CANCELLED' },
+          },
+        });
+
+        // 6. Status History
+        await tx.bookingStatusHistory.create({
+          data: {
+            bookingId: id,
+            status: BookingStatus.CANCELLED,
+            changedBy: adminId,
+            note: `ยกเลิกโดยแอดมิน: ${reason}`,
+          },
+        });
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      },
+    );
+
+    await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidation Failed', err));
+  }
 }
