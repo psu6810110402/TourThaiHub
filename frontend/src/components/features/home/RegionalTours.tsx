@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Star, MapPin, Clock, Heart } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { toursApi } from "@/lib/api";
+import { getImageUrl } from "@/lib/utils";
 
 const REGIONS = [
     { id: "NORTH", label: "ภาคเหนือ" },
@@ -73,8 +74,7 @@ export default function RegionalTours() {
             {!isLoading && !isError && tours.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     {tours.map((tour: any) => {
-                        const images = tour.images ? JSON.parse(tour.images as string) : [];
-                        const mainImage = images.length > 0 ? images[0] : "https://placehold.co/800x600/e9c46a/ffffff?text=Tour";
+                        const mainImage = getImageUrl(tour.images);
 
                         return (
                             <Link href={`/tours/${tour.id}`} key={tour.id} className="group bg-white rounded-3xl p-3 border border-gray-100 shadow-sm hover:shadow-xl hover:border-[#00A99D]/20 transition-all duration-500 flex flex-col h-full">
