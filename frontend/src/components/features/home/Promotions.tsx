@@ -20,7 +20,7 @@ export default function CurrentPromotions() {
     };
 
     return (
-        <section className="py-12 px-6 max-w-7xl mx-auto w-full">
+        <section className="py-8 px-6 max-w-7xl mx-auto w-full">
             <div className="flex items-center gap-3 mb-8">
                 <div className="bg-[#00A99D]/10 p-2 rounded-lg">
                     <Tag className="w-5 h-5 text-[#00A99D]" />
@@ -54,8 +54,8 @@ export default function CurrentPromotions() {
                                 <button
                                     onClick={() => copyToClipboard(promo.code)}
                                     className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs transition-all ${copiedCode === promo.code
-                                            ? "bg-green-500 text-white"
-                                            : "bg-[#1E293B] text-white hover:bg-black"
+                                        ? "bg-green-500 text-white"
+                                        : "bg-[#1E293B] text-white hover:bg-black"
                                         }`}
                                 >
                                     {copiedCode === promo.code ? (

@@ -13,7 +13,7 @@ const TOUR_CARDS = [
 
 export default function AdditionalTrips() {
     return (
-        <section className="py-20 px-4 max-w-7xl mx-auto w-full">
+        <section className="py-12 px-4 max-w-7xl mx-auto w-full">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-10 gap-4">
                 <div>
                     <h2 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">ทริปเพิ่มเติม</h2>
