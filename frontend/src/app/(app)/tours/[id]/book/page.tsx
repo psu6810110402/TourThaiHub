@@ -1,6 +1,7 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 // frontend/src/app/(app)/tours/[id]/book/page.tsx
 import BookingForm from "@/components/features/booking/BookingForm";
+import { adminApi } from "@/lib/admin.api";
+import { notFound } from "next/navigation";
 
 const MOCK_TOUR = {
     id: "tour-1",
@@ -22,16 +23,22 @@ const MOCK_TOUR = {
 };
 
 export default async function BookTourPage({ params }: { params: Promise<{ id: string }> }) {
-    const resolvedParams = await params;
+    const { id } = await params;
 
-    // ในระบบจริง จะต้องดึงข้อมูล tour จาก API
-    // const res = await fetch(`http://localhost:3000/api/tours/${resolvedParams.id}`);
-    // const tour = await res.json();
-    const tour = { ...MOCK_TOUR, id: resolvedParams.id };
+    try {
+        const tour = await adminApi.getTourById(id);
 
-    return (
-        <div className="container mx-auto py-12 px-4">
-            <BookingForm tour={tour as any} />
-        </div>
-    );
+        if (!tour) {
+            return notFound();
+        }
+
+        return (
+            <div className="container mx-auto py-12 px-4">
+                <BookingForm tour={tour} />
+            </div>
+        );
+    } catch (error) {
+        console.error("Error fetching tour for booking:", error);
+        return notFound();
+    }
 }
