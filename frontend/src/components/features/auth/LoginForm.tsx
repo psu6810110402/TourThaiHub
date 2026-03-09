@@ -35,7 +35,7 @@ export default function LoginForm() {
 
       // Navigate based on role
       if (response.user.role === "ADMIN") {
-        router.push("/admin/dashboard");
+        router.push("/admin/bookings");
       } else {
         router.push("/");
       }

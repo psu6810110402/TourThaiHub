@@ -2,34 +2,47 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Map,
   Users,
   CalendarCheck,
   Ticket,
-  Settings,
+  ScrollText,
   LogOut,
   ChevronLeft,
   MessageSquare,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
+import { authApi } from "@/lib/api";
 
 const adminRoutes = [
+  { name: "การจอง", href: "/admin/bookings", icon: CalendarCheck },
   { name: "แดชบอร์ด", href: "/admin/dashboard", icon: LayoutDashboard },
   { name: "ทัวร์", href: "/admin/tours", icon: Map },
-  { name: "การจอง", href: "/admin/bookings", icon: CalendarCheck },
   { name: "ผู้ใช้งาน", href: "/admin/users", icon: Users },
   { name: "โปรโมชั่น", href: "/admin/promotions", icon: Ticket },
+  { name: "บันทึกกิจกรรม", href: "/admin/settings", icon: ScrollText },
   { name: "ข้อความติดต่อ", href: "/admin/contacts", icon: MessageSquare },
-  { name: "ตั้งค่าระบบ", href: "/admin/settings", icon: Settings },
 ];
 
 export function AdminSidebar() {
   const pathname = usePathname();
 
   const logout = useAuthStore((state: any) => state.logout);
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    try {
+      await authApi.logout();
+    } catch (error) {
+      console.error("Logout error", error);
+    } finally {
+      logout();
+      router.push("/login");
+    }
+  };
 
   return (
     <aside className="w-64 bg-slate-900 flex flex-col min-h-screen text-slate-300 transition-all duration-300 fixed md:relative z-20">
@@ -88,7 +101,7 @@ export function AdminSidebar() {
         </Link>
 
         <button
-          onClick={logout}
+          onClick={handleLogout}
           className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg transition-colors"
         >
           <LogOut className="w-5 h-5" />

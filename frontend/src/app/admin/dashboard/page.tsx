@@ -14,6 +14,7 @@ import {
   ChevronRight,
   CheckCircle2,
   XCircle,
+  ShieldAlert,
 } from "lucide-react";
 import {
   BarChart,
@@ -104,6 +105,13 @@ export default function AdminDashboardPage() {
     refetchInterval: 30_000,
   });
 
+  // 5. Fetch Pending Verifications (for the new section)
+  const { data: pendingBookings, isLoading: isPendingLoading } = useQuery({
+    queryKey: ["admin", "pending-verifications"],
+    queryFn: adminApi.getPendingVerification,
+    refetchInterval: 15_000,
+  });
+
   const recentBookings = recentBookingsData?.data || [];
 
   // Approve Mutation
@@ -155,7 +163,7 @@ export default function AdminDashboardPage() {
     rejectMutation.mutate({ bookingId, version, reason });
   };
 
-  if (isKpisLoading || isDemoLoading || isFunnelLoading || isBookingsLoading) {
+  if (isKpisLoading || isDemoLoading || isFunnelLoading || isBookingsLoading || isPendingLoading) {
     return (
       <div className="flex justify-center items-center py-20">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -233,115 +241,60 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* ── การจองล่าสุด (Recent Bookings — matching screenshot) ── */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-        {/* Section Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-50">
-          <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-            📋 การจองล่าสุด
-          </h2>
-          <Link
-            href="/admin/bookings"
-            className="text-sm font-semibold text-cyan-500 hover:text-cyan-600 flex items-center gap-1 transition"
-          >
-            ดูทั้งหมด
-            <ChevronRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        {/* Booking List */}
-        <div className="divide-y divide-gray-50">
-          {recentBookings.length === 0 ? (
-            <div className="flex items-center justify-center py-16 text-gray-400 text-sm">
-              ยังไม่มีการจอง
-            </div>
-          ) : (
-            recentBookings.map((booking: any) => {
-              const badge = getStatusBadge(
-                booking.status,
-                booking.paymentStatus,
-              );
-              const isPending =
-                booking.paymentStatus === "PENDING_VERIFICATION";
+      {/* ── Pending Verifications (Priority Alerts) ── */}
+      {pendingBookings && pendingBookings.length > 0 && (
+        <div className="bg-amber-50/50 border border-amber-200 rounded-2xl overflow-hidden mb-6">
+          <div className="px-6 py-4 border-b border-amber-100 flex items-center justify-between bg-amber-50">
+            <h2 className="text-lg font-bold text-amber-900 flex items-center gap-2">
+              <ShieldAlert className="w-5 h-5 text-amber-600" />
+              🔔 การจองที่รอการตรวจสอบ ({pendingBookings.length})
+            </h2>
+            <Link
+              href="/admin/bookings?paymentStatus=PENDING_VERIFICATION"
+              className="text-sm font-semibold text-amber-700 hover:text-amber-800 flex items-center gap-1 transition"
+            >
+              จัดการเร่งด่วน
+              <ChevronRight className="w-4 h-4" />
+            </Link>
+          </div>
+          <div className="divide-y divide-amber-100/50">
+            {pendingBookings.map((booking: any) => {
               const displayName =
                 booking.contactName ||
                 `${booking.user?.firstName || ""} ${booking.user?.lastName || ""}`.trim() ||
                 "ไม่ระบุชื่อ";
-              const tourName =
-                booking.tourNameSnapshot ||
-                booking.schedule?.tour?.name ||
-                "ไม่ระบุทัวร์";
 
               return (
-                <div
-                  key={booking.id}
-                  className="flex items-center gap-4 px-6 py-4 hover:bg-gray-50/50 transition-colors"
-                >
-                  {/* Avatar */}
-                  <div className="w-12 h-12 bg-sky-50 rounded-full flex items-center justify-center text-2xl flex-shrink-0">
+                <div key={booking.id} className="flex items-center gap-4 px-6 py-4 hover:bg-amber-100/30 transition-colors">
+                  <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center text-xl">
                     {getAvatarEmoji(displayName)}
                   </div>
-
-                  {/* Name & Tour */}
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-gray-800 text-base truncate">
-                      {displayName}
-                    </p>
-                    <p className="text-sm text-gray-400 truncate">
-                      {tourName.length > 25
-                        ? tourName.slice(0, 25) + "..."
-                        : tourName}
+                    <p className="font-bold text-amber-900 text-sm truncate">{displayName}</p>
+                    <p className="text-xs text-amber-700 truncate">
+                      {booking.schedule?.tour?.name || booking.tourNameSnapshot || "ไม่ระบุทัวร์"}
                     </p>
                   </div>
-
-                  {/* Status Badge + Price */}
-                  <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                    <span
-                      className={`
-                        px-3 py-1 rounded-full text-xs font-semibold border
-                        ${badge.bg} ${badge.text} ${badge.border}
-                      `}
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleApprove(booking.id, booking.version)}
+                      className="px-3 py-1.5 bg-emerald-500 text-white text-xs font-bold rounded-lg hover:bg-emerald-600 transition shadow-sm"
                     >
-                      {badge.label}
-                    </span>
-                    <span className="text-base font-bold text-cyan-500">
-                      ฿{Number(booking.netPrice || 0).toLocaleString()}
-                    </span>
+                      อนุมัติ
+                    </button>
+                    <button
+                      onClick={() => handleReject(booking.id, booking.version)}
+                      className="px-3 py-1.5 bg-red-500 text-white text-xs font-bold rounded-lg hover:bg-red-600 transition shadow-sm"
+                    >
+                      ปฏิเสธ
+                    </button>
                   </div>
-
-                  {/* Action Buttons — only for pending */}
-                  {isPending && (
-                    <div className="flex items-center gap-2 flex-shrink-0 ml-2">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleApprove(booking.id, booking.version);
-                        }}
-                        disabled={approveMutation.isPending}
-                        className="w-9 h-9 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-500 rounded-full flex items-center justify-center transition disabled:opacity-50"
-                        title="อนุมัติ"
-                      >
-                        <CheckCircle2 className="w-5 h-5" />
-                      </button>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleReject(booking.id, booking.version);
-                        }}
-                        disabled={rejectMutation.isPending}
-                        className="w-9 h-9 bg-red-50 hover:bg-red-100 border border-red-200 text-red-400 rounded-full flex items-center justify-center transition disabled:opacity-50"
-                        title="ปฏิเสธ"
-                      >
-                        <XCircle className="w-5 h-5" />
-                      </button>
-                    </div>
-                  )}
                 </div>
               );
-            })
-          )}
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ── Charts Row ─────────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

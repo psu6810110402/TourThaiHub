@@ -35,6 +35,7 @@ export class ToursController {
     @Query('region') region?: string,
     @Query('province') province?: string,
     @Query('search') search?: string,
+    @Query('all') all?: string,
   ) {
     return this.toursService.findAll({
       page: page ? parseInt(page, 10) : undefined,
@@ -43,6 +44,7 @@ export class ToursController {
       region,
       province,
       search,
+      all: all === 'true',
     });
   }
 
@@ -92,6 +94,16 @@ export class ToursController {
   @Roles(Role.ADMIN)
   async cloneTour(@Param('id') tourId: string) {
     return this.toursService.cloneTour(tourId);
+  }
+
+  @Post(':id/clone-custom')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  async cloneTourWithData(
+    @Param('id') tourId: string,
+    @Body() data: Partial<CreateTourDto>,
+  ) {
+    return this.toursService.cloneWithData(tourId, data);
   }
 
   // ── Tour Image Management ────────────────────────────────
