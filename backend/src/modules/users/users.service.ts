@@ -1,5 +1,5 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
-import { UpdateUserDto, UpdateUserProfileDto, ChangePasswordDto } from './users.dto';
+import { UpdateUserDto, UpdateUserProfileDto, ChangePasswordDto, UpdateUserRoleDto } from './users.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
 
@@ -109,5 +109,51 @@ export class UsersService {
       data: { deletedAt: new Date() }
     });
     return { success: true };
+  }
+
+  async updateUserRole(id: string, updateUserRoleDto: UpdateUserRoleDto, actionByAdminId: string) {
+    const userToUpdate = await this.prisma.user.findUnique({
+      where: { id, deletedAt: null }
+    });
+
+    if (!userToUpdate) {
+      throw new NotFoundException('User not found');
+    }
+
+    // Prevent demoting if they are the only Admin active
+    if (userToUpdate.role === 'ADMIN' && updateUserRoleDto.role === 'CUSTOMER') {
+      const adminCount = await this.prisma.user.count({
+        where: { role: 'ADMIN', deletedAt: null, isActive: true }
+      });
+      if (adminCount <= 1) {
+        throw new BadRequestException('Cannot demote the last active admin.');
+      }
+    }
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id },
+      data: { role: updateUserRoleDto.role },
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        role: true,
+      }
+    });
+
+    // Automatically create an audit log
+    await this.prisma.auditLog.create({
+      data: {
+        actorId: actionByAdminId,
+        entityType: 'User',
+        entityId: id,
+        action: 'UPDATE_ROLE',
+        beforeData: { role: userToUpdate.role },
+        afterData: { role: updateUserRoleDto.role },
+      }
+    });
+
+    return updatedUser;
   }
 }
