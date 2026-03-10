@@ -85,7 +85,6 @@ export class BookingsService {
     const booking = await this.withRetry(() =>
       this.prisma.$transaction(
         async (tx: Prisma.TransactionClient) => {
-          // 1. Fetch Schedule + Tour (S1: Server-side pricing)
           const schedule = await tx.tourSchedule.findUnique({
             where: { id: scheduleId },
             include: {
@@ -107,11 +106,10 @@ export class BookingsService {
             throw new ConflictException('ทัวร์นี้ถูกปิดใช้งานแล้ว');
           }
 
-          if (schedule.startDate < new Date()) {
+          if (schedule.startDate && schedule.startDate < new Date()) {
             throw new ConflictException('รอบทัวร์นี้เลยกำหนดแล้ว');
           }
 
-          // Validate attendees count matches totalPeople
           if (attendees.length !== totalPeople) {
             throw new ConflictException(
               `จำนวนผู้เดินทาง (${attendees.length}) ไม่ตรงกับจำนวนที่ระบุ (${totalPeople})`,
@@ -122,7 +120,7 @@ export class BookingsService {
           const seatResult = await tx.tourSchedule.updateMany({
             where: {
               id: scheduleId,
-              bookedSeats: { lte: schedule.maxSeats - totalPeople }, // Guard: prevent overselling
+              bookedSeats: { lte: schedule.maxSeats - totalPeople },
             },
             data: {
               bookedSeats: { increment: totalPeople },
@@ -211,7 +209,7 @@ export class BookingsService {
               netPrice,
               pricePerPersonSnapshot: pricePerPerson,
               tourNameSnapshot: schedule.tour.name,
-              scheduleDateSnapshot: schedule.startDate,
+              scheduleDateSnapshot: schedule.startDate ?? new Date(),
               contactName,
               contactPhone,
               contactEmail,
@@ -745,7 +743,7 @@ export class BookingsService {
 
         if (result.count === 0) {
           throw new ConflictException(
-            'ข้อมูลบิลนี้ถูกทำรายการโดยแอดมินท่านอื่นไปแล้ว หรือสถานะไม่ถูกต้อง กรุณารีเฟรช',
+            'รายการนี้ถูกดำเนินการไปแล้วโดยแอดมินท่านอื่น กรุณารีเฟรชหน้าจอ',
           );
         }
 
@@ -857,7 +855,7 @@ export class BookingsService {
 
         if (result.count === 0) {
           throw new ConflictException(
-            'ไม่สามารถอนุมัติได้ ข้อมูลเวอร์ชันไม่ตรงกัน หรือรายการถูกจัดการไปแล้ว',
+            'รายการนี้ถูกดำเนินการไปแล้วโดยแอดมินท่านอื่น กรุณารีเฟรชหน้าจอ',
           );
         }
 
@@ -1006,5 +1004,87 @@ export class BookingsService {
       success: true,
       data: enhancedBookings,
     };
+  }
+
+  async adminCancel(id: string, reason: string, version: number, adminId: string): Promise<void> {
+    await this.prisma.$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        // 1. Atomic State Transition
+        const updateResult = await tx.booking.updateMany({
+          where: {
+            id,
+            version,
+            status: { not: BookingStatus.CANCELLED },
+          },
+          data: {
+            status: BookingStatus.CANCELLED,
+            cancelledAt: new Date(),
+            updatedByAdminId: adminId,
+            version: { increment: 1 },
+          },
+        });
+
+        if (updateResult.count === 0) {
+          throw new ConflictException('รายการนี้ถูกดำเนินการไปแล้วหรือเวอร์ชันไม่ถูกต้อง');
+        }
+
+        // 2. Fetch Data
+        const booking = await tx.booking.findUniqueOrThrow({
+          where: { id },
+          select: { scheduleId: true, totalPeople: true, promotionId: true },
+        });
+
+        // 3. Release Seats
+        await tx.tourSchedule.updateMany({
+          where: {
+            id: booking.scheduleId,
+            bookedSeats: { gte: booking.totalPeople },
+          },
+          data: {
+            bookedSeats: { decrement: booking.totalPeople },
+            version: { increment: 1 },
+          },
+        });
+
+        // 4. Release Promotion
+        if (booking.promotionId) {
+          await tx.promotion.updateMany({
+            where: {
+              id: booking.promotionId,
+              usedCount: { gt: 0 },
+            },
+            data: {
+              usedCount: { decrement: 1 },
+            },
+          });
+        }
+
+        // 5. Audit Log
+        await tx.auditLog.create({
+          data: {
+            actorId: adminId,
+            entityType: 'Booking',
+            entityId: id,
+            action: 'ADMIN_CANCEL',
+            afterData: { reason, status: 'CANCELLED' },
+          },
+        });
+
+        // 6. Status History
+        await tx.bookingStatusHistory.create({
+          data: {
+            bookingId: id,
+            status: BookingStatus.CANCELLED,
+            changedBy: adminId,
+            note: `ยกเลิกโดยแอดมิน: ${reason}`,
+          },
+        });
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      },
+    );
+
+    await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidation Failed', err));
   }
 }

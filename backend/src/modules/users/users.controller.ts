@@ -1,8 +1,11 @@
 import { Controller, Get, Param, Patch, Body, Delete, UseGuards, Req } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { Role } from '@prisma/client';
 import { AuthenticatedRequest } from '../../shared/types/request.types';
 import { UsersService } from './users.service';
-import { UpdateUserDto, UpdateUserProfileDto, ChangePasswordDto } from './users.dto';
+import { UpdateUserDto, UpdateUserProfileDto, ChangePasswordDto, UpdateUserRoleDto } from './users.dto';
 
 @Controller('users')
 export class UsersController {
@@ -57,5 +60,17 @@ export class UsersController {
   async remove(@Param('id') id: string) {
     const result = await this.usersService.remove(id);
     return { message: `Delete user ${id}`, data: result };
+  }
+
+  @Patch(':id/role')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  async updateRole(
+    @Param('id') id: string,
+    @Body() updateUserRoleDto: UpdateUserRoleDto,
+    @Req() req: AuthenticatedRequest
+  ) {
+    const user = await this.usersService.updateUserRole(id, updateUserRoleDto, req.user.userId);
+    return { message: `User role updated successfully`, data: user };
   }
 }

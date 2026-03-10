@@ -76,11 +76,10 @@ const Navbar = () => {
   return (
     <>
       <nav
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          scrolled
-            ? "bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm"
-            : "bg-transparent"
-        }`}
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${scrolled
+          ? "bg-white/95 backdrop-blur-sm border-b border-gray-200 shadow-sm"
+          : "bg-transparent"
+          }`}
       >
         <div className="max-w-7xl mx-auto px-6 md:px-8 h-16 flex items-center justify-between">
           {/* Logo */}
@@ -94,9 +93,8 @@ const Navbar = () => {
               className="object-contain"
             />
             <span
-              className={`font-bold text-xl transition-colors duration-300 ${
-                scrolled ? "text-[#0B1F3B]" : "text-white"
-              }`}
+              className={`font-bold text-xl transition-colors duration-300 ${scrolled ? "text-[#0B1F3B]" : "text-white"
+                }`}
             >
               TourThaiHub
             </span>
@@ -109,9 +107,8 @@ const Navbar = () => {
                 <li key={link.href} className="whitespace-nowrap">
                   <Link
                     href={link.href}
-                    className={`transition-colors duration-200 hover:text-emerald-400 ${
-                      scrolled ? "text-gray-600" : "text-white/90"
-                    }`}
+                    className={`transition-colors duration-200 hover:text-emerald-400 ${scrolled ? "text-gray-600" : "text-white/90"
+                      }`}
                   >
                     {link.label}
                   </Link>
@@ -127,11 +124,10 @@ const Navbar = () => {
                 <div className="relative">
                   <button
                     onClick={() => setDropdownOpen(!dropdownOpen)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-full transition-colors ${
-                      scrolled
-                        ? "hover:bg-gray-100 text-gray-700"
-                        : "hover:bg-white/10 text-white"
-                    }`}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-full transition-colors ${scrolled
+                      ? "hover:bg-gray-100 text-gray-700"
+                      : "hover:bg-white/10 text-white"
+                      }`}
                   >
                     <div className="w-8 h-8 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold text-sm">
                       {user.firstName?.charAt(0) || "U"}
@@ -166,7 +162,7 @@ const Navbar = () => {
 
                       {user.role === "ADMIN" && (
                         <Link
-                          href="/admin/dashboard"
+                          href="/admin/bookings"
                           onClick={() => setDropdownOpen(false)}
                           className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-slate-50 transition-colors"
                         >
@@ -198,25 +194,21 @@ const Navbar = () => {
           {/* Mobile Hamburger */}
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className={`md:hidden flex flex-col items-center justify-center w-10 h-10 rounded-lg transition-colors ${
-              scrolled ? "text-gray-700" : "text-white"
-            }`}
+            className={`md:hidden flex flex-col items-center justify-center w-10 h-10 rounded-lg transition-colors ${scrolled ? "text-gray-700" : "text-white"
+              }`}
             aria-label="Toggle menu"
           >
             <span
-              className={`block w-5 h-0.5 rounded-full transition-all duration-300 ${
-                scrolled ? "bg-gray-700" : "bg-white"
-              } ${mobileOpen ? "rotate-45 translate-y-1.5" : ""}`}
+              className={`block w-5 h-0.5 rounded-full transition-all duration-300 ${scrolled ? "bg-gray-700" : "bg-white"
+                } ${mobileOpen ? "rotate-45 translate-y-1.5" : ""}`}
             />
             <span
-              className={`block w-5 h-0.5 rounded-full my-1 transition-all duration-300 ${
-                scrolled ? "bg-gray-700" : "bg-white"
-              } ${mobileOpen ? "opacity-0" : ""}`}
+              className={`block w-5 h-0.5 rounded-full my-1 transition-all duration-300 ${scrolled ? "bg-gray-700" : "bg-white"
+                } ${mobileOpen ? "opacity-0" : ""}`}
             />
             <span
-              className={`block w-5 h-0.5 rounded-full transition-all duration-300 ${
-                scrolled ? "bg-gray-700" : "bg-white"
-              } ${mobileOpen ? "-rotate-45 -translate-y-1.5" : ""}`}
+              className={`block w-5 h-0.5 rounded-full transition-all duration-300 ${scrolled ? "bg-gray-700" : "bg-white"
+                } ${mobileOpen ? "-rotate-45 -translate-y-1.5" : ""}`}
             />
           </button>
         </div>
@@ -224,11 +216,10 @@ const Navbar = () => {
 
       {/* Mobile Menu Overlay */}
       <div
-        className={`fixed inset-0 z-40 md:hidden transition-all duration-300 ${
-          mobileOpen
-            ? "opacity-100 pointer-events-auto"
-            : "opacity-0 pointer-events-none"
-        }`}
+        className={`fixed inset-0 z-40 md:hidden transition-all duration-300 ${mobileOpen
+          ? "opacity-100 pointer-events-auto"
+          : "opacity-0 pointer-events-none"
+          }`}
       >
         {/* Backdrop */}
         <div
@@ -238,9 +229,8 @@ const Navbar = () => {
 
         {/* Slide-in Panel */}
         <div
-          className={`absolute top-0 right-0 w-72 h-full bg-white shadow-2xl transition-transform duration-300 ${
-            mobileOpen ? "translate-x-0" : "translate-x-full"
-          }`}
+          className={`absolute top-0 right-0 w-72 h-full bg-white shadow-2xl transition-transform duration-300 ${mobileOpen ? "translate-x-0" : "translate-x-full"
+            }`}
         >
           <div className="flex flex-col pt-20 px-6">
             {NAV_LINKS.map((link) => (
@@ -280,7 +270,7 @@ const Navbar = () => {
 
                   {user.role === "ADMIN" && (
                     <Link
-                      href="/admin/dashboard"
+                      href="/admin/bookings"
                       onClick={() => setMobileOpen(false)}
                       className="flex items-center gap-3 px-4 py-3 text-emerald-700 bg-emerald-50 rounded-xl font-medium"
                     >

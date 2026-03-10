@@ -15,6 +15,7 @@ interface FindAllOptions {
   search?: string;
   startTime?: string;
   endDate?: string;
+  all?: boolean;
 }
 
 @Injectable()
@@ -42,7 +43,10 @@ export class ToursService {
     }
 
     // Build where clause
-    const where: Record<string, unknown> = { deletedAt: null, isActive: true };
+    const where: Record<string, any> = { deletedAt: null };
+    if (!options.all) {
+      where.isActive = true;
+    }
     if (category) where.category = category;
     if (region) where.region = region;
     if (province) where.province = { contains: province };
@@ -159,6 +163,7 @@ export class ToursService {
   }
 
   async create(data: CreateTourDto, files: Express.Multer.File[]) {
+    // 1. จัดการเรื่องรูปภาพ (Task 4.4 - Image Upload)
     const uploadedImages: string[] = [];
     if (files && files.length > 0) {
       for (const file of files) {
@@ -167,20 +172,51 @@ export class ToursService {
       }
     }
 
+    // 2. แยกข้อมูลวันที่ออกมาจัดการเป็นพิเศษ (Task 2.3 - Fix 500 Error)
+    const { startDate, endDate, ...restData } = data;
+
     const result = await this.prisma.tour.create({
       data: {
-        ...data,
+        ...restData,
+        // แปลงข้อมูลตัวเลขให้ถูกต้อง
+        price: Number(data.price),
+        minPeople: Number(data.minPeople) || 1,
+        maxPeople: Number(data.maxPeople) || 10,
+
+        // จัดการค่า Boolean
+        isActive: String(data.isActive) === 'true',
+
+        // จัดการข้อมูลจังหวัดและเวลา
         province: data.province,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        images: JSON.stringify(uploadedImages),
-        highlights: JSON.stringify(data.highlights || []),
-        included: JSON.stringify(data.included || []),
-        excluded: JSON.stringify(data.excluded || []),
+        startTime: data.startTime || null,
+        endTime: data.endTime || null,
+
+        // แปลง String วันที่เป็น Date Object หรือ null เพื่อป้องกัน Error 500
+        startDate: (startDate && startDate !== "") ? new Date(startDate) : null,
+        endDate: (endDate && endDate !== "") ? new Date(endDate) : null,
+
+        // จัดการ Array และรูปภาพ
+        images: uploadedImages,
+        highlights: typeof data.highlights === 'string' ? JSON.parse(data.highlights) : (data.highlights || []),
+        included: typeof data.included === 'string' ? JSON.parse(data.included) : (data.included || []),
+        excluded: typeof data.excluded === 'string' ? JSON.parse(data.excluded) : (data.excluded || []),
+
+        // 🛠️ Task 3.1: สร้างตารางเวลา (Schedule) เบื้องต้นหากมีระบุวันที่มา
+        schedules: (startDate && startDate !== "") ? {
+          create: {
+            startDate: new Date(startDate),
+            endDate: (endDate && endDate !== "") ? new Date(endDate) : new Date(startDate),
+            startTime: data.startTime || "08:00",
+            endTime: data.endTime || "17:00",
+            maxSeats: Number(data.maxPeople) || 10,
+            price: Number(data.price),
+            status: 'AVAILABLE',
+          }
+        } : undefined,
       },
     });
 
-    // Invalidate list cache
+    // 3. ล้าง Cache (Task 2.3)
     await this.invalidateTourCache();
 
     return result;
@@ -206,15 +242,23 @@ export class ToursService {
     const tour = await this.prisma.tour.findUnique({ where: { id } });
     if (!tour) throw new NotFoundException('Tour not found');
 
-    const { highlights, included, excluded, images, ...rest } = data;
+    const { highlights, included, excluded, images, startDate, endDate, ...rest } = data;
 
     const updateData: Record<string, unknown> = { ...rest };
-    if (highlights) updateData.highlights = JSON.stringify(highlights);
-    if (included) updateData.included = JSON.stringify(included);
-    if (excluded) updateData.excluded = JSON.stringify(excluded);
-    if (images) updateData.images = JSON.stringify(images);
 
-    // Also handle startTime and endTime if provided in the update
+    if (highlights) updateData.highlights = highlights;
+    if (included) updateData.included = included;
+    if (excluded) updateData.excluded = excluded;
+    if (images) updateData.images = images;
+
+    // Handle Dates safely
+    if (startDate !== undefined) {
+      updateData.startDate = (startDate && startDate !== "") ? new Date(startDate) : null;
+    }
+    if (endDate !== undefined) {
+      updateData.endDate = (endDate && endDate !== "") ? new Date(endDate) : null;
+    }
+
     if (data.startTime !== undefined) updateData.startTime = data.startTime;
     if (data.endTime !== undefined) updateData.endTime = data.endTime;
 
@@ -338,24 +382,41 @@ export class ToursService {
 
     if (!original) throw new NotFoundException('ไม่พบทัวร์ต้นฉบับ');
 
+    return this.cloneWithData(tourId, {
+      name: `${original.name} (Copy)`,
+      isActive: false,
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // Admin: Clone Tour with custom data
+  // ═══════════════════════════════════════════════════════════
+  async cloneWithData(tourId: string, data: Partial<CreateTourDto>) {
+    const original = await this.prisma.tour.findUnique({
+      where: { id: tourId },
+      include: { schedules: true },
+    });
+
+    if (!original) throw new NotFoundException('ไม่พบทัวร์ต้นฉบับ');
+
     const cloned = await this.prisma.tour.create({
       data: {
-        name: `${original.name} (Copy)`,
-        description: original.description,
-        price: original.price,
-        duration: original.duration,
-        location: original.location,
-        images: original.images as Prisma.InputJsonValue,
-        highlights: original.highlights as Prisma.InputJsonValue,
-        included: original.included as Prisma.InputJsonValue,
-        excluded: original.excluded as Prisma.InputJsonValue,
-        type: original.type,
-        category: original.category,
-        province: original.province,
-        region: original.region,
-        minPeople: original.minPeople,
-        maxPeople: original.maxPeople,
-        isActive: false, // ปิดไว้ก่อนจนกว่าจะตั้งค่ารอบเสร็จ
+        name: data.name || `${original.name} (Copy)`,
+        description: data.description || original.description,
+        price: data.price !== undefined ? Number(data.price) : original.price,
+        duration: data.duration || original.duration,
+        location: data.location || original.location,
+        images: (data as any).images || original.images,
+        highlights: data.highlights || original.highlights as Prisma.InputJsonValue,
+        included: data.included || original.included as Prisma.InputJsonValue,
+        excluded: data.excluded || original.excluded as Prisma.InputJsonValue,
+        type: data.type || original.type,
+        category: data.category || original.category,
+        province: data.province || original.province,
+        region: data.region || original.region,
+        minPeople: data.minPeople !== undefined ? Number(data.minPeople) : original.minPeople,
+        maxPeople: data.maxPeople !== undefined ? Number(data.maxPeople) : original.maxPeople,
+        isActive: data.isActive !== undefined ? data.isActive : false,
         schedules: {
           create: original.schedules.map((schedule) => ({
             startDate: schedule.startDate,
@@ -363,8 +424,8 @@ export class ToursService {
             timeSlotName: schedule.timeSlotName,
             startTime: schedule.startTime,
             endTime: schedule.endTime,
-            maxSeats: schedule.maxSeats,
-            price: schedule.price,
+            maxSeats: data.maxPeople !== undefined ? Number(data.maxPeople) : schedule.maxSeats,
+            price: data.price !== undefined ? Number(data.price) : schedule.price,
             status: 'AVAILABLE',
           })),
         },
@@ -379,6 +440,7 @@ export class ToursService {
       data: cloned,
     };
   }
+
 
   // ── Cache Invalidation ──
   private async invalidateTourCache(tourId?: string) {
