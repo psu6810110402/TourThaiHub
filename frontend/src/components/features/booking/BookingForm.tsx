@@ -5,8 +5,7 @@ import { useEffect } from "react";
 import { useBookingStore } from "@/stores/useBookingStore";
 import { Step1Contact } from "./Attendees";
 import { Step2TourSelection } from "./SeatSelection";
-import { Step3Payment } from "./Payment";
-import { Step4Confirmation } from "./Confirmation";
+import { Step3Confirmation } from "./Confirmation"; // Merged Payment & Confirmation
 import { Check, ChevronRight } from "lucide-react";
 
 interface Tour {
@@ -36,10 +35,9 @@ export default function BookingForm({ tour }: { tour: Tour }) {
   }, [reset]);
 
   const steps = [
-    { num: 1, label: "ที่อยู่" },
+    { num: 1, label: "ข้อมูลติดต่อ" },
     { num: 2, label: "รายละเอียด" },
-    { num: 3, label: "ชำระเงิน" },
-    { num: 4, label: "ยืนยัน" }
+    { num: 3, label: "ชำระเงิน & ยืนยัน" }
   ];
 
   return (
@@ -84,8 +82,7 @@ export default function BookingForm({ tour }: { tour: Tour }) {
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 flex-1">
             {step === 1 && <Step1Contact />}
             {step === 2 && <Step2TourSelection tour={tour} />}
-            {step === 3 && <Step3Payment />}
-            {step === 4 && <Step4Confirmation tour={tour} />}
+            {step === 3 && <Step3Confirmation tour={tour} />}
           </div>
         </div>
 

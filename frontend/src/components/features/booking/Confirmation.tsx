@@ -1,8 +1,7 @@
 "use client";
 
 import { useBookingStore } from "@/stores/useBookingStore";
-import { Button } from "@/components/ui/button";
-import { CheckCircle2, Phone, Mail, User, Landmark, MapPin, Calendar, Clock, Edit3, ClipboardCheck, ChevronRight, Sparkles, CreditCard, ScanQrCode, MoreHorizontal, RefreshCw } from "lucide-react";
+import { CheckCircle2, Phone, Mail, User, Landmark, MapPin, Calendar, Clock, Edit3, ClipboardCheck, ChevronRight, Sparkles, CreditCard, ScanQrCode, MoreHorizontal, RefreshCw, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { th } from "date-fns/locale";
@@ -11,7 +10,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { getImageUrl } from "@/lib/utils";
 
-export const Step4Confirmation = ({ tour }: { tour: any }) => {
+export const Step3Confirmation = ({ tour }: { tour: any }) => {
     const router = useRouter();
     const {
         setStep,
@@ -25,6 +24,7 @@ export const Step4Confirmation = ({ tour }: { tour: any }) => {
         reset,
         discount,
         paymentMethod,
+        setPaymentMethod,
         updateBookingData
     } = useBookingStore();
 
@@ -70,6 +70,18 @@ export const Step4Confirmation = ({ tour }: { tour: any }) => {
             };
 
             const res = await api.post('/bookings', payload);
+
+            // Upload the slip if present
+            if (slipFile && paymentMethod === 'PROMPTPAY') {
+                const formData = new FormData();
+                formData.append('slip', slipFile);
+                formData.append('version', (res.data.version || 0).toString());
+
+                await api.post(`/bookings/${res.data.id}/payment`, formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
+                });
+            }
+
             setBookingSuccessData(res.data);
         } catch (error: any) {
             console.error("Booking failed:", error);
@@ -89,6 +101,21 @@ export const Step4Confirmation = ({ tour }: { tour: any }) => {
     const handleRefreshKey = () => {
         updateBookingData({ idempotencyKey: crypto.randomUUID() });
         setErrorMessage("");
+    };
+
+    const [slipPreview, setSlipPreview] = useState<string | null>(null);
+    const [slipFile, setSlipFile] = useState<File | null>(null);
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            setSlipFile(file);
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setSlipPreview(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
     };
 
     if (bookingSuccessData) {
@@ -142,17 +169,19 @@ export const Step4Confirmation = ({ tour }: { tour: any }) => {
     const subtotal = selectedScheduleDetails.price * totalPeople;
     const netPrice = subtotal - discount;
 
-    const SummaryBlock = ({ title, onEdit, children }: { title: string, onEdit: () => void, children: React.ReactNode }) => (
+    const SummaryBlock = ({ title, onEdit, children }: { title: string, onEdit?: () => void, children: React.ReactNode }) => (
         <div className="bg-[#F8FAFC] rounded-[2.5rem] border border-[#E2E8F0] overflow-hidden group hover:border-emerald-200 transition-colors shadow-sm">
             <div className="px-8 py-5 flex justify-between items-center bg-[#F1F5F9]/50 transition-colors group-hover:bg-emerald-50/50">
                 <h3 className="text-sm font-black text-[#475569] uppercase tracking-widest">{title}</h3>
-                <button
-                    onClick={onEdit}
-                    className="flex items-center gap-1.5 text-xs font-black text-emerald-600 hover:text-emerald-700 transition-all uppercase tracking-tighter bg-white px-3 py-1.5 rounded-full shadow-sm border border-emerald-100"
-                >
-                    <Edit3 size={12} />
-                    แก้ไข
-                </button>
+                {onEdit && (
+                    <button
+                        onClick={onEdit}
+                        className="flex items-center gap-1.5 text-xs font-black text-emerald-600 hover:text-emerald-700 transition-all uppercase tracking-tighter bg-white px-3 py-1.5 rounded-full shadow-sm border border-emerald-100"
+                    >
+                        <Edit3 size={12} />
+                        แก้ไข
+                    </button>
+                )}
             </div>
             <div className="p-8">
                 {children}
@@ -168,6 +197,11 @@ export const Step4Confirmation = ({ tour }: { tour: any }) => {
             default: return "อื่นๆ";
         }
     };
+
+    const paymentMethods = [
+        { id: "PROMPTPAY", label: "พร้อมเพย์", icon: <ScanQrCode className="w-5 h-5 text-[#1E293B]" /> },
+        { id: "CREDIT", label: "บัตรเครดิต", icon: <CreditCard className="w-5 h-5 text-[#1E293B]" /> },
+    ];
 
     return (
         <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -218,7 +252,7 @@ export const Step4Confirmation = ({ tour }: { tour: any }) => {
                     <div className="flex gap-6">
                         <div className="w-24 h-24 bg-slate-200 rounded-2xl flex items-center justify-center text-[#94A3B8] font-black text-xs shrink-0 border-2 border-white shadow-sm overflow-hidden">
                             <img
-                                src={getImageUrl(tour.images?.[0])}
+                                src={getImageUrl(tour.images || tour.image)}
                                 alt={tour.name}
                                 className="w-full h-full object-cover"
                                 onError={(e: any) => e.target.src = "https://placehold.co/800x600/e9c46a/ffffff?text=Tour"}
@@ -229,7 +263,7 @@ export const Step4Confirmation = ({ tour }: { tour: any }) => {
                             <div className="flex flex-wrap gap-4">
                                 <div className="flex items-center gap-2 text-xs font-bold text-[#64748B]">
                                     <Clock size={12} className="text-[#F59E0B]" />
-                                    One Day Trip
+                                    {tour.type === 'PACKAGE' ? 'Package Tour' : 'One Day Trip'}
                                 </div>
                                 <div className="flex items-center gap-2 text-xs font-black text-rose-500">
                                     <Calendar size={12} />
@@ -244,14 +278,101 @@ export const Step4Confirmation = ({ tour }: { tour: any }) => {
                     </div>
                 </SummaryBlock>
 
-                <SummaryBlock title="ช่องทางการชำระเงิน" onEdit={() => setStep(3)}>
-                    <div className="flex items-center gap-4 bg-white p-5 rounded-2xl border border-[#E2E8F0] shadow-sm">
-                        {paymentMethod === 'PROMPTPAY' ? <ScanQrCode size={20} className="text-[#1E293B]" /> :
-                            paymentMethod === 'CREDIT' ? <CreditCard size={20} className="text-[#1E293B]" /> :
-                                <Landmark size={20} className="text-[#1E293B]" />}
-                        <span className="font-black text-[#1E293B] uppercase tracking-[0.1em]">
-                            {getPaymentLabel(paymentMethod)}
-                        </span>
+                <SummaryBlock title="เลือกช่องทางการชำระเงิน">
+                    <div className="flex flex-col gap-6">
+                        {/* Inline Payment Selection */}
+                        <div className="grid grid-cols-2 gap-4">
+                            {paymentMethods.map((method) => (
+                                <button
+                                    key={method.id}
+                                    type="button"
+                                    onClick={() => setPaymentMethod(method.id)}
+                                    className={`
+                                        p-4 rounded-2xl border-2 transition-all flex flex-col items-center gap-3 text-center
+                                        ${paymentMethod === method.id
+                                            ? 'border-[#10B981] bg-emerald-50 ring-4 ring-emerald-500/10 shadow-md'
+                                            : 'border-[#E2E8F0] bg-white hover:border-slate-300 hover:bg-slate-50'}
+                                    `}
+                                >
+                                    <div className={`p-3 rounded-xl ${paymentMethod === method.id ? 'bg-white shadow-sm' : 'bg-slate-100'}`}>
+                                        {method.icon}
+                                    </div>
+                                    <span className="font-black text-[#1E293B] text-sm uppercase tracking-widest leading-tight">
+                                        {method.label}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Detailed Payment Info */}
+                        {paymentMethod === 'PROMPTPAY' && (
+                            <div className="bg-white p-8 rounded-3xl border border-dashed border-slate-300 flex flex-col items-center gap-4">
+                                <p className="text-xs font-black text-[#64748B] uppercase tracking-widest">สแกนเพื่อชำระเงิน</p>
+                                <div className="w-64 h-64 bg-slate-100 rounded-2xl overflow-hidden border-4 border-white shadow-xl flex items-center justify-center">
+                                    <img
+                                        src="https://placehold.co/400x400/eeeeee/333333?text=QR+Code"
+                                        alt="Scan to pay via PromptPay"
+                                        className="w-full h-full object-contain"
+                                    />
+                                </div>
+                                <div className="text-center space-y-1">
+                                    <p className="text-sm font-black text-[#1E293B]">บริษัท ทัวร์ไทย ฮับ จำกัด</p>
+                                    <p className="text-xs font-bold text-emerald-600">ยอดชำระ: ฿{netPrice.toLocaleString()}</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {paymentMethod === 'CREDIT' && (
+                            <div className="bg-white p-8 rounded-3xl border-2 border-[#F1F5F9] space-y-4">
+                                <p className="text-xs font-black text-[#64748B] uppercase tracking-widest mb-2">ข้อมูลบัตรเครดิต</p>
+                                <div className="space-y-3">
+                                    <div className="relative">
+                                        <input type="text" placeholder="เลขบัตร 16 หลัก" className="w-full h-12 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all" />
+                                        <CreditCard size={16} className="absolute right-4 top-4 text-[#94A3B8]" />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <input type="text" placeholder="MM/YY" className="w-full h-12 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none" />
+                                        <input type="text" placeholder="CVV" className="w-full h-12 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none" />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Slip Upload Field */}
+                        {paymentMethod === 'PROMPTPAY' && (
+                            <div className="space-y-4">
+                                <label className="block text-xs font-black text-rose-500 uppercase tracking-widest ml-2">แนบหลักฐานการโอนเงิน</label>
+                                <div className={`relative h-48 rounded-3xl border-2 border-dashed transition-all flex flex-col items-center justify-center gap-3 overflow-hidden ${slipPreview ? 'border-emerald-500 bg-emerald-50' : 'border-slate-300 bg-slate-50 hover:bg-[#F1F5F9]'}`}>
+                                    {slipPreview ? (
+                                        <>
+                                            <img src={slipPreview} className="w-full h-full object-contain p-2" alt="Slip Preview" />
+                                            <button
+                                                onClick={() => setSlipPreview(null)}
+                                                className="absolute top-3 right-3 w-8 h-8 bg-white/90 backdrop-blur shadow-md rounded-full flex items-center justify-center text-rose-500 hover:scale-110 transition-transform"
+                                            >
+                                                <X size={16} strokeWidth={3} />
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <div className="w-12 h-12 bg-white rounded-2xl shadow-sm border border-slate-200 flex items-center justify-center text-slate-400">
+                                                <MoreHorizontal size={24} />
+                                            </div>
+                                            <div className="text-center">
+                                                <p className="text-xs font-black text-slate-500 uppercase tracking-widest">คลิกเพื่ออัปโหลดรูปสลิป</p>
+                                                <p className="text-[10px] font-bold text-[#94A3B8] mt-1">ไฟล์ JPG, PNG ไม่เกิน 5MB</p>
+                                            </div>
+                                        </>
+                                    )}
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleFileChange}
+                                        className="absolute inset-0 opacity-0 cursor-pointer"
+                                    />
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </SummaryBlock>
 
@@ -278,7 +399,7 @@ export const Step4Confirmation = ({ tour }: { tour: any }) => {
                         </div>
                     </div>
                 </div>
-            </div>
+            </div >
 
             <div className="pt-10 flex flex-col sm:flex-row justify-between items-center gap-6 border-t border-[#F1F5F9]">
                 <div className="text-center sm:text-left">
@@ -287,16 +408,16 @@ export const Step4Confirmation = ({ tour }: { tour: any }) => {
                 <button
                     type="button"
                     onClick={handleConfirm}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || (paymentMethod === 'PROMPTPAY' && !slipPreview)}
                     className="group relative px-16 py-6 bg-[#10B981] text-white rounded-[2rem] font-black text-xl uppercase tracking-widest shadow-2xl shadow-emerald-500/30 hover:bg-[#059669] transition-all active:scale-[0.98] disabled:opacity-50 overflow-hidden"
                 >
                     <span className="relative z-10 flex items-center gap-3">
-                        {isSubmitting ? 'กำลังจอง...' : 'ยืนยันการจองตอนนี้'}
+                        {isSubmitting ? 'กำลังจอง...' : (paymentMethod === 'CREDIT' ? 'ชำระเงินและจองทัวร์' : 'ยืนยันการเเจ้งชำระเงิน')}
                         {!isSubmitting && <ChevronRight size={22} className="group-hover:translate-x-1 transition-transform" />}
                     </span>
                     <div className="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
                 </button>
             </div>
-        </div>
+        </div >
     );
 };

@@ -28,18 +28,33 @@ export class UploadService implements OnModuleInit {
   }
 
   private async ensureBucketExists() {
-    try {
-      await this.s3Client.send(new HeadBucketCommand({ Bucket: this.bucketName }));
-      this.logger.log(`Bucket "${this.bucketName}" is ready.`);
-    } catch (error) {
-      this.logger.warn(`Bucket "${this.bucketName}" not found. Creating...`);
+    let retries = 5;
+    while (retries > 0) {
       try {
-        await this.s3Client.send(new CreateBucketCommand({ Bucket: this.bucketName }));
-        this.logger.log(`Bucket "${this.bucketName}" created successfully.`);
-      } catch (createError) {
-        this.logger.error(`Could not create bucket: ${createError.message}`);
+        await this.s3Client.send(new HeadBucketCommand({ Bucket: this.bucketName }));
+        this.logger.log(`Bucket "${this.bucketName}" is ready.`);
+        return;
+      } catch (error) {
+        if (error.name === 'NotFound' || error.$metadata?.httpStatusCode === 404) {
+          this.logger.warn(`Bucket "${this.bucketName}" not found. Creating...`);
+          try {
+            await this.s3Client.send(new CreateBucketCommand({ Bucket: this.bucketName }));
+            this.logger.log(`Bucket "${this.bucketName}" created successfully.`);
+            return;
+          } catch (createError) {
+            this.logger.error(`Could not create bucket: ${createError.message}`, createError.stack);
+          }
+        } else {
+          this.logger.error(`S3 Service check failed (Retries left: ${retries - 1}): ${error.message || error.name || 'Unknown Error'}`);
+          if (error.code) this.logger.error(`Error Code: ${error.code}`);
+        }
+      }
+      retries--;
+      if (retries > 0) {
+        await new Promise(resolve => setTimeout(resolve, 3000)); // Wait 3s before retry
       }
     }
+    this.logger.error(`S3 Service is unavailable after multiple retries. Bucket "${this.bucketName}" might not be ready.`);
   }
 
   async uploadFile(file: Express.Multer.File): Promise<string> {

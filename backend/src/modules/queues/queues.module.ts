@@ -13,8 +13,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
         connection: {
           host: configService.get('REDIS_HOST') || 'localhost',
           port: parseInt(configService.get('REDIS_PORT') || '6379', 10),
-          connectTimeout: 10000, 
-          maxRetriesPerRequest: 3,
+          connectTimeout: 10000,
+          maxRetriesPerRequest: null,
         },
         defaultJobOptions: {
           attempts: 5,
@@ -34,4 +34,4 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
   providers: [BookingProcessor, MassCancelProcessor],
   exports: [BullModule],
 })
-export class QueuesModule {}
+export class QueuesModule { }

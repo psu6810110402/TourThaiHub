@@ -32,7 +32,7 @@ const tourSchema = z.object({
   price: z.coerce.number().min(0, "ราคาต้องมากกว่า 0"),
   duration: z.string().min(1, "กรุณาเลือกระยะเวลา"),
   location: z.string().min(1, "กรุณากรอกสถานที่"),
-  type: z.enum(["ONE_DAY", "PACKAGE"]),
+  type: z.enum(["ONE_DAY", "PACKAGE", "PREMIUM"]),
   category: z.enum([
     "ADVENTURE",
     "RELAXATION",
@@ -503,6 +503,7 @@ export default function TourForm({
                 <select {...register("type")} className={selectClass}>
                   <option value="PACKAGE">แพ็คเกจทัวร์ (Package)</option>
                   <option value="ONE_DAY">ทัวร์วันเดียว (One Day Trip)</option>
+                  <option value="PREMIUM">พรีเมียม (Premium Choice)</option>
                 </select>
               </div>
 

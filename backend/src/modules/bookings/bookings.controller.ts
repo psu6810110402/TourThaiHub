@@ -229,4 +229,17 @@ export class BookingsController {
     await this.bookingsService.adminCancel(id, dto.reason, dto.version, req.user.userId);
     return { message: 'Booking cancelled by admin successfully' };
   }
+
+  // ── Admin: Hard Delete Booking ──
+  @Post(':id/hard-delete')
+  @Roles(Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Hard delete a cancelled booking' })
+  async hardDeleteBooking(
+    @Param('id') id: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    await this.bookingsService.hardDeleteBooking(id, req.user.userId);
+    return { message: 'Booking deleted permanently' };
+  }
 }

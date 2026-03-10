@@ -23,6 +23,7 @@ enum Gender {
 enum TourType {
   ONE_DAY
   PACKAGE
+  PREMIUM
 }
 
 enum ThaiProvince {
