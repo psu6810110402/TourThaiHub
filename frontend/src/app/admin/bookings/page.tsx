@@ -12,6 +12,8 @@ import {
   FileImage,
   ExternalLink,
 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { AxiosError } from "axios";
 
 export default function AdminBookingsPage() {
   const queryClient = useQueryClient();
@@ -59,12 +61,13 @@ export default function AdminBookingsPage() {
       setSelectedBooking(null);
       alert("อนุมัติการจองเรียบร้อยแล้ว");
     },
-
-    onError: (error: any) => {
+    onError: (error: AxiosError<any>) => {
       alert(error.response?.data?.message || "การอนุมัติล้มเหลว");
+      if (error.response?.status === 409) {
+        queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+      }
       setSelectedBooking(null);
-      queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
-    }
+    },
   });
 
   const rejectMutation = useMutation({
@@ -85,11 +88,13 @@ export default function AdminBookingsPage() {
       alert("ปฏิเสธการจองเรียบร้อยแล้ว");
     },
 
-    onError: (error: any) => {
+    onError: (error: AxiosError<any>) => {
       alert(error.response?.data?.message || "การปฏิเสธล้มเหลว");
+      if (error.response?.status === 409) {
+        queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+      }
       setSelectedBooking(null);
-      queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
-    }
+    },
   });
 
   const handleApprove = () => {
