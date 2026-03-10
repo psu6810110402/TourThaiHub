@@ -30,6 +30,15 @@ export interface Tour {
   category: string;
   description?: string;
   type?: string;
+  reviewCount?: number;
+  averageRating?: number;
+  schedules?: {
+    id: string;
+    maxSeats: number;
+    bookedSeats: number;
+    startDate?: string;
+    endDate?: string;
+  }[];
 }
 
 export function useTours(category?: string) {

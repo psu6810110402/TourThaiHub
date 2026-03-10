@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, UseGuards, Req, Query } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Body, Param, UseGuards, Req, Query } from '@nestjs/common';
 import { ReviewsService } from './reviews.service';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -34,5 +34,15 @@ export class ReviewsController {
         @Req() req: AuthenticatedRequest
     ) {
         return this.reviewsService.createReview(req.user.userId, tourId, dto);
+    }
+
+    @Delete(':id')
+    @UseGuards(JwtAuthGuard, RolesGuard)
+    @Roles(Role.CUSTOMER, Role.ADMIN)
+    deleteReview(
+        @Param('id') id: string,
+        @Req() req: AuthenticatedRequest
+    ) {
+        return this.reviewsService.deleteReview(id, req.user.userId, req.user.role === Role.ADMIN);
     }
 }

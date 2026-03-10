@@ -27,8 +27,10 @@ export default function AdminBookingsPage() {
 
   // States for Modals
   const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
-  const [modalType, setModalType] = useState<"VERIFY" | "REJECT" | "CANCEL" | "DETAILS" | null>(null);
+  const [modalType, setModalType] = useState<"VERIFY" | "REJECT" | "CANCEL" | "DETAILS" | "HARD_DELETE" | null>(null);
   const [reason, setReason] = useState("");
+  const [deleteCode, setDeleteCode] = useState("");
+  const [deleteInput, setDeleteInput] = useState("");
 
   // Fetch available tours for the dropdown
   const { data: toursData } = useQuery({
@@ -100,10 +102,24 @@ export default function AdminBookingsPage() {
     }
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => adminApi.hardDeleteBooking(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+      queryClient.invalidateQueries({ queryKey: ["admin", "kpis"] });
+      closeModals();
+      alert("ลบข้อมูลการจองออกจากระบบอย่างถาวรแล้ว");
+    },
+    onError: (error: any) => {
+      alert(error.response?.data?.message || "การลบล้มเหลว");
+    }
+  });
+
   const closeModals = () => {
     setSelectedBooking(null);
     setModalType(null);
     setReason("");
+    setDeleteInput("");
   };
 
   const handleApprove = () => {
@@ -134,18 +150,32 @@ export default function AdminBookingsPage() {
     });
   };
 
+  const handleHardDelete = () => {
+    if (!selectedBooking) return;
+    const code = Math.random().toString(36).substring(2, 7).toUpperCase();
+    setDeleteCode(code);
+    setDeleteInput("");
+    setModalType("HARD_DELETE");
+  };
+
+  const executeHardDelete = () => {
+    if (deleteInput !== deleteCode) {
+      alert("รหัสยืนยันไม่ถูกต้อง");
+      return;
+    }
+    deleteMutation.mutate(selectedBooking.id);
+  };
+
   const statusColors: Record<string, string> = {
     PENDING: "bg-yellow-100 text-yellow-800 hover:bg-yellow-200",
     CONFIRMED: "bg-green-100 text-green-800 hover:bg-green-200",
     CANCELLED: "bg-red-100 text-red-800 hover:bg-red-200",
-    COMPLETED: "bg-blue-100 text-blue-800 hover:bg-blue-200",
   };
 
   const statusLabels: Record<string, string> = {
     PENDING: "รอการดำเนินการ",
     CONFIRMED: "ยืนยันแล้ว",
     CANCELLED: "ยกเลิกแล้ว",
-    COMPLETED: "เสร็จสิ้น",
   };
 
   const paymentColors: Record<string, string> = {
@@ -314,7 +344,7 @@ export default function AdminBookingsPage() {
                       <div className="flex justify-end gap-1">
                         {/* 1. Approve Button */}
                         <button
-                          disabled={booking.paymentStatus !== "PENDING_VERIFICATION"}
+                          disabled={booking.paymentStatus !== "PENDING_VERIFICATION" && booking.paymentStatus !== "UNPAID"}
                           onClick={() => { setSelectedBooking(booking); setModalType("VERIFY"); }}
                           className="w-10 h-10 flex items-center justify-center rounded-xl bg-teal-50 text-teal-600 hover:bg-teal-500 hover:text-white transition-all disabled:opacity-30 disabled:grayscale disabled:pointer-events-none"
                           title="ตรวจสอบและอนุมัติ"
@@ -324,7 +354,7 @@ export default function AdminBookingsPage() {
 
                         {/* 2. Reject Button */}
                         <button
-                          disabled={booking.paymentStatus !== "PENDING_VERIFICATION"}
+                          disabled={booking.paymentStatus !== "PENDING_VERIFICATION" && booking.paymentStatus !== "UNPAID"}
                           onClick={() => { setSelectedBooking(booking); setModalType("REJECT"); }}
                           className="w-10 h-10 flex items-center justify-center rounded-xl bg-orange-50 text-orange-600 hover:bg-orange-500 hover:text-white transition-all disabled:opacity-30 disabled:grayscale disabled:pointer-events-none"
                           title="สลิปไม่ถูกต้อง"
@@ -504,6 +534,15 @@ export default function AdminBookingsPage() {
                         ยกเลิกรายการนี้
                       </button>
                     )}
+                    {selectedBooking.status === 'CANCELLED' && (
+                      <button
+                        onClick={handleHardDelete}
+                        disabled={deleteMutation.isPending}
+                        className="flex-1 py-4 bg-rose-600 text-white font-bold rounded-2xl hover:bg-rose-700 transition-all shadow-xl shadow-rose-600/20 active:scale-95 disabled:opacity-50 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
+                      >
+                        {deleteMutation.isPending ? <Loader2 className="animate-spin" /> : <><Trash2 size={16} /> ลบข้อมูลถาวร</>}
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
@@ -525,6 +564,18 @@ export default function AdminBookingsPage() {
                   </div>
 
                   <div className="p-8 overflow-y-auto bg-white flex-1">
+                    {selectedBooking.paymentStatus === "UNPAID" && (
+                      <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-4 animate-pulse">
+                        <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-red-600 shrink-0">
+                          <AlertCircle size={20} />
+                        </div>
+                        <div>
+                          <p className="text-sm font-black text-red-900">⚠️ ยังไม่มีการส่งสลิป</p>
+                          <p className="text-xs text-red-600">ลูกค้ายืนยันการจองแล้ว แต่ยังไม่ได้อัปโหลดหลักฐานการโอนเงิน</p>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="bg-slate-50 rounded-3xl border border-slate-200 p-3 shadow-inner overflow-hidden mb-8">
                       {selectedBooking.paymentSlipUrl ? (
                         <div className="relative group">
@@ -560,13 +611,13 @@ export default function AdminBookingsPage() {
                   </div>
 
                   <div className="p-8 bg-white border-t border-slate-100 flex gap-4">
-                    {selectedBooking.paymentStatus === "PENDING_VERIFICATION" && (
-                      <>
+                    {(selectedBooking.paymentStatus === "PENDING_VERIFICATION" || selectedBooking.paymentStatus === "UNPAID") ? (
+                      <div className="flex w-full gap-4">
                         <button
                           onClick={() => setModalType("REJECT")}
                           className="flex-1 py-4 bg-orange-50 text-orange-600 font-bold rounded-2xl hover:bg-orange-100 transition-colors uppercase tracking-widest text-xs"
                         >
-                          สลิปไม่ถูกต้อง
+                          {selectedBooking.paymentStatus === "UNPAID" ? "ปิดเคส (ไม่ชำระ)" : "สลิปไม่ถูกต้อง"}
                         </button>
                         <button
                           onClick={handleApprove}
@@ -575,9 +626,8 @@ export default function AdminBookingsPage() {
                         >
                           {approveMutation.isPending ? <Loader2 className="animate-spin" /> : <><CheckCircle size={18} /> ยืนยันการชำระเงิน</>}
                         </button>
-                      </>
-                    )}
-                    {selectedBooking.paymentStatus !== "PENDING_VERIFICATION" && (
+                      </div>
+                    ) : (
                       <div className="flex w-full gap-4">
                         <button
                           onClick={() => setModalType("DETAILS")}
@@ -647,6 +697,59 @@ export default function AdminBookingsPage() {
                         className={`flex-[2] py-5 text-white font-black rounded-[24px] transition-all shadow-2xl active:scale-95 disabled:opacity-50 uppercase tracking-widest text-xs flex items-center justify-center gap-2 ${modalType === "REJECT" ? "bg-orange-600 shadow-orange-600/20 hover:bg-orange-700" : "bg-red-600 shadow-red-600/20 hover:bg-red-700"}`}
                       >
                         {(rejectMutation.isPending || cancelMutation.isPending) ? <Loader2 className="animate-spin" /> : "ยืนยันดำเนินการ"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {modalType === "HARD_DELETE" && (
+                <div className="p-10">
+                  <div className="flex items-center gap-5 mb-10">
+                    <div className="w-14 h-14 rounded-3xl flex items-center justify-center shadow-lg bg-rose-100 text-rose-600">
+                      <Trash2 size={32} />
+                    </div>
+                    <div>
+                      <h3 className="text-2xl font-black text-rose-600 leading-tight">
+                        ยืนยันการลบข้อมูลถาวร
+                      </h3>
+                      <p className="text-slate-500 text-sm font-medium mt-1">
+                        การกระทำนี้ไม่สามารถย้อนกลับได้ (ถอนรากถอนโคน)
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-6">
+                    <div className="bg-rose-50 border border-rose-200 p-6 rounded-2xl text-center">
+                      <p className="text-slate-600 mb-2">เพื่อยืนยันการลบ กรุณาพิมพ์รหัสต่อไปนี้ให้ถูกต้อง</p>
+                      <p className="text-3xl font-black text-rose-600 tracking-widest bg-white inline-block px-6 py-2 rounded-xl shadow-sm border border-rose-100">{deleteCode}</p>
+                    </div>
+
+                    <div>
+                      <input
+                        type="text"
+                        autoFocus
+                        value={deleteInput}
+                        onChange={(e) => setDeleteInput(e.target.value.toUpperCase())}
+                        placeholder="พิมพ์รหัส 5 หลักที่นี่"
+                        maxLength={5}
+                        className="w-full bg-slate-50 border border-slate-200 rounded-[32px] px-6 py-4 text-center text-xl text-slate-900 font-black focus:bg-white focus:outline-none focus:ring-4 focus:ring-rose-500/10 placeholder:text-slate-300 transition-all shadow-inner uppercase tracking-widest uppercase"
+                      />
+                    </div>
+
+                    <div className="flex gap-4 pt-4">
+                      <button
+                        onClick={() => setModalType("DETAILS")}
+                        className="flex-1 py-4 text-slate-400 font-bold hover:text-slate-600 transition-colors uppercase tracking-widest text-[10px]"
+                      >
+                        ย้อนกลับ
+                      </button>
+                      <button
+                        onClick={executeHardDelete}
+                        disabled={deleteMutation.isPending || deleteInput !== deleteCode}
+                        className="flex-[2] py-5 bg-rose-600 text-white font-black rounded-[24px] hover:bg-rose-700 transition-all shadow-2xl shadow-rose-600/20 active:scale-95 disabled:opacity-50 disabled:active:scale-100 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
+                      >
+                        {deleteMutation.isPending ? <Loader2 className="animate-spin" /> : "ลบข้อมูลอย่างถาวร"}
                       </button>
                     </div>
                   </div>

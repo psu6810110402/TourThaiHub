@@ -1,9 +1,9 @@
 "use client";
 
 import { useBookingStore } from "@/stores/useBookingStore";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMonths, subMonths, isToday, startOfWeek, endOfWeek } from "date-fns";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMonths, subMonths, isToday, startOfWeek, endOfWeek, isWithinInterval, isBefore, startOfDay } from "date-fns";
 import { th } from "date-fns/locale";
-import { Calendar as CalendarIcon, MapPin, ChevronLeft, ChevronRight, Gift, Sparkles, Users } from "lucide-react";
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Gift, Sparkles, Users } from "lucide-react";
 import { useState, useMemo } from "react";
 
 export const Step2TourSelection = ({ tour }: { tour: any }) => {
@@ -18,10 +18,41 @@ export const Step2TourSelection = ({ tour }: { tour: any }) => {
     return eachDayOfInterval({ start, end });
   }, [currentMonth]);
 
-  // Find schedules for this month to highlight
-  const availableDates = useMemo(() => {
-    return tour.schedules?.map((s: any) => new Date(s.startDate)) || [];
-  }, [tour.schedules]);
+  // Helper to get day info including range and status
+  const getDayInfo = (day: Date) => {
+    const today = startOfDay(new Date());
+    const dayStart = startOfDay(day);
+    const schedules = tour.schedules || [];
+
+    let isStart = false;
+    let isEnd = false;
+    let isInRange = false;
+    let status: 'past' | 'full' | 'available' = 'available';
+
+    for (const sch of schedules) {
+      const schStart = startOfDay(new Date(sch.startDate));
+      const schEnd = sch.endDate ? startOfDay(new Date(sch.endDate)) : schStart;
+
+      const isSchStart = isSameDay(dayStart, schStart);
+      const isSchEnd = isSameDay(dayStart, schEnd);
+      const isSchInRange = isWithinInterval(dayStart, { start: schStart, end: schEnd });
+
+      if (isSchInRange) {
+        isInRange = true;
+        if (isSchStart) isStart = true;
+        if (isSchEnd) isEnd = true;
+
+        const isFull = (sch.bookedSeats || 0) >= (sch.maxSeats || 20);
+        const isPastDate = isBefore(schStart, today);
+
+        if (isPastDate) status = 'past';
+        else if (isFull) status = 'full';
+        else status = 'available';
+      }
+    }
+
+    return { isStart, isEnd, isInRange, status };
+  };
 
   const selectedSchedule = tour.schedules?.find((s: any) => s.id === scheduleId);
   const selectedDate = selectedSchedule ? new Date(selectedSchedule.startDate) : null;
@@ -60,40 +91,87 @@ export const Step2TourSelection = ({ tour }: { tour: any }) => {
             </button>
           </div>
 
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-7 gap-y-1">
             {['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map((d: string) => (
               <div key={d} className="text-center text-[10px] font-black text-[#94A3B8] uppercase tracking-tighter py-2">{d}</div>
             ))}
             {days.map((day, idx) => {
-              const hasTour = availableDates.some((d: Date) => isSameDay(d, day));
+              const { isStart, isEnd, isInRange, status } = getDayInfo(day);
               const isSelected = selectedDate && isSameDay(selectedDate, day);
               const isCurrentMonth = isSameDay(startOfMonth(day), startOfMonth(currentMonth));
+              const isSingleDay = isStart && isEnd;
 
               return (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => handleDayClick(day)}
-                  disabled={!hasTour && isCurrentMonth}
-                  className={`
-                    relative aspect-square flex flex-col items-center justify-center rounded-2xl transition-all group
-                    ${!isCurrentMonth ? 'opacity-20 pointer-events-none' : ''}
-                    ${isSelected ? 'bg-[#1E293B] text-white shadow-xl shadow-slate-900/20' :
-                      hasTour ? 'bg-white hover:bg-emerald-50 shadow-sm border border-emerald-100' : 'text-[#CBD5E1]'}
-                  `}
-                >
-                  <span className={`text-sm font-bold ${isSelected ? 'text-white' : hasTour ? 'text-[#1E293B]' : 'text-[#CBD5E1]'}`}>
-                    {format(day, 'd')}
-                  </span>
-                  {hasTour && (
-                    <div className={`absolute top-2 right-2 w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-emerald-400' : 'bg-emerald-500 animate-pulse'}`} />
+                <div key={idx} className={`relative ${!isCurrentMonth ? 'opacity-20 pointer-events-none' : ''}`}>
+                  {/* Continuous Highlighter Bar behind cells */}
+                  {isInRange && (
+                    <div
+                      className={`
+                        absolute inset-y-0.5 z-0
+                        ${isSingleDay ? 'inset-x-1 rounded-xl' :
+                          isStart ? 'left-1 right-0 rounded-l-xl' :
+                            isEnd ? 'right-1 left-0 rounded-r-xl' :
+                              'inset-x-0'}
+                        ${isSelected ? 'bg-slate-800/10' :
+                          status === 'past' ? 'bg-slate-100' :
+                            status === 'full' ? 'bg-rose-50' :
+                              'bg-emerald-100/80'}
+                        transition-all
+                      `}
+                    />
                   )}
-                  {isSelected && (
-                    <div className="absolute -bottom-1">
-                      <MapPin size={10} className="text-emerald-400 fill-emerald-400" />
-                    </div>
-                  )}
-                </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDayClick(day)}
+                    disabled={!isStart && isCurrentMonth}
+                    className={`
+                      relative w-full aspect-square flex flex-col items-center justify-center rounded-xl transition-all z-10
+                      ${isSelected
+                        ? 'bg-[#1E293B] text-white shadow-xl shadow-slate-900/30 scale-105'
+                        : isStart
+                          ? 'bg-emerald-500 text-white shadow-md shadow-emerald-300/50 hover:shadow-lg'
+                          : 'text-[#CBD5E1]'}
+                    `}
+                  >
+                    <span className={`
+                      text-sm font-black
+                      ${isSelected || isStart ? 'text-white' :
+                        isInRange ? 'text-emerald-700' : 'text-[#CBD5E1]'}
+                    `}>
+                      {format(day, 'd')}
+                    </span>
+
+                    {/* Sewing Pin (หมุดเย็บผ้า) at the top-left corner of start day */}
+                    {isStart && (
+                      <div className="absolute -top-1.5 -left-1.5 z-30 pointer-events-none" style={{ filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.4))' }}>
+                        {/* Pin needle going down diagonally - more metallic */}
+                        <div className="absolute left-[7px] top-[14px] w-[1px] h-[16px] bg-gradient-to-b from-slate-400 via-slate-200 to-slate-400 rotate-[-12deg]" />
+
+                        {/* Pin head - more glossy/premium */}
+                        <div className={`
+                          w-[18px] h-[18px] rounded-full border-2 relative
+                          ${status === 'available'
+                            ? 'bg-gradient-to-br from-rose-400 via-rose-500 to-rose-700 border-rose-300'
+                            : status === 'full'
+                              ? 'bg-gradient-to-br from-amber-400 via-amber-500 to-amber-700 border-amber-300'
+                              : 'bg-gradient-to-br from-slate-300 via-slate-400 to-slate-600 border-slate-200'}
+                          ${isSelected ? 'ring-2 ring-white/60 shadow-[0_0_15px_rgba(255,255,255,0.5)]' : ''}
+                        `}>
+                          {/* Main Reflection/Shine dot */}
+                          <div className="w-1.5 h-1.5 bg-white/80 rounded-full absolute top-1 left-1.5 blur-[0.3px]" />
+                          {/* Subtle Rim light */}
+                          <div className="w-3 h-3 border-t border-white/30 rounded-full absolute inset-[1px]" />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Small availability dot */}
+                    {isStart && status === 'available' && !isSelected && (
+                      <div className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                    )}
+                  </button>
+                </div>
               );
             })}
           </div>
