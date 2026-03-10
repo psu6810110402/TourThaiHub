@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { AxiosError } from 'axios';
 
 export default function AdminBookingsPage() {
   const queryClient = useQueryClient();
@@ -64,8 +65,11 @@ export default function AdminBookingsPage() {
       closeModals();
       alert("อนุมัติการจองเรียบร้อยแล้ว");
     },
-    onError: (error: any) => {
+    onError: (error: AxiosError<any>) => {
       alert(error.response?.data?.message || "การอนุมัติล้มเหลว");
+      if (error.response?.status === 409) {
+        queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+      }
       closeModals();
     }
   });
@@ -81,6 +85,9 @@ export default function AdminBookingsPage() {
     },
     onError: (error: any) => {
       alert(error.response?.data?.message || "การปฏิเสธล้มเหลว");
+      if (error.response?.status === 409) {
+        queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+      }
       closeModals();
     }
   });
@@ -96,6 +103,9 @@ export default function AdminBookingsPage() {
     },
     onError: (error: any) => {
       alert(error.response?.data?.message || "การยกเลิกล้มเหลว");
+      if (error.response?.status === 409) {
+        queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+      }
       closeModals();
     }
   });
