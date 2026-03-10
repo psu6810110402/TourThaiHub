@@ -2,7 +2,8 @@
   "name": "backend",
   "version": "1.0.0",
   "scripts": {
-    "dev": "nodemon --exec ts-node src/main.ts",
+    "dev": "cross-env NODE_OPTIONS=\"--max-old-space-size=4096\" nodemon --exec \"ts-node --transpile-only\" src/main.ts",
+    "dev:win": "set NODE_OPTIONS=--max-old-space-size=4096 && nodemon --exec \"ts-node --transpile-only\" src/main.ts",
     "build": "tsc",
     "start": "node dist/main.js",
     "test": "jest",

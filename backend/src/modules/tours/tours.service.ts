@@ -157,6 +157,7 @@ export class ToursService {
   }
 
   async create(data: CreateTourDto, files: Express.Multer.File[]) {
+    const { startDate, endDate, ...tourData } = data as any;
     const uploadedImages: string[] = [];
     if (files && files.length > 0) {
       for (const file of files) {
@@ -167,13 +168,34 @@ export class ToursService {
 
     const result = await this.prisma.tour.create({
       data: {
-        ...data,
+        ...tourData,
         province: data.province,
-        images: JSON.stringify(uploadedImages),
-        highlights: JSON.stringify(data.highlights || []),
-        included: JSON.stringify(data.included || []),
-        excluded: JSON.stringify(data.excluded || []),
-      },
+        startTime: data.startTime || null,
+        endTime: data.endTime || null,
+
+        // แปลง String วันที่เป็น Date Object หรือ null เพื่อป้องกัน Error 500
+        startDate: (startDate && startDate !== "") ? new Date(startDate) : null,
+        endDate: (endDate && endDate !== "") ? new Date(endDate) : null,
+
+        // จัดการ Array และรูปภาพ
+        images: uploadedImages,
+        highlights: typeof data.highlights === 'string' ? JSON.parse(data.highlights) : (data.highlights || []),
+        included: typeof data.included === 'string' ? JSON.parse(data.included) : (data.included || []),
+        excluded: typeof data.excluded === 'string' ? JSON.parse(data.excluded) : (data.excluded || []),
+
+        // 🛠️ Task 3.1: สร้างตารางเวลา (Schedule) เบื้องต้นหากมีระบุวันที่มา
+        schedules: (startDate && startDate !== "") ? {
+          create: {
+            startDate: new Date(startDate),
+            endDate: (endDate && endDate !== "") ? new Date(endDate) : new Date(startDate),
+            startTime: data.startTime || "08:00",
+            endTime: data.endTime || "17:00",
+            maxSeats: Number(data.maxPeople) || 10,
+            price: Number(data.price),
+            status: 'AVAILABLE',
+          }
+        } : undefined,
+      } as Prisma.TourCreateInput,
     });
 
     // Invalidate list cache
