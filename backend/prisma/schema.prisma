@@ -23,6 +23,7 @@ enum Gender {
 enum TourType {
   ONE_DAY
   PACKAGE
+  PREMIUM
 }
 
 enum ThaiProvince {
@@ -201,13 +202,16 @@ model Tour {
   category     TourCategory   @default(OTHER)
   province     ThaiProvince?
   region       ThaiRegion?
+  startTime    String?        @db.VarChar(10)
+  endTime      String?        @db.VarChar(10)
+  startDate    DateTime?
+  endDate      DateTime?
   minPeople    Int            @default(1)
   maxPeople    Int            @default(50)
   isActive     Boolean        @default(true)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   deletedAt    DateTime?
-  //ส่วนที่เพิ่มเข้ามาเพื่อใช้โค้ดส่วนลด
   schedules    TourSchedule[]
   reviews      Review[]
   wishlistedBy Wishlist[]
@@ -222,8 +226,8 @@ model TourSchedule {
   id           String         @id @default(uuid()) @db.VarChar(36)
   tourId       String         @db.VarChar(36)
   tour         Tour           @relation(fields: [tourId], references: [id], onDelete: Cascade)
-  startDate    DateTime
-  endDate      DateTime?
+  startDate    DateTime?       
+  endDate      DateTime?       
   timeSlotName String?        @db.VarChar(100)
   startTime    String?        @db.VarChar(10)
   endTime      String?        @db.VarChar(10)

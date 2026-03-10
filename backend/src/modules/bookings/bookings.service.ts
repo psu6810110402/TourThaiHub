@@ -2,6 +2,7 @@ import {
   Injectable,
   ConflictException,
   NotFoundException,
+  BadRequestException,
   InternalServerErrorException,
   Logger,
 } from '@nestjs/common';
@@ -82,218 +83,229 @@ export class BookingsService {
     }
 
     // ── Main Transaction (with retry for write conflicts) ──
-    const booking = await this.withRetry(() =>
-      this.prisma.$transaction(
-        async (tx: Prisma.TransactionClient) => {
-          // 1. Fetch Schedule + Tour (S1: Server-side pricing)
-          const schedule = await tx.tourSchedule.findUnique({
-            where: { id: scheduleId },
-            include: {
-              tour: {
-                select: { id: true, name: true, price: true, isActive: true, deletedAt: true },
-              },
-            },
-          });
-
-          if (!schedule || schedule.deletedAt) {
-            throw new NotFoundException('ไม่พบรอบทัวร์');
-          }
-
-          if (schedule.status !== ScheduleStatus.AVAILABLE) {
-            throw new ConflictException('รอบทัวร์นี้ถูกยกเลิกแล้ว');
-          }
-
-          if (!schedule.tour.isActive || schedule.tour.deletedAt) {
-            throw new ConflictException('ทัวร์นี้ถูกปิดใช้งานแล้ว');
-          }
-
-          if (schedule.startDate < new Date()) {
-            throw new ConflictException('รอบทัวร์นี้เลยกำหนดแล้ว');
-          }
-
-          // Validate attendees count matches totalPeople
-          if (attendees.length !== totalPeople) {
-            throw new ConflictException(
-              `จำนวนผู้เดินทาง (${attendees.length}) ไม่ตรงกับจำนวนที่ระบุ (${totalPeople})`,
-            );
-          }
-
-          // ── S6: Atomic Seat Reservation ──
-          const seatResult = await tx.tourSchedule.updateMany({
-            where: {
-              id: scheduleId,
-              bookedSeats: { lte: schedule.maxSeats - totalPeople }, // Guard: prevent overselling
-            },
-            data: {
-              bookedSeats: { increment: totalPeople },
-              version: { increment: 1 },
-            },
-          });
-
-          if (seatResult.count === 0) {
-            const remaining = schedule.maxSeats - schedule.bookedSeats;
-            throw new ConflictException(
-              `ที่นั่งไม่เพียงพอ (เหลือ ${remaining} ที่นั่ง)`,
-            );
-          }
-
-          // ── S1: Server-side Price Calculation ──
-          // Use schedule-specific price if available, otherwise fall back to tour price
-          const pricePerPerson = schedule.price
-            ? Number(schedule.price)
-            : Number(schedule.tour.price);
-          const totalPrice = pricePerPerson * totalPeople;
-
-          // ── Apply Promotion (if provided) ──
-          let discountAmount = 0;
-          let promotionId: string | null = null;
-
-          if (promotionCode) {
-            const promotion = await tx.promotion.findFirst({
-              where: {
-                code: promotionCode,
-                isActive: true,
-                deletedAt: null,
-                startDate: { lte: new Date() },
-                endDate: { gte: new Date() },
+    try {
+      const booking = await this.withRetry(() =>
+        this.prisma.$transaction(
+          async (tx: Prisma.TransactionClient) => {
+            const schedule = await tx.tourSchedule.findUnique({
+              where: { id: scheduleId },
+              include: {
+                tour: {
+                  select: { id: true, name: true, price: true, isActive: true, deletedAt: true },
+                },
               },
             });
 
-            if (!promotion) {
-              throw new NotFoundException('ไม่พบโปรโมชันหรือหมดอายุแล้ว');
+            if (!schedule || schedule.deletedAt) {
+              throw new NotFoundException('ไม่พบรอบทัวร์');
             }
 
-            // Check usage limit
-            if (promotion.maxUses && promotion.usedCount >= promotion.maxUses) {
-              throw new ConflictException('โปรโมชันถูกใช้ครบจำนวนแล้ว');
+            if (schedule.status !== ScheduleStatus.AVAILABLE) {
+              throw new ConflictException('รอบทัวร์นี้ถูกยกเลิกแล้ว');
             }
 
-            // Calculate discount
-            if (promotion.discountType === 'PERCENTAGE') {
-              discountAmount = (totalPrice * Number(promotion.discountValue)) / 100;
-              if (promotion.maxDiscount) {
-                discountAmount = Math.min(discountAmount, Number(promotion.maxDiscount));
+            if (!schedule.tour.isActive || schedule.tour.deletedAt) {
+              throw new ConflictException('ทัวร์นี้ถูกปิดใช้งานแล้ว');
+            }
+
+            if (schedule.startDate && schedule.startDate < new Date()) {
+              throw new ConflictException('รอบทัวร์นี้เลยกำหนดแล้ว');
+            }
+
+            if (attendees.length !== totalPeople) {
+              throw new ConflictException(
+                `จำนวนผู้เดินทาง (${attendees.length}) ไม่ตรงกับจำนวนที่ระบุ (${totalPeople})`,
+              );
+            }
+
+            // ── S6: Atomic Seat Reservation ──
+            const seatResult = await tx.tourSchedule.updateMany({
+              where: {
+                id: scheduleId,
+                bookedSeats: { lte: schedule.maxSeats - totalPeople },
+              },
+              data: {
+                bookedSeats: { increment: totalPeople },
+                version: { increment: 1 },
+              },
+            });
+
+            if (seatResult.count === 0) {
+              const remaining = schedule.maxSeats - schedule.bookedSeats;
+              throw new ConflictException(
+                `ที่นั่งไม่เพียงพอ (เหลือ ${remaining} ที่นั่ง)`,
+              );
+            }
+
+            // ── S1: Server-side Price Calculation ──
+            // Use schedule-specific price if available, otherwise fall back to tour price
+            const pricePerPerson = schedule.price
+              ? Number(schedule.price)
+              : Number(schedule.tour.price);
+            const totalPrice = pricePerPerson * totalPeople;
+
+            // ── Apply Promotion (if provided) ──
+            let discountAmount = 0;
+            let promotionId: string | null = null;
+
+            if (promotionCode) {
+              const promotion = await tx.promotion.findFirst({
+                where: {
+                  code: promotionCode,
+                  isActive: true,
+                  deletedAt: null,
+                  startDate: { lte: new Date() },
+                  endDate: { gte: new Date() },
+                },
+              });
+
+              if (!promotion) {
+                throw new NotFoundException('ไม่พบโปรโมชันหรือหมดอายุแล้ว');
               }
-            } else {
-              // FIXED amount
-              discountAmount = Number(promotion.discountValue);
+
+              // Check usage limit
+              if (promotion.maxUses && promotion.usedCount >= promotion.maxUses) {
+                throw new ConflictException('โปรโมชันถูกใช้ครบจำนวนแล้ว');
+              }
+
+              // Calculate discount
+              if (promotion.discountType === 'PERCENTAGE') {
+                discountAmount = (totalPrice * Number(promotion.discountValue)) / 100;
+                if (promotion.maxDiscount) {
+                  discountAmount = Math.min(discountAmount, Number(promotion.maxDiscount));
+                }
+              } else {
+                // FIXED amount
+                discountAmount = Number(promotion.discountValue);
+              }
+
+              // Atomic promotion usage increment
+              const promoResult = await tx.promotion.updateMany({
+                where: {
+                  id: promotion.id,
+                  ...(promotion.maxUses ? { usedCount: { lt: promotion.maxUses } } : {}),
+                },
+                data: { usedCount: { increment: 1 } },
+              });
+
+              if (promoResult.count === 0) {
+                throw new ConflictException('โปรโมชันถูกใช้ครบจำนวนแล้ว');
+              }
+
+              promotionId = promotion.id;
             }
 
-            // Atomic promotion usage increment
-            const promoResult = await tx.promotion.updateMany({
-              where: {
-                id: promotion.id,
-                ...(promotion.maxUses ? { usedCount: { lt: promotion.maxUses } } : {}),
+            const netPrice = Math.max(totalPrice - discountAmount, 0);
+
+            // ── Create Booking ──
+            const newBooking = await tx.booking.create({
+              data: {
+                bookingCode: this.generateBookingCode(),
+                idempotencyKey,
+                userId,
+                scheduleId,
+                promotionId,
+                totalPeople,
+                totalPrice,
+                discountAmount,
+                netPrice,
+                pricePerPersonSnapshot: pricePerPerson,
+                tourNameSnapshot: schedule.tour.name,
+                scheduleDateSnapshot: schedule.startDate ?? new Date(),
+                contactName,
+                contactPhone,
+                contactEmail,
+                specialRequest: specialRequest ?? null,
+                status: BookingStatus.PENDING,
+                paymentStatus: PaymentStatus.UNPAID,
+                attendees: {
+                  create: attendees.map((a) => ({
+                    firstName: a.firstName,
+                    lastName: a.lastName,
+                    gender: a.gender,
+                    dateOfBirth: a.dateOfBirth ? new Date(a.dateOfBirth) : null,
+                    allergyId: a.allergyId ?? null,
+                  })),
+                },
               },
-              data: { usedCount: { increment: 1 } },
+              select: {
+                id: true,
+                bookingCode: true,
+                netPrice: true,
+                totalPrice: true,
+                discountAmount: true,
+                totalPeople: true,
+                tourNameSnapshot: true,
+                scheduleDateSnapshot: true,
+                pricePerPersonSnapshot: true,
+              },
             });
 
-            if (promoResult.count === 0) {
-              throw new ConflictException('โปรโมชันถูกใช้ครบจำนวนแล้ว');
-            }
-
-            promotionId = promotion.id;
-          }
-
-          const netPrice = Math.max(totalPrice - discountAmount, 0);
-
-          // ── Create Booking ──
-          const newBooking = await tx.booking.create({
-            data: {
-              bookingCode: this.generateBookingCode(),
-              idempotencyKey,
-              userId,
-              scheduleId,
-              promotionId,
-              totalPeople,
-              totalPrice,
-              discountAmount,
-              netPrice,
-              pricePerPersonSnapshot: pricePerPerson,
-              tourNameSnapshot: schedule.tour.name,
-              scheduleDateSnapshot: schedule.startDate,
-              contactName,
-              contactPhone,
-              contactEmail,
-              specialRequest: specialRequest ?? null,
-              status: BookingStatus.PENDING,
-              paymentStatus: PaymentStatus.UNPAID,
-              attendees: {
-                create: attendees.map((a) => ({
-                  firstName: a.firstName,
-                  lastName: a.lastName,
-                  gender: a.gender,
-                  dateOfBirth: a.dateOfBirth ? new Date(a.dateOfBirth) : null,
-                  allergyId: a.allergyId ?? null,
-                })),
+            // ── Status History ──
+            await tx.bookingStatusHistory.create({
+              data: {
+                bookingId: newBooking.id,
+                status: BookingStatus.PENDING,
+                changedBy: userId,
+                note: 'สร้างรายการจอง',
               },
-            },
-            select: {
-              id: true,
-              bookingCode: true,
-              netPrice: true,
-              totalPrice: true,
-              discountAmount: true,
-              totalPeople: true,
-              tourNameSnapshot: true,
-              scheduleDateSnapshot: true,
-              pricePerPersonSnapshot: true,
-            },
-          });
+            });
 
-          // ── Status History ──
-          await tx.bookingStatusHistory.create({
-            data: {
-              bookingId: newBooking.id,
-              status: BookingStatus.PENDING,
-              changedBy: userId,
-              note: 'สร้างรายการจอง',
-            },
-          });
-
-          // ── Audit Log ──
-          await tx.auditLog.create({
-            data: {
-              actorId: userId,
-              entityType: 'Booking',
-              entityId: newBooking.id,
-              action: 'CREATE_BOOKING',
-              beforeData: {},
-              afterData: {
-                scheduleId,
-                totalPeople,
-                netPrice,
-                promotionCode: promotionCode ?? null,
+            // ── Audit Log ──
+            await tx.auditLog.create({
+              data: {
+                actorId: userId,
+                entityType: 'Booking',
+                entityId: newBooking.id,
+                action: 'CREATE_BOOKING',
+                beforeData: {},
+                afterData: {
+                  scheduleId,
+                  totalPeople,
+                  netPrice,
+                  promotionCode: promotionCode ?? null,
+                },
               },
-            },
-          });
+            });
 
-          return newBooking;
-        },
-        {
-          isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
-          maxWait: 5000,
-          timeout: 15000,
-        },
-      ),
-    );
+            return newBooking;
+          },
+          {
+            isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+            maxWait: 5000,
+            timeout: 15000,
+          },
+        ),
+      );
 
-    // ── After Transaction Success (non-critical async) ──
+      // ── After Transaction Success (non-critical async) ──
 
-    // FT2: Schedule Auto-Cancel (15 min timeout)
-    await this.scheduleAutoCancel(booking.id);
+      // FT2: Schedule Auto-Cancel (15 min timeout)
+      try {
+        await this.scheduleAutoCancel(booking.id);
+      } catch (err) {
+        this.logger.error(`[POST_BOOKING] Auto-cancel scheduling failed for ${booking.id}`, err.stack);
+      }
 
-    // S7: Redis Idempotency Cache (TTL 24h)
-    await this.redis
-      .set(redisKey, booking.id, 'EX', 86400)
-      .catch((err) => this.logger.error('Redis idempotency set failed', err));
+      // S7: Redis Idempotency Cache (TTL 24h)
+      try {
+        await this.redis.set(redisKey, booking.id, 'EX', 86400);
+      } catch (err) {
+        this.logger.error('Redis idempotency set failed', err.stack);
+      }
 
-    // Invalidate KPI Cache
-    await this.redis
-      .del('admin:kpis')
-      .catch((err) => this.logger.error('Redis Invalidation Failed', err));
+      // Invalidate KPI Cache
+      try {
+        await this.redis.del('admin:kpis');
+      } catch (err) {
+        this.logger.error('Redis Invalidation Failed', err.stack);
+      }
 
-    return booking;
+      return booking;
+    } catch (error) {
+      this.logger.error(`[CREATE_BOOKING_ERROR] ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   // ── S1: Server-side Price Calculation (Exposed API) ──
@@ -731,7 +743,7 @@ export class BookingsService {
           where: {
             id,
             version,
-            paymentStatus: PaymentStatus.PENDING_VERIFICATION,
+            paymentStatus: { in: [PaymentStatus.PENDING_VERIFICATION, PaymentStatus.UNPAID] },
           },
           data: {
             status: BookingStatus.CANCELLED,
@@ -841,7 +853,7 @@ export class BookingsService {
           where: {
             id,
             version,
-            paymentStatus: PaymentStatus.PENDING_VERIFICATION,
+            paymentStatus: { in: [PaymentStatus.PENDING_VERIFICATION, PaymentStatus.UNPAID] },
             status: BookingStatus.PENDING,
           },
           data: {
@@ -1006,5 +1018,129 @@ export class BookingsService {
       success: true,
       data: enhancedBookings,
     };
+  }
+
+  async adminCancel(id: string, reason: string, version: number, adminId: string): Promise<void> {
+    await this.prisma.$transaction(
+      async (tx: Prisma.TransactionClient) => {
+        // 1. Atomic State Transition
+        const updateResult = await tx.booking.updateMany({
+          where: {
+            id,
+            version,
+            status: { not: BookingStatus.CANCELLED },
+          },
+          data: {
+            status: BookingStatus.CANCELLED,
+            cancelledAt: new Date(),
+            updatedByAdminId: adminId,
+            version: { increment: 1 },
+          },
+        });
+
+        if (updateResult.count === 0) {
+          throw new ConflictException('รายการนี้ถูกดำเนินการไปแล้วหรือเวอร์ชันไม่ถูกต้อง');
+        }
+
+        // 2. Fetch Data
+        const booking = await tx.booking.findUniqueOrThrow({
+          where: { id },
+          select: { scheduleId: true, totalPeople: true, promotionId: true },
+        });
+
+        // 3. Release Seats
+        await tx.tourSchedule.updateMany({
+          where: {
+            id: booking.scheduleId,
+            bookedSeats: { gte: booking.totalPeople },
+          },
+          data: {
+            bookedSeats: { decrement: booking.totalPeople },
+            version: { increment: 1 },
+          },
+        });
+
+        // 4. Release Promotion
+        if (booking.promotionId) {
+          await tx.promotion.updateMany({
+            where: {
+              id: booking.promotionId,
+              usedCount: { gt: 0 },
+            },
+            data: {
+              usedCount: { decrement: 1 },
+            },
+          });
+        }
+
+        // 5. Audit Log
+        await tx.auditLog.create({
+          data: {
+            actorId: adminId,
+            entityType: 'Booking',
+            entityId: id,
+            action: 'ADMIN_CANCEL',
+            afterData: { reason, status: 'CANCELLED' },
+          },
+        });
+
+        // 6. Status History
+        await tx.bookingStatusHistory.create({
+          data: {
+            bookingId: id,
+            status: BookingStatus.CANCELLED,
+            changedBy: adminId,
+            note: `ยกเลิกโดยแอดมิน: ${reason}`,
+          },
+        });
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+      },
+    );
+
+    await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidation Failed', err));
+  }
+
+  async hardDeleteBooking(id: string, adminId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      // 1. Fetch booking to check status
+      const booking = await tx.booking.findUnique({
+        where: { id },
+        select: { status: true, bookingCode: true },
+      });
+
+      if (!booking) {
+        throw new NotFoundException('ไม่พบรายการจองนี้');
+      }
+
+      // 2. Security: Only CANCELLED bookings can be hard deleted
+      if (booking.status !== BookingStatus.CANCELLED) {
+        throw new BadRequestException('สามารถลบข้อมูลได้เฉพาะรายการที่ถูกยกเลิกแล้วเท่านั้น');
+      }
+
+      // 3. Delete related data that might not be cascaded (Refunds)
+      await tx.refund.deleteMany({
+        where: { bookingId: id },
+      });
+
+      // 4. Delete the booking (Cascade will handle Attendees and StatusHistory)
+      await tx.booking.delete({
+        where: { id },
+      });
+
+      // 5. Audit Log (Optional but recommended)
+      await tx.auditLog.create({
+        data: {
+          actorId: adminId,
+          entityType: 'Booking',
+          entityId: id,
+          action: 'HARD_DELETE',
+          afterData: { bookingCode: booking.bookingCode, deletedAt: new Date() },
+        },
+      });
+    });
+
+    this.logger.log(`Booking ${id} was hard deleted by admin ${adminId}`);
   }
 }

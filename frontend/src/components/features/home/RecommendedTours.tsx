@@ -1,76 +1,135 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Star, MapPin, Heart, Clock } from "lucide-react";
-
-// Mock Data 8 รายการ (ตามแผน 6-8 TourCard) 
-const MOCK_POPULAR = [
-    { id: 1, title: "ภูเก็ต พรีเมียม", location: "ภูเก็ต", time: "3 วัน 2 คืน", rating: 4.8, price: 3500, img: "/Phuket.png" },
-    { id: 2, title: "กระบี่ วันเดย์ทริป", location: "กระบี่", time: "1 วันเต็ม", rating: 4.9, price: 1200, img: "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?q=80&w=500" },
-    { id: 3, title: "ล่องเรือพังงา", location: "พังงา", time: "1 วันเต็ม", rating: 4.7, price: 1500, img: "https://images.unsplash.com/photo-1518391846015-55a9cc003b25?q=80&w=500" },
-    { id: 4, title: "เกาะพีพี พักหรู", location: "กระบี่", time: "2 วัน 1 คืน", rating: 5.0, price: 4500, img: "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?q=80&w=500" },
-    { id: 5, title: "ดอยอินทนนท์", location: "เชียงใหม่", time: "1 วันเต็ม", rating: 4.6, price: 900, img: "https://images.unsplash.com/photo-1528127269322-539801943592?q=80&w=500" },
-    { id: 6, title: "วัดพระแก้ว", location: "กรุงเทพฯ", time: "ครึ่งวัน", rating: 4.8, price: 500, img: "https://images.unsplash.com/photo-1563492065599-3520f775eeed?q=80&w=500" },
-    { id: 7, title: "เขื่อนเชี่ยวหลาน", location: "สุราษฎร์ธานี", time: "2 วัน 1 คืน", rating: 4.9, price: 2900, img: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?q=80&w=500" },
-    { id: 8, title: "กาญจนบุรี แพเปียก", location: "กาญจนบุรี", time: "2 วัน 1 คืน", rating: 4.7, price: 1800, img: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=500" },
-];
+import { Star, MapPin, Heart, Clock, Users } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { toursApi } from "@/lib/api";
+import { getImageUrl } from "@/lib/utils";
 
 export default function RecommendedTours() {
-    const [tours, setTours] = useState(MOCK_POPULAR);
+    const { data: response, isLoading, isError } = useQuery({
+        queryKey: ['tours', 'popular'],
+        queryFn: () => toursApi.getPopular(8),
+    });
 
-    // TODO: เชื่อมต่อ GET /api/tours/popular (BE2) [cite: 23, 67]
-    /*
-    useEffect(() => {
-        fetch('/api/tours/popular')
-            .then(res => res.json())
-            .then(data => setTours(data));
-    }, []);
-    */
+    const tours = response?.data || [];
 
     return (
-        <section className="py-16 px-6 max-w-7xl mx-auto w-full bg-white">
+        <section className="py-12 px-6 max-w-7xl mx-auto w-full bg-white">
             <div className="mb-10">
                 <h2 className="text-3xl font-black text-gray-900 mb-2">ทัวร์ยอดนิยม</h2>
                 <p className="text-gray-500 font-medium">ทัวร์ที่มียอดจองสูงสุดในขณะนี้ </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                {tours.map((tour) => (
-                    <Link href={`/tours/${tour.id}`} key={tour.id}
-                        className="group bg-white rounded-3xl border border-gray-100 overflow-hidden hover:shadow-2xl transition-all duration-500 flex flex-col h-full">
-                        <div className="relative h-48 w-full">
-                            <Image src={tour.img} alt={tour.title} fill className="object-cover group-hover:scale-110 transition-transform duration-700" unoptimized />
-                            <div className="absolute top-4 right-4 bg-white/80 backdrop-blur-md p-2 rounded-full text-gray-400 hover:text-red-500 transition-colors">
-                                <Heart className="w-4 h-4" />
+            {isLoading && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {[1, 2, 3, 4].map((i) => (
+                        <div key={i} className="bg-white rounded-3xl border border-gray-100 h-72 animate-pulse">
+                            <div className="h-48 bg-gray-200 rounded-t-3xl" />
+                            <div className="p-5 space-y-3">
+                                <div className="h-4 bg-gray-200 w-3/4 rounded" />
+                                <div className="h-3 bg-gray-200 w-1/2 rounded" />
                             </div>
                         </div>
+                    ))}
+                </div>
+            )}
 
-                        <div className="p-5 flex flex-col flex-1">
-                            <div className="flex justify-between items-start mb-2">
-                                <h3 className="font-bold text-gray-900 group-hover:text-[#00A99D] transition-colors">{tour.title}</h3>
-                                <div className="flex items-center text-xs font-bold text-yellow-600">
-                                    <Star className="w-3 h-3 fill-current mr-1" /> {tour.rating}
-                                </div>
-                            </div>
+            {isError && (
+                <div className="text-center text-red-500 py-12 font-medium">
+                    เกิดข้อผิดพลาดในการโหลดข้อมูลทัวร์
+                </div>
+            )}
 
-                            <div className="flex items-center gap-1.5 text-gray-400 text-xs mb-4">
-                                <MapPin className="w-3 h-3" /> {tour.location}
-                            </div>
+            {!isLoading && !isError && tours.length === 0 && (
+                <div className="text-center text-gray-400 py-12 font-medium">
+                    ยังไม่มีทัวร์ยอดนิยมในขณะนี้
+                </div>
+            )}
 
-                            <div className="mt-auto pt-4 border-t border-gray-50 flex items-center justify-between">
-                                <div className="flex items-center text-gray-400 text-[10px] font-bold uppercase">
-                                    <Clock className="w-3 h-3 mr-1" /> {tour.time}
+            {!isLoading && !isError && tours.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {tours.map((tour: any) => {
+                        const mainImage = getImageUrl(tour.images);
+
+                        // Calculate available seats
+                        const schedules = tour.schedules || [];
+                        const totalAvailable = schedules.reduce((sum: number, sch: any) => sum + Math.max(0, sch.maxSeats - sch.bookedSeats), 0);
+                        const totalMax = schedules.reduce((sum: number, sch: any) => sum + sch.maxSeats, 0);
+                        const hasSchedules = schedules.length > 0;
+                        const seatPct = totalMax > 0 ? (totalAvailable / totalMax) * 100 : 100;
+
+                        const seatColor = totalAvailable === 0
+                            ? { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200', label: 'เต็มแล้ว' }
+                            : seatPct <= 20
+                                ? { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200', label: `เหลือ ${totalAvailable} ที่` }
+                                : seatPct <= 50
+                                    ? { text: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200', label: `เหลือ ${totalAvailable} ที่` }
+                                    : { text: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200', label: `เหลือ ${totalAvailable} ที่` };
+
+                        const rating = tour.averageRating || 0;
+                        const reviewCount = tour.reviewCount || 0;
+
+                        return (
+                            <Link href={`/tours/${tour.id}`} key={tour.id}
+                                className="group bg-white rounded-3xl border border-gray-100 overflow-hidden hover:shadow-2xl transition-all duration-500 flex flex-col h-full">
+                                <div className="relative h-48 w-full">
+                                    <Image src={mainImage} alt={tour.name} fill className="object-cover group-hover:scale-110 transition-transform duration-700" />
+                                    <div className="absolute top-4 right-4 bg-white/80 backdrop-blur-md p-2 rounded-full text-gray-400 hover:text-red-500 transition-colors">
+                                        <Heart className="w-4 h-4" />
+                                    </div>
                                 </div>
-                                <div className="text-[#00A99D] font-black text-lg">
-                                    {tour.price.toLocaleString()} ฿
+
+                                <div className="p-5 flex flex-col flex-1">
+                                    <h3 className="font-bold text-gray-900 group-hover:text-[#00A99D] transition-colors mb-1 line-clamp-1">{tour.name}</h3>
+
+                                    {/* Star Rating + Review Count */}
+                                    <div className="flex items-center gap-1.5 mb-2">
+                                        <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
+                                        <span className="text-xs font-black text-gray-900">
+                                            {rating.toFixed(1)}
+                                        </span>
+                                        <span className="text-[10px] text-gray-400 font-bold">
+                                            ({reviewCount} รีวิว)
+                                        </span>
+                                    </div>
+
+                                    <div className="flex items-center gap-1.5 text-gray-400 text-xs mb-4">
+                                        <MapPin className="w-3 h-3" /> {tour.province || tour.location}
+                                    </div>
+
+                                    <div className="mt-auto pt-4 border-t border-gray-50 flex items-center justify-between">
+                                        <div>
+                                            <div className="flex items-center text-gray-400 text-[10px] font-bold uppercase mb-0.5">
+                                                <Clock className="w-3 h-3 mr-1" /> {tour.duration}
+                                            </div>
+                                            <div className="text-[#00A99D] font-black text-lg">
+                                                {Number(tour.price).toLocaleString()} ฿
+                                            </div>
+                                        </div>
+
+                                        {/* Seat Availability Badge */}
+                                        {hasSchedules && (
+                                            <div className={`flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10px] font-bold ${seatColor.bg} ${seatColor.border} ${seatColor.text}`}>
+                                                <Users className="w-3 h-3" />
+                                                <span>{seatColor.label}</span>
+                                                {totalAvailable > 0 && seatPct <= 20 && (
+                                                    <span className="relative flex h-1.5 w-1.5">
+                                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                                                        <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
-                    </Link>
-                ))}
-            </div>
+                            </Link>
+                        );
+                    })}
+                </div>
+            )}
         </section>
     );
 }

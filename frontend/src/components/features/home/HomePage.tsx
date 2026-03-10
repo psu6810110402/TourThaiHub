@@ -227,60 +227,91 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {tours.slice(0, 4).map((tour: Tour) => (
-                <Link
-                  href={`/tours/${tour.id}`}
-                  key={`dest-${tour.id}`}
-                  className="bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col h-full"
-                >
-                  <div className="relative h-44 rounded-2xl overflow-hidden mb-4">
-                    <Image
-                      src={tour.img || tour.images?.[0] || "https://placehold.co/600x400?text=No+Image"}
-                      alt={tour.title || tour.name || "Tour"}
-                      fill
-                      className="object-cover group-hover:scale-110 transition-transform duration-500"
-                    />
-                    <div className="absolute top-3 right-3 bg-white/90 backdrop-blur p-2 rounded-full text-gray-400 hover:text-red-500 transition-colors z-10 shadow-sm">
-                      <Heart className="w-4 h-4" />
-                    </div>
-                  </div>
-                  <div className="px-1.5 flex flex-col flex-1">
-                    <h3 className="font-bold text-lg text-gray-900 mb-1 line-clamp-1">
-                      {tour.title || tour.name}
-                    </h3>
+              {tours.slice(0, 4).map((tour: Tour) => {
+                const mainImage = tour.img || tour.images?.[0] || "https://placehold.co/600x400?text=No+Image";
+                const schedules = (tour as any).schedules || [];
+                const totalAvailable = schedules.reduce((sum: number, sch: any) => sum + Math.max(0, sch.maxSeats - sch.bookedSeats), 0);
+                const totalMax = schedules.reduce((sum: number, sch: any) => sum + sch.maxSeats, 0);
+                const hasSchedules = schedules.length > 0;
+                const seatPct = totalMax > 0 ? (totalAvailable / totalMax) * 100 : 100;
 
-                    <div className="flex items-center gap-1.5 text-gray-500 text-xs mb-3">
-                      <MapPin className="w-3.5 h-3.5 shrink-0 text-gray-400" />
-                      <span className="truncate">{tour.location || "ประเทศไทย"}</span>
-                    </div>
+                const seatColor = totalAvailable === 0
+                  ? { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200', label: 'เต็มแล้ว' }
+                  : seatPct <= 20
+                    ? { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200', label: `เหลือ ${totalAvailable} ที่` }
+                    : seatPct <= 50
+                      ? { text: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200', label: `เหลือ ${totalAvailable} ที่` }
+                      : { text: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200', label: `เหลือ ${totalAvailable} ที่` };
 
-                    <div className="flex items-center flex-wrap gap-y-2 justify-between text-xs mb-4 mt-auto">
-                      <div className="flex items-center text-gray-600">
+                const rating = (tour as any).averageRating || 0;
+                const reviewCount = (tour as any).reviewCount || 0;
+
+                return (
+                  <Link
+                    href={`/tours/${tour.id}`}
+                    key={`dest-${tour.id}`}
+                    className="bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col h-full"
+                  >
+                    <div className="relative h-44 rounded-2xl overflow-hidden mb-4">
+                      <Image
+                        src={mainImage}
+                        alt={tour.title || tour.name || "Tour"}
+                        fill
+                        className="object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                      <div className="absolute top-3 right-3 bg-white/90 backdrop-blur p-2 rounded-full text-gray-400 hover:text-red-500 transition-colors z-10 shadow-sm">
+                        <Heart className="w-4 h-4" />
+                      </div>
+                    </div>
+                    <div className="px-1.5 flex flex-col flex-1">
+                      <h3 className="font-bold text-lg text-gray-900 mb-1 line-clamp-1">
+                        {tour.title || tour.name}
+                      </h3>
+
+                      {/* Star + Review Count */}
+                      <div className="flex items-center gap-1.5 text-xs mb-2">
+                        <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400 shrink-0" />
+                        <span className="font-black text-gray-900">
+                          {rating.toFixed(1)}
+                        </span>
+                        <span className="text-gray-400 font-bold">({reviewCount} รีวิว)</span>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 text-gray-500 text-xs mb-3">
+                        <MapPin className="w-3.5 h-3.5 shrink-0 text-gray-400" />
+                        <span className="truncate">{tour.location || "ประเทศไทย"}</span>
+                      </div>
+
+                      <div className="flex items-center text-gray-600 text-xs mb-4 mt-auto">
                         <Clock className="w-3.5 h-3.5 text-[#00A99D] mr-1.5 shrink-0" />
                         <span>{tour.time || tour.duration || "1 วัน"}</span>
                       </div>
-                      <div className="flex items-center">
-                        <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400 mr-1 shrink-0" />
-                        <span className="font-bold text-gray-700">
-                          {tour.rating || "4.5"}
-                        </span>
-                        <span className="text-gray-400 ml-1">
-                          ({tour.reviews || "100"})
-                        </span>
-                      </div>
-                    </div>
 
-                    <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
-                      <div className="text-gray-400 text-[11px] font-medium">
-                        ราคาเริ่มต้น
-                      </div>
-                      <div className="text-[#00A99D] font-bold text-lg">
-                        {(tour.price || 0).toLocaleString()} ฿
+                      {/* Seat Badge - above price */}
+                      {hasSchedules && (
+                        <div className={`flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10px] font-bold w-fit mb-2 ${seatColor.bg} ${seatColor.border} ${seatColor.text}`}>
+                          <span>{seatColor.label}</span>
+                          {totalAvailable > 0 && seatPct <= 20 && (
+                            <span className="relative flex h-1.5 w-1.5">
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
+                        <div className="text-gray-400 text-[11px] font-medium">
+                          ราคาเริ่มต้น
+                        </div>
+                        <div className="text-[#00A99D] font-bold text-lg">
+                          {(tour.price || 0).toLocaleString()} ฿
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </Link>
-              ))}
+                  </Link>
+                );
+              })}
             </div>
           )}
         </section>
@@ -386,60 +417,93 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* 4 Cards Grid Component */}
+        {/* 4 Cards Grid Component - Real API Data */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {TOUR_CARDS.map((tour) => (
-            <Link
-              href="/tours"
-              key={`more-${tour.id}`}
-              className="bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col h-full"
-            >
-              <div className="relative h-44 rounded-2xl overflow-hidden mb-4">
-                <Image
-                  src={tour.img}
-                  alt={tour.title}
-                  fill
-                  className="object-cover group-hover:scale-110 transition-transform duration-500"
-                />
-                <div className="absolute top-3 right-3 bg-white/90 backdrop-blur p-2 rounded-full text-gray-400 hover:text-red-500 transition-colors z-10 shadow-sm">
-                  <Heart className="w-4 h-4" />
-                </div>
-              </div>
-              <div className="px-1.5 flex flex-col flex-1">
-                <h3 className="font-bold text-lg text-gray-900 mb-1">
-                  {tour.title}
-                </h3>
+          {tours.slice(4, 8).map((tour: Tour) => {
+            const mainImage = tour.img || (tour.images as string[])?.[0] || "https://placehold.co/600x400?text=No+Image";
+            const schedules = (tour as any).schedules || [];
+            const totalAvailable = schedules.reduce((sum: number, sch: any) => sum + Math.max(0, sch.maxSeats - sch.bookedSeats), 0);
+            const totalMax = schedules.reduce((sum: number, sch: any) => sum + sch.maxSeats, 0);
+            const hasSchedules = schedules.length > 0;
+            const seatPct = totalMax > 0 ? (totalAvailable / totalMax) * 100 : 100;
 
-                <div className="flex items-center gap-1.5 text-gray-500 text-xs mb-3">
-                  <MapPin className="w-3.5 h-3.5 shrink-0 text-gray-400" />
-                  <span className="truncate">{tour.location}</span>
-                </div>
+            const seatColor = totalAvailable === 0
+              ? { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200', label: 'เต็มแล้ว' }
+              : seatPct <= 20
+                ? { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200', label: `เหลือ ${totalAvailable} ที่` }
+                : seatPct <= 50
+                  ? { text: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200', label: `เหลือ ${totalAvailable} ที่` }
+                  : { text: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200', label: `เหลือ ${totalAvailable} ที่` };
 
-                <div className="flex items-center flex-wrap gap-y-2 justify-between text-xs mb-4 mt-auto">
-                  <div className="flex items-center text-gray-600">
-                    <Clock className="w-3.5 h-3.5 text-[#00A99D] mr-1.5 shrink-0" />
-                    <span>{tour.time}</span>
+            const rating = (tour as any).averageRating || 0;
+            const reviewCount = (tour as any).reviewCount || 0;
+
+            return (
+              <Link
+                href={`/tours/${tour.id}`}
+                key={`more-${tour.id}`}
+                className="bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col h-full"
+              >
+                <div className="relative h-44 rounded-2xl overflow-hidden mb-4">
+                  <Image
+                    src={mainImage}
+                    alt={tour.title || tour.name || "Tour"}
+                    fill
+                    className="object-cover group-hover:scale-110 transition-transform duration-500"
+                  />
+                  <div className="absolute top-3 right-3 bg-white/90 backdrop-blur p-2 rounded-full text-gray-400 hover:text-red-500 transition-colors z-10 shadow-sm">
+                    <Heart className="w-4 h-4" />
                   </div>
-                  <div className="flex items-center">
-                    <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400 mr-1 shrink-0" />
-                    <span className="font-bold text-gray-700">
-                      {tour.rating}
+                </div>
+                <div className="px-1.5 flex flex-col flex-1">
+                  <h3 className="font-bold text-lg text-gray-900 mb-1 line-clamp-1">
+                    {tour.title || tour.name}
+                  </h3>
+
+                  {/* Star + Review Count */}
+                  <div className="flex items-center gap-1.5 text-xs mb-2">
+                    <Star className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400 shrink-0" />
+                    <span className="font-black text-gray-900">
+                      {rating.toFixed(1)}
                     </span>
-                    <span className="text-gray-400 ml-1">({tour.reviews})</span>
+                    <span className="text-gray-400 font-bold">({reviewCount} รีวิว)</span>
                   </div>
-                </div>
 
-                <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
-                  <div className="text-gray-400 text-[11px] font-medium">
-                    ราคาเริ่มต้น
+                  <div className="flex items-center gap-1.5 text-gray-500 text-xs mb-3">
+                    <MapPin className="w-3.5 h-3.5 shrink-0 text-gray-400" />
+                    <span className="truncate">{tour.location || "ประเทศไทย"}</span>
                   </div>
-                  <div className="text-[#00A99D] font-bold text-lg">
-                    {tour.price.toLocaleString()} ฿
+
+                  <div className="flex items-center text-gray-600 text-xs mb-4 mt-auto">
+                    <Clock className="w-3.5 h-3.5 text-[#00A99D] mr-1.5 shrink-0" />
+                    <span>{tour.time || tour.duration || "1 วัน"}</span>
+                  </div>
+
+                  {/* Seat Badge - above price, only shows when there are schedules */}
+                  {hasSchedules && (
+                    <div className={`flex items-center gap-1 px-2.5 py-1 rounded-full border text-[10px] font-bold w-fit mb-2 ${seatColor.bg} ${seatColor.border} ${seatColor.text}`}>
+                      <span>{seatColor.label}</span>
+                      {totalAvailable > 0 && seatPct <= 20 && (
+                        <span className="relative flex h-1.5 w-1.5">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="pt-3 border-t border-gray-100 flex items-center justify-between">
+                    <div className="text-gray-400 text-[11px] font-medium">
+                      ราคาเริ่มต้น
+                    </div>
+                    <div className="text-[#00A99D] font-bold text-lg">
+                      {(tour.price || 0).toLocaleString()} ฿
+                    </div>
                   </div>
                 </div>
-              </div>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
         </div>
       </section>
 

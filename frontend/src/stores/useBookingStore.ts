@@ -1,4 +1,4 @@
-// frontend/src/store/useBookingStore.ts
+// frontend/src/stores/useBookingStore.ts
 import { create } from 'zustand';
 
 export interface Attendee {
@@ -20,11 +20,10 @@ export interface ScheduleDetails {
 interface BookingState {
   step: number;
   scheduleId: string | null;
-  selectedScheduleDetails: ScheduleDetails | null; // เก็บราคาและวันที่ไว้โชว์
+  selectedScheduleDetails: ScheduleDetails | null;
   totalPeople: number;
   updateBookingData: (data: Partial<BookingState>) => void;
   attendees: Attendee[];
-  //เพิ่มการเก็บข้อมูลของผู้ติดต่อ
   contactInfo: {
     contactName: string;
     contactEmail: string;
@@ -34,13 +33,14 @@ interface BookingState {
   promoCode: string;
   discount: number;
   idempotencyKey: string | null;
+  paymentMethod: string; // เพิ่มฟิลด์นี้
 
   setStep: (step: number) => void;
   initBooking: (scheduleId: string, details: ScheduleDetails) => void;
   updateAttendees: (attendees: Attendee[]) => void;
   setContactInfo: (info: { contactName: string; contactEmail: string; contactPhone: string; specialRequest: string; }) => void;
-  //เซ็ทให้ืุกๆข้อมูลลงไป void
   setPromo: (code: string, discount: number) => void;
+  setPaymentMethod: (method: string) => void; // เพิ่มฟังก์ชันนี้
   reset: () => void;
 }
 
@@ -51,7 +51,6 @@ export const useBookingStore = create<BookingState>((set) => ({
   totalPeople: 1,
   updateBookingData: (data) => set((state) => ({ ...state, ...data })),
   attendees: [],
-  //เพิ่มการเก็บข้อมูลของผู้ติดต่อตอนกดจอง
   contactInfo: {
     contactName: '',
     contactEmail: '',
@@ -61,16 +60,28 @@ export const useBookingStore = create<BookingState>((set) => ({
   promoCode: '',
   discount: 0,
   idempotencyKey: null,
+  paymentMethod: 'PROMPTPAY', // ค่าเริ่มต้น
 
   setStep: (step) => set({ step }),
-  initBooking: (scheduleId, details) => set({
+  initBooking: (scheduleId, details) => set((state) => ({
     scheduleId,
     selectedScheduleDetails: details,
-    idempotencyKey: crypto.randomUUID(), // สร้าง Key ทันทีที่เริ่มจอง
-    step: 1
-  }),
+    idempotencyKey: state.idempotencyKey || crypto.randomUUID(),
+  })),
   updateAttendees: (attendees) => set({ attendees }),
   setContactInfo: (contactInfo) => set({ contactInfo }),
   setPromo: (promoCode, discount) => set({ promoCode, discount }),
-  reset: () => set({ step: 1, scheduleId: null, attendees: [], promoCode: '', discount: 0, contactInfo: { contactName: '', contactEmail: '', contactPhone: '', specialRequest: '' } }),
+  setPaymentMethod: (paymentMethod) => set({ paymentMethod }),
+  reset: () => set({
+    step: 1,
+    scheduleId: null,
+    selectedScheduleDetails: null,
+    totalPeople: 1,
+    attendees: [],
+    promoCode: '',
+    discount: 0,
+    contactInfo: { contactName: '', contactEmail: '', contactPhone: '', specialRequest: '' },
+    idempotencyKey: null,
+    paymentMethod: 'PROMPTPAY'
+  }),
 }));

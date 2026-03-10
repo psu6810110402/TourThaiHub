@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, Logger } from '@nestjs/common';
-import { Prisma, ThaiProvince } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateTourDto } from './dto/create-tour.dto';
 import { UpdateTourDto } from './dto/update-tour.dto';
@@ -13,6 +13,9 @@ interface FindAllOptions {
   region?: string;
   province?: string;
   search?: string;
+  startTime?: string;
+  endDate?: string;
+  all?: boolean;
 }
 
 @Injectable()
@@ -40,7 +43,10 @@ export class ToursService {
     }
 
     // Build where clause
-    const where: Record<string, unknown> = { deletedAt: null, isActive: true };
+    const where: Record<string, any> = { deletedAt: null };
+    if (!options.all) {
+      where.isActive = true;
+    }
     if (category) where.category = category;
     if (region) where.region = region;
     if (province) where.province = { contains: province };
@@ -53,13 +59,20 @@ export class ToursService {
       ];
     }
 
-    const [data, total] = await Promise.all([
+    const [rawData, total] = await Promise.all([
       this.prisma.tour.findMany({
         where,
         include: {
           schedules: {
             where: { deletedAt: null },
             orderBy: { startDate: 'asc' },
+          },
+          reviews: {
+            where: { deletedAt: null },
+            select: { rating: true },
+          },
+          _count: {
+            select: { reviews: true },
           },
         },
         orderBy: { createdAt: 'desc' },
@@ -68,6 +81,17 @@ export class ToursService {
       }),
       this.prisma.tour.count({ where }),
     ]);
+
+    // Compute averageRating and reviewCount for each tour
+    const data = rawData.map((tour) => {
+      const reviewCount = tour._count.reviews;
+      const avgRating =
+        reviewCount > 0
+          ? tour.reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+          : 0;
+      const { reviews: _reviews, _count, ...rest } = tour;
+      return { ...rest, reviewCount, averageRating: Math.round(avgRating * 10) / 10 };
+    });
 
     const result = {
       data,
@@ -103,20 +127,37 @@ export class ToursService {
       include: {
         schedules: {
           where: { deletedAt: null },
-          select: { bookedSeats: true },
+          orderBy: { startDate: 'asc' },
+        },
+        reviews: {
+          where: { deletedAt: null },
+          select: { rating: true },
+        },
+        _count: {
+          select: { reviews: true },
         },
       },
     });
 
-    // Calculate total bookings per tour and sort
+    // Calculate total bookings per tour, add reviewCount/averageRating, and sort
     const toursWithBookings = tours.map(tour => {
       const totalBookings = tour.schedules.reduce((sum, schedule) => sum + schedule.bookedSeats, 0);
-      return { ...tour, totalBookings };
+      const reviewCount = tour._count.reviews;
+      const avgRating = reviewCount > 0
+        ? tour.reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+        : 0;
+      const { reviews: _reviews, _count, ...rest } = tour;
+      return {
+        ...rest,
+        totalBookings,
+        reviewCount,
+        averageRating: Math.round(avgRating * 10) / 10,
+      };
     });
 
     toursWithBookings.sort((a, b) => b.totalBookings - a.totalBookings);
 
-    // Get top N tours (and remove the temporary totalBookings field if not needed, but it might be useful)
+    // Get top N tours
     const result = {
       message: 'Get popular tours',
       data: toursWithBookings.slice(0, limit),
@@ -144,20 +185,39 @@ export class ToursService {
           where: { deletedAt: null },
           orderBy: { startDate: 'asc' },
         },
+        reviews: {
+          where: { deletedAt: null },
+          select: { rating: true },
+        },
+        _count: {
+          select: { reviews: true },
+        },
       },
     });
     if (!tour) throw new NotFoundException('Tour not found');
 
+    const reviewCount = tour._count.reviews;
+    const avgRating = reviewCount > 0
+      ? tour.reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+      : 0;
+
+    const { reviews: _reviews, _count, ...rest } = tour;
+    const result = {
+      ...rest,
+      reviewCount,
+      averageRating: Math.round(avgRating * 10) / 10
+    };
+
     // Cache (TTL 60s)
     await this.redis
-      .set(cacheKey, JSON.stringify(tour), 'EX', this.CACHE_TTL)
+      .set(cacheKey, JSON.stringify(result), 'EX', this.CACHE_TTL)
       .catch((err) => this.logger.error('Redis cache set failed', err));
 
-    return tour;
+    return result;
   }
 
   async create(data: CreateTourDto, files: Express.Multer.File[]) {
-    const { startDate, endDate, ...tourData } = data as any;
+    // 1. จัดการเรื่องรูปภาพ (Task 4.4 - Image Upload)
     const uploadedImages: string[] = [];
     if (files && files.length > 0) {
       for (const file of files) {
@@ -166,9 +226,21 @@ export class ToursService {
       }
     }
 
+    // 2. แยกข้อมูลวันที่ออกมาจัดการเป็นพิเศษ (Task 2.3 - Fix 500 Error)
+    const { startDate, endDate, ...restData } = data;
+
     const result = await this.prisma.tour.create({
       data: {
-        ...tourData,
+        ...restData,
+        // แปลงข้อมูลตัวเลขให้ถูกต้อง
+        price: Number(data.price),
+        minPeople: Number(data.minPeople) || 1,
+        maxPeople: Number(data.maxPeople) || 10,
+
+        // จัดการค่า Boolean
+        isActive: String(data.isActive) === 'true',
+
+        // จัดการข้อมูลจังหวัดและเวลา
         province: data.province,
         startTime: data.startTime || null,
         endTime: data.endTime || null,
@@ -195,10 +267,10 @@ export class ToursService {
             status: 'AVAILABLE',
           }
         } : undefined,
-      } as Prisma.TourCreateInput,
+      },
     });
 
-    // Invalidate list cache
+    // 3. ล้าง Cache (Task 2.3)
     await this.invalidateTourCache();
 
     return result;
@@ -224,13 +296,25 @@ export class ToursService {
     const tour = await this.prisma.tour.findUnique({ where: { id } });
     if (!tour) throw new NotFoundException('Tour not found');
 
-    const { highlights, included, excluded, images, ...rest } = data;
+    const { highlights, included, excluded, images, startDate, endDate, ...rest } = data;
 
     const updateData: Record<string, unknown> = { ...rest };
-    if (highlights) updateData.highlights = JSON.stringify(highlights);
-    if (included) updateData.included = JSON.stringify(included);
-    if (excluded) updateData.excluded = JSON.stringify(excluded);
-    if (images) updateData.images = JSON.stringify(images);
+
+    if (highlights) updateData.highlights = highlights;
+    if (included) updateData.included = included;
+    if (excluded) updateData.excluded = excluded;
+    if (images) updateData.images = images;
+
+    // Handle Dates safely
+    if (startDate !== undefined) {
+      updateData.startDate = (startDate && startDate !== "") ? new Date(startDate) : null;
+    }
+    if (endDate !== undefined) {
+      updateData.endDate = (endDate && endDate !== "") ? new Date(endDate) : null;
+    }
+
+    if (data.startTime !== undefined) updateData.startTime = data.startTime;
+    if (data.endTime !== undefined) updateData.endTime = data.endTime;
 
     const result = await this.prisma.tour.update({
       where: { id },
@@ -352,24 +436,49 @@ export class ToursService {
 
     if (!original) throw new NotFoundException('ไม่พบทัวร์ต้นฉบับ');
 
+    return this.cloneWithData(tourId, {
+      name: `${original.name} (Copy)`,
+      isActive: false,
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // Admin: Clone Tour with custom data
+  // ═══════════════════════════════════════════════════════════
+  async cloneWithData(tourId: string, data: Partial<CreateTourDto>) {
+    const original = await this.prisma.tour.findUnique({
+      where: { id: tourId },
+      include: { schedules: true },
+    });
+
+    if (!original) throw new NotFoundException('ไม่พบทัวร์ต้นฉบับ');
+
+    // Convert date strings to Date objects for the Tour model if they exist in data and are not empty
+    const startDate = (data.startDate && data.startDate.trim() !== '') ? new Date(data.startDate) : original.startDate;
+    const endDate = (data.endDate && data.endDate.trim() !== '') ? new Date(data.endDate) : original.endDate;
+
     const cloned = await this.prisma.tour.create({
       data: {
-        name: `${original.name} (Copy)`,
-        description: original.description,
-        price: original.price,
-        duration: original.duration,
-        location: original.location,
-        images: original.images as Prisma.InputJsonValue,
-        highlights: original.highlights as Prisma.InputJsonValue,
-        included: original.included as Prisma.InputJsonValue,
-        excluded: original.excluded as Prisma.InputJsonValue,
-        type: original.type,
-        category: original.category,
-        province: original.province,
-        region: original.region,
-        minPeople: original.minPeople,
-        maxPeople: original.maxPeople,
-        isActive: false, // ปิดไว้ก่อนจนกว่าจะตั้งค่ารอบเสร็จ
+        name: data.name || `${original.name} (Copy)`,
+        description: data.description || original.description,
+        price: data.price !== undefined && !isNaN(Number(data.price)) ? Number(data.price) : original.price,
+        duration: data.duration || original.duration,
+        location: data.location || original.location,
+        images: (data as any).images || original.images,
+        highlights: data.highlights || original.highlights as Prisma.InputJsonValue,
+        included: data.included || original.included as Prisma.InputJsonValue,
+        excluded: data.excluded || original.excluded as Prisma.InputJsonValue,
+        type: data.type || original.type,
+        category: data.category || original.category,
+        province: data.province || original.province,
+        region: data.region || original.region,
+        startTime: data.startTime || original.startTime,
+        endTime: data.endTime || original.endTime,
+        startDate: startDate,
+        endDate: endDate,
+        minPeople: data.minPeople !== undefined && !isNaN(Number(data.minPeople)) ? Number(data.minPeople) : original.minPeople,
+        maxPeople: data.maxPeople !== undefined && !isNaN(Number(data.maxPeople)) ? Number(data.maxPeople) : original.maxPeople,
+        isActive: data.isActive !== undefined ? data.isActive : false,
         schedules: {
           create: original.schedules.map((schedule) => ({
             startDate: schedule.startDate,
@@ -377,8 +486,8 @@ export class ToursService {
             timeSlotName: schedule.timeSlotName,
             startTime: schedule.startTime,
             endTime: schedule.endTime,
-            maxSeats: schedule.maxSeats,
-            price: schedule.price,
+            maxSeats: data.maxPeople !== undefined && !isNaN(Number(data.maxPeople)) ? Number(data.maxPeople) : schedule.maxSeats,
+            price: data.price !== undefined && !isNaN(Number(data.price)) ? Number(data.price) : schedule.price,
             status: 'AVAILABLE',
           })),
         },
@@ -393,6 +502,7 @@ export class ToursService {
       data: cloned,
     };
   }
+
 
   // ── Cache Invalidation ──
   private async invalidateTourCache(tourId?: string) {

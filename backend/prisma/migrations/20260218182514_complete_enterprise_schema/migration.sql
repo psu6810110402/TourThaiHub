@@ -11,6 +11,11 @@ SET sql_mode = 'STRICT_TRANS_TABLES,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO';
 -- SECTION 1: TABLES
 -- =====================================================================
 
+-- Drop existing tables created by init migration to prevent conflicts
+DROP TABLE IF EXISTS `Booking`;
+DROP TABLE IF EXISTS `Tour`;
+DROP TABLE IF EXISTS `User`;
+
 -- 1. User
 CREATE TABLE `User` (
     `id`        VARCHAR(36)                NOT NULL,
