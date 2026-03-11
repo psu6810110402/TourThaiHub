@@ -12,6 +12,7 @@ import {
   Settings,
   ChevronDown,
   LayoutDashboard,
+  Briefcase,
 } from "lucide-react";
 
 const NAV_LINKS = [
@@ -160,6 +161,14 @@ const Navbar = () => {
                         <User className="w-4 h-4 text-gray-400" /> ข้อมูลส่วนตัว
                       </Link>
 
+                      <Link
+                        href="/bookings"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-slate-50 transition-colors"
+                      >
+                        <Briefcase className="w-4 h-4 text-gray-400" /> การเดินทางของฉัน
+                      </Link>
+
                       {user.role === "ADMIN" && (
                         <Link
                           href="/admin/bookings"
@@ -266,6 +275,14 @@ const Navbar = () => {
                     className="flex items-center gap-3 px-4 py-3 text-gray-700 bg-gray-50 rounded-xl font-medium"
                   >
                     <User className="w-5 h-5 text-gray-500" /> ข้อมูลส่วนตัว
+                  </Link>
+
+                  <Link
+                    href="/bookings"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-3 px-4 py-3 text-gray-700 bg-gray-50 rounded-xl font-medium"
+                  >
+                    <Briefcase className="w-5 h-5 text-gray-500" /> การเดินทางของฉัน
                   </Link>
 
                   {user.role === "ADMIN" && (

@@ -31,6 +31,10 @@ export const adminApi = {
     const response = await api.post(`/bookings/${bookingId}/admin-cancel`, data);
     return response.data;
   },
+  hardDeleteBooking: async (bookingId: string) => {
+    const response = await api.post(`/bookings/${bookingId}/hard-delete`);
+    return response.data;
+  },
   getPendingVerification: async () => {
     const response = await api.get('/bookings/pending-verification');
     return response.data;
