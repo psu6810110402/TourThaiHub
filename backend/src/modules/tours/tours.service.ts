@@ -13,8 +13,8 @@ interface FindAllOptions {
   region?: string;
   province?: string;
   search?: string;
-  startTime?: string;
-  endDate?: string;
+  maxPrice?: number;
+  sortBy?: string;
 }
 
 @Injectable()
@@ -30,10 +30,19 @@ export class ToursService {
 
   // ── P2: Redis Cached Tour List + P5: Pagination ──
   async findAll(options: FindAllOptions = {}) {
-    const { page = 1, limit = 12, category, region, province, search } = options;
+    const {
+      page = 1,
+      limit = 12,
+      category,
+      region,
+      province,
+      search,
+      maxPrice,
+      sortBy = 'newest'
+    } = options;
 
     // Build cache key from query params
-    const cacheKey = `tours:list:${page}:${limit}:${category || ''}:${region || ''}:${province || ''}:${search || ''}`;
+    const cacheKey = `tours:list:${page}:${limit}:${category || ''}:${region || ''}:${province || ''}:${search || ''}:${maxPrice || ''}:${sortBy}`;
 
     // Try Redis cache first
     const cached = await this.redis.get(cacheKey).catch(() => null);
@@ -42,17 +51,55 @@ export class ToursService {
     }
 
     // Build where clause
-    const where: Record<string, unknown> = { deletedAt: null, isActive: true };
-    if (category) where.category = category;
-    if (region) where.region = region;
-    if (province) where.province = { contains: province };
+    const where: Prisma.TourWhereInput = {
+      deletedAt: null,
+      isActive: true,
+    };
+
+    if (category && category !== 'ทั้งหมด') {
+      where.category = category as any;
+    }
+
+    if (region && region !== 'ทั้งหมด') {
+      where.region = region as any;
+    }
+
+    if (province && province !== 'ทั้งหมด') {
+      where.province = province as any;
+    }
+
+    if (maxPrice) {
+      where.price = { lte: maxPrice };
+    }
+
     if (search) {
       where.OR = [
         { name: { contains: search } },
         { description: { contains: search } },
         { location: { contains: search } },
-        { province: { contains: search } },
       ];
+    }
+
+    // Build orderBy
+    let orderBy: Prisma.TourOrderByWithRelationInput = { createdAt: 'desc' };
+
+    switch (sortBy) {
+      case 'rating_desc':
+        orderBy = { averageRating: 'desc' };
+        break;
+      case 'popularity_desc':
+        orderBy = { reviewCount: 'desc' };
+        break;
+      case 'price_asc':
+        orderBy = { price: 'asc' };
+        break;
+      case 'price_desc':
+        orderBy = { price: 'desc' };
+        break;
+      case 'newest':
+      default:
+        orderBy = { createdAt: 'desc' };
+        break;
     }
 
     const [data, total] = await Promise.all([
@@ -64,7 +111,7 @@ export class ToursService {
             orderBy: { startDate: 'asc' },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         skip: (page - 1) * limit,
         take: limit,
       }),
