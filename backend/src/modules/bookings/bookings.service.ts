@@ -757,7 +757,7 @@ export class BookingsService {
 
         if (result.count === 0) {
           throw new ConflictException(
-            'รายการนี้ถูกดำเนินการไปแล้วโดยแอดมินท่านอื่น กรุณารีเฟรชหน้าจอ',
+            'รายการนี้ถูกดำเนินการไปแล้วโดยแอดมินท่านอื่น',
           );
         }
 
@@ -869,7 +869,7 @@ export class BookingsService {
 
         if (result.count === 0) {
           throw new ConflictException(
-            'รายการนี้ถูกดำเนินการไปแล้วโดยแอดมินท่านอื่น กรุณารีเฟรชหน้าจอ',
+            'รายการนี้ถูกดำเนินการไปแล้วโดยแอดมินท่านอื่น',
           );
         }
 
