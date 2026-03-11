@@ -42,9 +42,9 @@ const Login: React.FC = () => {
               transition={{ delay: 0.3 }}
               className="text-4xl lg:text-5xl font-bold text-white leading-tight mb-4"
             >
-              Discover the unseen
+              ค้นพบสิ่งที่ยังไม่เคยเห็น
               <br />
-              beauty of Thailand.
+              ความงามของเมืองไทย
             </motion.h1>
             <motion.p
               initial={{ opacity: 0 }}

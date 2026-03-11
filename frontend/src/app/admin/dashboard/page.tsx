@@ -307,9 +307,11 @@ export default function AdminDashboardPage() {
           <div className="divide-y divide-amber-100/50">
             {pendingBookings.map((booking: any) => {
               const displayName =
-                booking.contactName ||
-                `${booking.user?.firstName || ""} ${booking.user?.lastName || ""}`.trim() ||
-                "ไม่ระบุชื่อ";
+                booking.user?.firstName && booking.user?.lastName
+                  ? `${booking.user.firstName} ${booking.user.lastName}`
+                  : booking.contactName ||
+                    `${booking.user?.firstName || ""} ${booking.user?.lastName || ""}`.trim() ||
+                    "ไม่ระบุชื่อ";
 
               return (
                 <div

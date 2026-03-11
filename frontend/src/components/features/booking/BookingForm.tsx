@@ -141,7 +141,7 @@ export default function BookingForm({ tour }: { tour: Tour }) {
 
         {/* Footer Text */}
         <p className="text-center text-[#94A3B8] text-[10px] font-bold uppercase tracking-[0.3em]">
-          TOUR THAI HUB · PREMIUM BOOKING SYSTEM
+          TOUR THAI HUB · ระบบจองทัวร์พรีเมียม
         </p>
       </div>
     </div>

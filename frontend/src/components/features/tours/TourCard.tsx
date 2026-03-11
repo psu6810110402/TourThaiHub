@@ -49,7 +49,9 @@ export function TourCard({ tour }: TourCardProps) {
     NORTHEAST: "ภาคอีสาน",
   };
 
-  const regionLabel = tour.region ? regionMap[tour.region] || tour.region : null;
+  const regionLabel = tour.region
+    ? regionMap[tour.region] || tour.region
+    : null;
 
   // Calculate available seats from schedules (sum of all future schedules)
   const totalAvailable = (tour.schedules || []).reduce((sum, sch) => {
@@ -57,16 +59,42 @@ export function TourCard({ tour }: TourCardProps) {
     return sum + available;
   }, 0);
 
-  const totalMax = (tour.schedules || []).reduce((sum, sch) => sum + sch.maxSeats, 0);
+  const totalMax = (tour.schedules || []).reduce(
+    (sum, sch) => sum + sch.maxSeats,
+    0,
+  );
   const hasSchedules = (tour.schedules || []).length > 0;
   const seatPercentage = totalMax > 0 ? (totalAvailable / totalMax) * 100 : 100;
 
   // Color coding for seats
   const getSeatColor = () => {
-    if (totalAvailable === 0) return { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200', label: 'เต็มแล้ว' };
-    if (seatPercentage <= 20) return { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200', label: `เหลือ ${totalAvailable} ที่` };
-    if (seatPercentage <= 50) return { text: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200', label: `เหลือ ${totalAvailable} ที่` };
-    return { text: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200', label: `เหลือ ${totalAvailable} ที่` };
+    if (totalAvailable === 0)
+      return {
+        text: "text-rose-600",
+        bg: "bg-rose-50",
+        border: "border-rose-200",
+        label: "เต็มแล้ว",
+      };
+    if (seatPercentage <= 20)
+      return {
+        text: "text-rose-600",
+        bg: "bg-rose-50",
+        border: "border-rose-200",
+        label: `เหลือ ${totalAvailable} ที่`,
+      };
+    if (seatPercentage <= 50)
+      return {
+        text: "text-amber-600",
+        bg: "bg-amber-50",
+        border: "border-amber-200",
+        label: `เหลือ ${totalAvailable} ที่`,
+      };
+    return {
+      text: "text-emerald-600",
+      bg: "bg-emerald-50",
+      border: "border-emerald-200",
+      label: `เหลือ ${totalAvailable} ที่`,
+    };
   };
 
   const seatInfo = getSeatColor();
@@ -87,7 +115,7 @@ export function TourCard({ tour }: TourCardProps) {
           />
           <div className="absolute top-3 right-3 flex flex-col items-end gap-1 z-10">
             <div className="bg-emerald-600/90 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
-              {tour.type.replace("_", " ")}
+              {tour.type === "ONE_DAY" ? "ทัวร์วันเดียว" : "แพ็คเกจ"}
             </div>
             {regionLabel && (
               <div className="bg-orange-500/90 backdrop-blur-sm text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wider">
@@ -117,7 +145,7 @@ export function TourCard({ tour }: TourCardProps) {
 
           <div className="flex items-center text-sm text-emerald-600 font-medium mb-2 gap-1 line-clamp-1">
             <MapPin size={16} />
-            <span>{tour.province || tour.location}</span>
+            <span>{tour.location}</span>
           </div>
 
           <div className="flex items-center gap-2 text-sm text-gray-500 mb-4 mt-auto">
@@ -138,7 +166,9 @@ export function TourCard({ tour }: TourCardProps) {
 
             {/* Available Seats Badge */}
             {hasSchedules && (
-              <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold ${seatInfo.bg} ${seatInfo.border} ${seatInfo.text}`}>
+              <div
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold ${seatInfo.bg} ${seatInfo.border} ${seatInfo.text}`}
+              >
                 <Users size={12} />
                 <span>{seatInfo.label}</span>
                 {totalAvailable > 0 && seatPercentage <= 20 && (
