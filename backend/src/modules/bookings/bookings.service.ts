@@ -138,6 +138,7 @@ export class BookingsService {
             }
 
             // ── S1: Server-side Price Calculation ──
+            // Use schedule-specific price if available, otherwise fall back to tour price
             const pricePerPerson = schedule.price
               ? Number(schedule.price)
               : Number(schedule.tour.price);
@@ -174,6 +175,7 @@ export class BookingsService {
                   discountAmount = Math.min(discountAmount, Number(promotion.maxDiscount));
                 }
               } else {
+                // FIXED amount
                 discountAmount = Number(promotion.discountValue);
               }
 

@@ -78,7 +78,6 @@ export class ToursService {
     if (maxPrice) {
       where.price = { lte: maxPrice };
     }
-
     if (search) {
       where.OR = [
         { name: { contains: search } },
@@ -108,7 +107,6 @@ export class ToursService {
         orderBy = { createdAt: 'desc' };
         break;
     }
-
     const [rawData, total] = await Promise.all([
       this.prisma.tour.findMany({
         where,
