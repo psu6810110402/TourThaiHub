@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { format } from 'date-fns';
 import { Calendar, Users, MapPin, Receipt, Clock, CheckCircle, XCircle, ArrowRight, Wallet } from 'lucide-react';
 import Image from 'next/image';
+import { getImageUrl } from '@/lib/utils';
 
 interface Booking {
     id: string;
@@ -72,7 +73,7 @@ export function BookingListCard({ booking }: { booking: Booking }) {
     const statusConfig = getStatusConfig(booking.status, booking.paymentStatus);
     const formattedDate = format(new Date(booking.schedule?.startDate || new Date()), 'dd MMM yyyy');
     const netPrice = booking.netPrice || booking.totalPrice || 0;
-    const tourImage = booking.schedule?.tour?.images?.[0] || null;
+    const tourImage = getImageUrl(booking.schedule?.tour?.images?.[0]);
     const tourName = booking.schedule?.tour?.name || 'แพ็กเกจทัวร์';
 
     return (

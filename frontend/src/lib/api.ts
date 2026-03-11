@@ -59,6 +59,14 @@ export const usersApi = {
     const response = await api.get('/users/me');
     return response.data;
   },
+  getAll: async () => {
+    const response = await api.get('/users');
+    return response.data;
+  },
+  updateRole: async (id: string, role: string) => {
+    const response = await api.patch(`/users/${id}/role`, { role });
+    return response.data;
+  }
 };
 
 // ── Tours API ──
@@ -70,6 +78,11 @@ export const toursApi = {
 
   getTourById: async (id: string) => {
     const response = await api.get(`/tours/${id}`);
+    return response.data;
+  },
+
+  getPopular: async (limit: number = 8) => {
+    const response = await api.get('/tours/popular', { params: { limit } });
     return response.data;
   },
 };

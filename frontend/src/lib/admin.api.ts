@@ -27,13 +27,21 @@ export const adminApi = {
     const response = await api.post(`/bookings/${bookingId}/reject`, data);
     return response.data;
   },
+  cancelBooking: async (bookingId: string, data: { version: number; reason: string }) => {
+    const response = await api.post(`/bookings/${bookingId}/admin-cancel`, data);
+    return response.data;
+  },
+  hardDeleteBooking: async (bookingId: string) => {
+    const response = await api.post(`/bookings/${bookingId}/hard-delete`);
+    return response.data;
+  },
   getPendingVerification: async () => {
     const response = await api.get('/bookings/pending-verification');
     return response.data;
   },
 
   // Tours & Schedules Methods
-  getTours: async (params?: { search?: string; limit?: number; page?: number }) => {
+  getTours: async (params?: { search?: string; limit?: number; page?: number; all?: boolean }) => {
     const response = await api.get('/tours', { params: { limit: 100, ...params } });
     return response.data;
   },
@@ -51,6 +59,10 @@ export const adminApi = {
   },
   cloneTour: async (tourId: string) => {
     const response = await api.post(`/tours/${tourId}/clone`);
+    return response.data;
+  },
+  cloneTourWithData: async (tourId: string, data: any) => {
+    const response = await api.post(`/tours/${tourId}/clone-custom`, data);
     return response.data;
   },
   removeImages: async (tourId: string, imageUrls: string[]) => {

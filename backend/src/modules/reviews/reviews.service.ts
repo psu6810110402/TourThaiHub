@@ -84,4 +84,21 @@ export class ReviewsService {
             }
         };
     }
+
+    async deleteReview(id: string, userId: string, isAdmin: boolean) {
+        const review = await this.prisma.review.findUnique({
+            where: { id }
+        });
+
+        if (!review) throw new NotFoundException('Review not found.');
+
+        // Only owner or admin can delete
+        if (review.userId !== userId && !isAdmin) {
+            throw new ConflictException('You do not have permission to delete this review.');
+        }
+
+        return this.prisma.review.delete({
+            where: { id }
+        });
+    }
 }

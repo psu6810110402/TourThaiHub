@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { motion } from "framer-motion";
 import { ShieldCheck, Zap, Users, Banknote } from "lucide-react";
 
 const HIGHLIGHTS = [
@@ -28,11 +29,23 @@ const HIGHLIGHTS = [
 
 export default function ServiceHighlights() {
     return (
-        <section className="py-20 bg-gray-50/50">
+        <section className="py-12 bg-white">
             <div className="max-w-7xl mx-auto px-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.8, ease: "easeOut" }}
+                    viewport={{ once: true }}
+                    className="text-center mb-16"
+                >
+                    <span className="text-[#00A99D] font-black text-xs uppercase tracking-[0.3em] mb-3 block">Why Choose Us</span>
+                    <h2 className="text-3xl md:text-4xl font-black text-gray-900 tracking-tight">ทำไมถึงต้องเป็น <span className="text-[#00A99D]">TOUR THAI HUB</span></h2>
+                    <div className="w-20 h-1 bg-[#00A99D] mx-auto mt-4 rounded-full" />
+                </motion.div>
+
+                <div className="flex flex-nowrap md:grid md:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12 overflow-x-auto md:overflow-x-visible pb-8 md:pb-0 snap-x scrollbar-hide">
                     {HIGHLIGHTS.map((item, index) => (
-                        <div key={index} className="flex flex-col items-center text-center group">
+                        <div key={index} className="flex flex-col items-center text-center group min-w-[280px] md:min-w-0 snap-center">
                             <div className="mb-6 p-5 bg-white rounded-3xl shadow-sm border border-gray-100 transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg group-hover:border-[#00A99D]/20">
                                 {item.icon}
                             </div>

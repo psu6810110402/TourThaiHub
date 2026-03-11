@@ -5,7 +5,7 @@ import Image from "next/image";
 export default function HighlightSection() {
   return (
     /* ปรับสีตรงนี้: จากม่วงเข้มไปหาเขียวน้ำทะเล */
-    <section className="relative w-full py-24 overflow-hidden bg-gradient-to-r from-[#2e1065] via-[#1e3a8a] to-[#0d9488]">
+    <section className="relative w-full py-16 overflow-hidden bg-gradient-to-r from-[#2e1065] via-[#1e3a8a] to-[#0d9488]">
       {/* เพิ่มแสงฟุ้งๆ (Glow) ด้านหลังเพื่อให้ดูมีมิติ */}
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-teal-500/20 rounded-full blur-[120px] -mr-40 -mt-40" />
       <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-purple-600/20 rounded-full blur-[120px] -ml-40 -mb-40" />
@@ -18,7 +18,7 @@ export default function HighlightSection() {
           <div className="absolute top-20 -right-6 w-12 h-12 bg-purple-400/40 rounded-full blur-lg" />
 
           <div className="relative w-80 h-80 md:w-[480px] md:h-[480px] bg-white/10 backdrop-blur-sm p-3 shadow-2xl rounded-[40%_60%_70%_30%/40%_50%_60%_50%] border border-white/20">
-            <div className="w-full h-full overflow-hidden rounded-[38%_62%_68%_32%/38%_52%_58%_48%]">
+            <div className="relative w-full h-full overflow-hidden rounded-[38%_62%_68%_32%/38%_52%_58%_48%]">
               <Image
                 src="/Phuket.png"
                 alt="Phuket Thailand"
