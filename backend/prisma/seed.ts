@@ -17,9 +17,12 @@ async function main() {
   // TRUNCATE bypasses row-level DELETE triggers (like ERR_AUDITLOG_IMMUTABLE)
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `AuditLog`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Refund`;');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Review`;');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Wishlist`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `BookingStatusHistory`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `BookingAttendee`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `PromotionEvent`;');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Payment`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Booking`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Promotion`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `TourSchedule`;');
@@ -490,6 +493,31 @@ async function main() {
   });
 
   console.log('🎫 Promotions created: 2');
+
+  // ─── 7. Reviews (Mock คะแนนรีวิว) ───────────────────────────
+  const mockReviews = [
+    // ภูเก็ต - พีพี - กระบี่
+    { userId: customers[0].id, tourId: tour1.id, rating: 5, message: 'ทริปสุดยอดมาก! ทะเลสวย น้ำใส ไกด์ดูแลดีเยี่ยม แนะนำเลยครับ' },
+    { userId: customers[2].id, tourId: tour1.id, rating: 4, message: 'สนุกมากค่ะ อาหารอร่อย แต่เรือค่อนข้างแน่น' },
+    { userId: customers[3].id, tourId: tour1.id, rating: 5, message: 'คุ้มค่ามากกก วิวสวยทุกจุด ได้ภาพสวยเยอะเลย' },
+    // เกาะล้าน
+    { userId: customers[1].id, tourId: tour2.id, rating: 4, message: 'เที่ยวสนุก กิจกรรมเยอะ แต่คนเยอะไปหน่อย' },
+    { userId: customers[4].id, tourId: tour2.id, rating: 5, message: 'พาราเซลมันส์สุดๆ! ต้องมาอีกแน่นอน 🪂' },
+    // ญี่ปุ่น
+    { userId: customers[2].id, tourId: tour3.id, rating: 5, message: 'ญี่ปุ่นสวยมากครับ ไกด์พูดไทยเก่ง อาหารอร่อยทุกมื้อ ฟูจิสวยตระการตา' },
+    { userId: customers[0].id, tourId: tour3.id, rating: 4, message: 'ทริปโอเคมาก แต่เวลาช้อปปิ้งน้อยไปนิด' },
+    // ตลาดน้ำอัมพวา
+    { userId: customers[3].id, tourId: tour4.id, rating: 5, message: 'หิ่งห้อยสวยมากเลย บรรยากาศดี อาหารทะเลสดมากก' },
+    { userId: customers[1].id, tourId: tour4.id, rating: 3, message: 'ก็โอเคค่ะ แต่ช่วงที่ไปคนเยอะมาก รอเรือนาน' },
+    // เชียงราย
+    { userId: customers[4].id, tourId: tour5.id, rating: 5, message: 'วัดร่องขุ่นสวยมาก ไม่ผิดหวัง อากาศดี คนไม่เยอะ ❤️' },
+    { userId: customers[0].id, tourId: tour5.id, rating: 4, message: 'ทริปเชียงรายน่ารักมาก ดอยตุงสวย อาหารเหนืออร่อย' },
+  ];
+
+  for (const r of mockReviews) {
+    await prisma.review.create({ data: r });
+  }
+  console.log(`⭐ Reviews created: ${mockReviews.length} (avg ~4.5 ดาว)`);
 
   console.log('\n✅ Seed completed successfully!');
   console.log('📧 Admin: admin@tourthaihub.com / Admin@1234');

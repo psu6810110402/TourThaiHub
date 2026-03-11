@@ -13,7 +13,13 @@ export default function ProtectedLayout({
 }) {
   // ✅ ใช้ isAuthenticated แทน token (token อยู่ใน httpOnly cookie)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const hydrate = useAuthStore((state) => state.hydrate);
   const router = useRouter();
+
+  // ── Auth Hydration — ตรวจสอบ cookie ตอนเปิดแอป ──
+  useEffect(() => {
+    hydrate();
+  }, [hydrate]);
 
   useEffect(() => {
     if (!isAuthenticated) {

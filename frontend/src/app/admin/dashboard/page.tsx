@@ -163,7 +163,13 @@ export default function AdminDashboardPage() {
     rejectMutation.mutate({ bookingId, version, reason });
   };
 
-  if (isKpisLoading || isDemoLoading || isFunnelLoading || isBookingsLoading || isPendingLoading) {
+  if (
+    isKpisLoading ||
+    isDemoLoading ||
+    isFunnelLoading ||
+    isBookingsLoading ||
+    isPendingLoading
+  ) {
     return (
       <div className="flex justify-center items-center py-20">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -188,37 +194,78 @@ export default function AdminDashboardPage() {
         </p>
       </div>
 
-      {/* ── KPI Cards ──────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      {/* ── KPI Cards (Row 1 — Primary) ─────────────────────────── */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
-          <div className="p-3 bg-blue-50 text-blue-500 rounded-xl">
+          <div className="p-3 bg-emerald-50 text-emerald-500 rounded-xl">
             <DollarSign className="w-6 h-6" />
           </div>
           <div>
-            <p className="text-sm text-gray-400 font-medium">รายได้รวม</p>
+            <p className="text-sm text-gray-400 font-medium">รายได้วันนี้</p>
             <h3 className="text-2xl font-bold text-gray-900">
-              ฿{(kpis?.totalRevenue || 0).toLocaleString()}
+              ฿{(kpis?.todayRevenue || 0).toLocaleString()}
             </h3>
           </div>
         </div>
 
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
-          <div className="p-3 bg-orange-50 text-orange-500 rounded-xl">
-            <Users className="w-6 h-6" />
+          <div className="p-3 bg-blue-50 text-blue-500 rounded-xl">
+            <DollarSign className="w-6 h-6" />
           </div>
           <div>
             <p className="text-sm text-gray-400 font-medium">
-              ทัวร์ที่เปิดอยู่
+              รายได้สัปดาห์นี้
             </p>
             <h3 className="text-2xl font-bold text-gray-900">
-              {kpis?.activeTours || 0}
+              ฿{(kpis?.weekRevenue || 0).toLocaleString()}
+            </h3>
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
+          <div className="p-3 bg-indigo-50 text-indigo-500 rounded-xl">
+            <DollarSign className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-sm text-gray-400 font-medium">รายได้เดือนนี้</p>
+            <h3 className="text-2xl font-bold text-gray-900">
+              ฿{(kpis?.monthRevenue || 0).toLocaleString()}
+            </h3>
+          </div>
+        </div>
+      </div>
+
+      {/* ── KPI Cards (Row 2 — Operations) ────────────────────────── */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
+          <div className="p-3 bg-cyan-50 text-cyan-500 rounded-xl">
+            <CalendarCheck className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-sm text-gray-400 font-medium">การจองวันนี้</p>
+            <h3 className="text-2xl font-bold text-gray-900">
+              {kpis?.todayBookings || 0}
+            </h3>
+          </div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
+          <div className="p-3 bg-purple-50 text-purple-500 rounded-xl">
+            <TrendingUp className="w-6 h-6" />
+          </div>
+          <div>
+            <p className="text-sm text-gray-400 font-medium">
+              อัตราการชำระเงิน
+            </p>
+            <h3 className="text-2xl font-bold text-gray-900">
+              {kpis?.conversionRate || 0}%
             </h3>
           </div>
         </div>
 
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
           <div className="p-3 bg-green-50 text-green-500 rounded-xl">
-            <CalendarCheck className="w-6 h-6" />
+            <Users className="w-6 h-6" />
           </div>
           <div>
             <p className="text-sm text-gray-400 font-medium">ที่ว่างคงเหลือ</p>
@@ -230,7 +277,7 @@ export default function AdminDashboardPage() {
 
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
           <div className="p-3 bg-red-50 text-red-500 rounded-xl">
-            <TrendingUp className="w-6 h-6" />
+            <ShieldAlert className="w-6 h-6" />
           </div>
           <div>
             <p className="text-sm text-gray-400 font-medium">รอการตรวจสอบ</p>
@@ -265,14 +312,21 @@ export default function AdminDashboardPage() {
                 "ไม่ระบุชื่อ";
 
               return (
-                <div key={booking.id} className="flex items-center gap-4 px-6 py-4 hover:bg-amber-100/30 transition-colors">
+                <div
+                  key={booking.id}
+                  className="flex items-center gap-4 px-6 py-4 hover:bg-amber-100/30 transition-colors"
+                >
                   <div className="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center text-xl">
                     {getAvatarEmoji(displayName)}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-amber-900 text-sm truncate">{displayName}</p>
+                    <p className="font-bold text-amber-900 text-sm truncate">
+                      {displayName}
+                    </p>
                     <p className="text-xs text-amber-700 truncate">
-                      {booking.schedule?.tour?.name || booking.tourNameSnapshot || "ไม่ระบุทัวร์"}
+                      {booking.schedule?.tour?.name ||
+                        booking.tourNameSnapshot ||
+                        "ไม่ระบุทัวร์"}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">

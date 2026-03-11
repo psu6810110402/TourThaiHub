@@ -115,6 +115,18 @@ export const adminApi = {
     return response.data;
   },
 
+  // Schedule Attendees (Paginated — กัน N+1)
+  getScheduleAttendees: async (scheduleId: string, params?: { page?: number; limit?: number }) => {
+    const response = await api.get(`/admin/schedules/${scheduleId}/attendees`, { params });
+    return response.data;
+  },
+
+  // Update Attendee (Admin Edit)
+  updateAttendee: async (attendeeId: string, data: { firstName?: string; lastName?: string; gender?: string; dateOfBirth?: string; allergyId?: string | null }) => {
+    const response = await api.patch(`/admin/attendees/${attendeeId}`, data);
+    return response.data;
+  },
+
   // Allergy Master Data Methods
   getAllergies: async () => {
     const response = await api.get('/admin/allergies');

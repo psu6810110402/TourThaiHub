@@ -94,42 +94,84 @@ export class AdminService {
       return JSON.parse(cachedKPIs);
     }
 
-    // 2. Fallback to DB Aggregations
-    // Revenue from CONFIRMED bookings
-    const revenueAggr = await this.prisma.booking.aggregate({
-      where: { status: 'CONFIRMED' },
-      _sum: { netPrice: true },
-    });
-    const totalRevenue = revenueAggr._sum.netPrice?.toNumber() || 0;
+    // 2. Date boundaries
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const weekStart = new Date(todayStart);
+    weekStart.setDate(weekStart.getDate() - 7);
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
 
-    // Pending Verifications
-    const pendingVerifications = await this.prisma.booking.count({
-      where: { paymentStatus: 'PENDING_VERIFICATION' },
-    });
+    // 3. Revenue aggregations (parallel)
+    const [totalRevenueAggr, todayRevenueAggr, weekRevenueAggr, monthRevenueAggr] =
+      await Promise.all([
+        this.prisma.booking.aggregate({
+          where: { status: 'CONFIRMED' },
+          _sum: { netPrice: true },
+        }),
+        this.prisma.booking.aggregate({
+          where: { status: 'CONFIRMED', confirmedAt: { gte: todayStart } },
+          _sum: { netPrice: true },
+        }),
+        this.prisma.booking.aggregate({
+          where: { status: 'CONFIRMED', confirmedAt: { gte: weekStart } },
+          _sum: { netPrice: true },
+        }),
+        this.prisma.booking.aggregate({
+          where: { status: 'CONFIRMED', confirmedAt: { gte: monthStart } },
+          _sum: { netPrice: true },
+        }),
+      ]);
 
-    // Active Tours
-    const activeTours = await this.prisma.tour.count({
-      where: { isActive: true },
-    });
+    const totalRevenue = totalRevenueAggr._sum.netPrice?.toNumber() || 0;
+    const todayRevenue = todayRevenueAggr._sum.netPrice?.toNumber() || 0;
+    const weekRevenue = weekRevenueAggr._sum.netPrice?.toNumber() || 0;
+    const monthRevenue = monthRevenueAggr._sum.netPrice?.toNumber() || 0;
 
-    // Available Seats (sum of maxSeats - sum of bookedSeats in future schedules)
-    const availableSeatsAggr = await this.prisma.tourSchedule.aggregate({
-      where: { startDate: { gt: new Date() }, status: 'AVAILABLE' },
-      _sum: { maxSeats: true, bookedSeats: true },
-    });
+    // 4. Booking stats (parallel)
+    const [pendingVerifications, activeTours, availableSeatsAggr, todayBookings, totalBookings, paidBookings] =
+      await Promise.all([
+        this.prisma.booking.count({
+          where: { paymentStatus: 'PENDING_VERIFICATION' },
+        }),
+        this.prisma.tour.count({
+          where: { isActive: true },
+        }),
+        this.prisma.tourSchedule.aggregate({
+          where: { startDate: { gt: now }, status: 'AVAILABLE' },
+          _sum: { maxSeats: true, bookedSeats: true },
+        }),
+        this.prisma.booking.count({
+          where: { createdAt: { gte: todayStart } },
+        }),
+        this.prisma.booking.count(),
+        this.prisma.booking.count({
+          where: { paymentStatus: 'PAID' },
+        }),
+      ]);
+
     const totalMax = availableSeatsAggr._sum.maxSeats || 0;
     const totalBooked = availableSeatsAggr._sum.bookedSeats || 0;
     const totalAvailableSeats = totalMax - totalBooked;
 
+    // 5. Conversion Rate
+    const conversionRate = totalBookings > 0
+      ? Math.round((paidBookings / totalBookings) * 10000) / 100  // 2 d.p.
+      : 0;
+
     const kpis = {
       totalRevenue,
+      todayRevenue,
+      weekRevenue,
+      monthRevenue,
       pendingVerifications,
       activeTours,
       totalAvailableSeats,
+      todayBookings,
+      conversionRate,
       lastUpdated: new Date().toISOString(),
     };
 
-    // 3. Set Cache (e.g., TTL 15 mins as fallback, but invalidation is event-driven)
+    // 6. Cache TTL 15 mins
     await this.redis.set(CACHE_KEY, JSON.stringify(kpis), 'EX', 900);
 
     return kpis;
@@ -220,6 +262,84 @@ export class AdminService {
       data: maskedData,
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
+  }
+
+  // ── Schedule Attendee Details (Paginated, กัน N+1) ──────────
+  async getScheduleAttendees(scheduleId: string, page = 1, limit = 10) {
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await Promise.all([
+      this.prisma.booking.findMany({
+        where: {
+          scheduleId,
+          status: { not: 'CANCELLED' },
+        },
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          bookingCode: true,
+          contactName: true,
+          contactPhone: true,
+          contactEmail: true,
+          totalPeople: true,
+          netPrice: true,
+          status: true,
+          paymentStatus: true,
+          bookedAt: true,
+          attendees: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              gender: true,
+              dateOfBirth: true,
+              allergy: {
+                select: { id: true, name: true },
+              },
+            },
+          },
+        },
+      }),
+      this.prisma.booking.count({
+        where: {
+          scheduleId,
+          status: { not: 'CANCELLED' },
+        },
+      }),
+    ]);
+
+    return {
+      data,
+      meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    };
+  }
+
+  // ── Admin: Update Attendee ──────────────────────────────────
+  async updateAttendee(attendeeId: string, data: {
+    firstName?: string;
+    lastName?: string;
+    gender?: string;
+    dateOfBirth?: string;
+    allergyId?: string | null;
+  }) {
+    const attendee = await this.prisma.bookingAttendee.findUnique({ where: { id: attendeeId } });
+    if (!attendee) throw new NotFoundException('Attendee not found');
+
+    return this.prisma.bookingAttendee.update({
+      where: { id: attendeeId },
+      data: {
+        ...(data.firstName && { firstName: data.firstName }),
+        ...(data.lastName && { lastName: data.lastName }),
+        ...(data.gender && { gender: data.gender as any }),
+        ...(data.dateOfBirth && { dateOfBirth: new Date(data.dateOfBirth) }),
+        ...(data.allergyId !== undefined && { allergyId: data.allergyId || null }),
+      },
+      include: {
+        allergy: { select: { id: true, name: true } },
+      },
+    });
   }
 
   // ── Allergy Master Data CRUD ────────────────────────────────
