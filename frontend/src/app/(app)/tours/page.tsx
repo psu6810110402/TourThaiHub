@@ -13,7 +13,6 @@ import {
   ChevronUp,
   Star,
   X,
-  Loader2,
   ArrowUpDown,
   MapPin,
   Compass,
@@ -115,18 +114,16 @@ export default function ToursPage() {
     }
 
     // region
-    if (region) result = result.filter((t) => (t as any).region === region);
+    if (region) result = result.filter((t: any) => t.region === region);
 
     // province
-    if (province)
-      result = result.filter((t) => (t as any).province === province);
+    if (province) result = result.filter((t: any) => t.province === province);
 
     // type
     if (tourType) result = result.filter((t) => t.type === tourType);
 
     // category
-    if (category)
-      result = result.filter((t) => (t as any).category === category);
+    if (category) result = result.filter((t: any) => t.category === category);
 
     // price
     const pr = PRICE_RANGES[priceRange];
@@ -257,24 +254,25 @@ export default function ToursPage() {
     <div className="min-h-screen bg-slate-50">
       <div className="max-w-7xl mx-auto px-4 py-8">
         {/* ─── Header ─── */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 mb-8">
           <div>
             <h1 className="text-3xl font-black text-slate-900 tracking-tight">
               ค้นหาทัวร์
             </h1>
             <p className="text-slate-500 text-sm mt-1">
-              {filteredTours.length} ทัวร์ จากทั้งหมด {allTours.length} รายการ
+              ค้นพบประสบการณ์การเดินทางที่สมบูรณ์แบบสำหรับคุณ
             </p>
           </div>
 
-          <div className="flex items-center gap-3 w-full md:w-auto">
-            {/* Search */}
-            <div className="relative flex-1 md:w-80">
+          {/* Search & Actions - MOBILE OPTIMIZED */}
+          <div className="flex flex-row w-full lg:w-auto gap-3 items-center">
+            {/* Search Input */}
+            <div className="relative flex-1 sm:w-80">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
                 placeholder="ค้นหาชื่อทัวร์ หรือสถานที่..."
-                className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition shadow-sm"
+                className="w-full pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition shadow-sm"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -283,7 +281,7 @@ export default function ToursPage() {
             {/* Mobile filter toggle */}
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="md:hidden flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 shadow-sm relative"
+              className="md:hidden flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 shadow-sm relative whitespace-nowrap"
             >
               <SlidersHorizontal className="w-4 h-4" />
               ตัวกรอง
@@ -293,6 +291,11 @@ export default function ToursPage() {
                 </span>
               )}
             </button>
+            <div className="hidden md:flex items-center gap-2">
+              <span className="text-sm font-bold text-slate-500 bg-white px-4 py-2.5 rounded-xl border border-slate-200 shadow-sm">
+                {filteredTours.length} รายการ
+              </span>
+            </div>
           </div>
         </div>
 
@@ -396,8 +399,7 @@ export default function ToursPage() {
                         setProvince("");
                       }}
                       count={
-                        allTours.filter((t) => (t as any).region === r.value)
-                          .length
+                        allTours.filter((t: any) => t.region === r.value).length
                       }
                     />
                   ))}
@@ -417,7 +419,7 @@ export default function ToursPage() {
                       />
                       {filteredProvinces
                         .filter((p) =>
-                          allTours.some((t) => (t as any).province === p.value),
+                          allTours.some((t: any) => t.province === p.value),
                         )
                         .map((p) => (
                           <RadioBtn
@@ -427,7 +429,7 @@ export default function ToursPage() {
                             onClick={() => setProvince(p.value)}
                             count={
                               allTours.filter(
-                                (t) => (t as any).province === p.value,
+                                (t: any) => t.province === p.value,
                               ).length
                             }
                           />
@@ -492,7 +494,7 @@ export default function ToursPage() {
                       label={c.label}
                       onClick={() => setCategory(c.value)}
                       count={
-                        allTours.filter((t) => (t as any).category === c.value)
+                        allTours.filter((t: any) => t.category === c.value)
                           .length
                       }
                     />
@@ -503,7 +505,7 @@ export default function ToursPage() {
               {/* Mobile apply button */}
               <button
                 onClick={() => setSidebarOpen(false)}
-                className="md:hidden w-full mt-6 py-3 bg-teal-600 text-white font-bold rounded-xl text-sm"
+                className="md:hidden w-full mt-6 py-3 bg-teal-600 text-white font-bold rounded-xl text-sm shadow-md"
               >
                 แสดง {filteredTours.length} ผลลัพธ์
               </button>
@@ -570,7 +572,7 @@ export default function ToursPage() {
 
             {/* ── Results ── */}
             {isLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                 {[1, 2, 3, 4, 5, 6].map((i) => (
                   <div
                     key={i}
@@ -600,13 +602,13 @@ export default function ToursPage() {
                 </p>
                 <button
                   onClick={clearAll}
-                  className="mt-4 px-6 py-2 bg-teal-600 text-white text-sm font-bold rounded-xl hover:bg-teal-700 transition"
+                  className="mt-4 px-6 py-2 bg-teal-600 text-white text-sm font-bold rounded-xl hover:bg-teal-700 transition shadow-md"
                 >
                   ล้างตัวกรองทั้งหมด
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                 {filteredTours.map((tour) => (
                   <TourCard key={tour.id} tour={tour} />
                 ))}
@@ -628,7 +630,7 @@ function FilterTag({
   onRemove: () => void;
 }) {
   return (
-    <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-teal-50 text-teal-700 text-xs font-bold rounded-full border border-teal-200 group">
+    <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-teal-50 text-teal-700 text-xs font-bold rounded-full border border-teal-200 group shadow-sm">
       {label}
       <button
         onClick={onRemove}

@@ -1,24 +1,26 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Clock, Star, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useState } from "react";
 import { getImageUrl } from "@/lib/utils";
 
-// Define Tour type locally for now, or import from shared types if available
 export interface Tour {
   id: string;
   name: string;
   description: string;
   price: number;
-  duration: string; // e.g., "1 Day"
+  duration: string;
   location: string;
-  images: string[] | string; // Mixed type handling in getImageUrl
+  images: string | string[];
   type: string;
   region?: string;
   province?: string;
-  reviewCount?: number;
   averageRating?: number;
+  reviewCount?: number;
   schedules?: {
     id: string;
     maxSeats: number;
@@ -33,9 +35,8 @@ interface TourCardProps {
 }
 
 export function TourCard({ tour }: TourCardProps) {
-  const imageUrl = getImageUrl(tour.images);
+  const [imgSrc, setImgSrc] = useState<string>(() => getImageUrl(tour.images));
 
-  // Format price
   const formattedPrice = new Intl.NumberFormat("th-TH", {
     style: "currency",
     currency: "THB",
@@ -102,83 +103,97 @@ export function TourCard({ tour }: TourCardProps) {
   const reviewCount = tour.reviewCount || 0;
 
   return (
-    <Link href={`/tours/${tour.id}`}>
-      <Card className="group overflow-hidden border-0 shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-white flex flex-col h-full cursor-pointer">
+    <Link
+      href={`/tours/${tour.id}`}
+      className="block h-full cursor-pointer h-[400px]"
+    >
+      <Card className="group overflow-hidden border border-slate-100 shadow-sm transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-white flex flex-col h-full rounded-2xl">
         {/* Image Section */}
-        <div className="relative h-56 w-full overflow-hidden">
+        <div className="relative h-56 w-full overflow-hidden flex-shrink-0">
           <Image
-            src={imageUrl}
+            src={imgSrc}
             alt={tour.name}
             fill
-            className="object-cover transition-transform duration-500 group-hover:scale-110"
+            className="object-cover transition-transform duration-700 group-hover:scale-105"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            onError={() =>
+              setImgSrc(
+                "https://images.unsplash.com/photo-1501179691627-eeaa65ea017c",
+              )
+            }
           />
-          <div className="absolute top-3 right-3 flex flex-col items-end gap-1 z-10">
-            <div className="bg-emerald-600/90 backdrop-blur-sm text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
+
+          {/* Rating Badge - Top Left */}
+          {reviewCount > 0 && (
+            <div className="absolute top-4 left-4 z-10">
+              <div className="bg-white/95 backdrop-blur-md text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-lg shadow-sm flex items-center gap-1 border border-white/20">
+                <Star size={12} className="fill-emerald-500 text-emerald-500" />
+                <span>
+                  {Number(rating).toFixed(1)}{" "}
+                  <span className="text-slate-400 font-medium">
+                    ({reviewCount})
+                  </span>
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Type & Region Badges - Top Right */}
+          <div className="absolute top-4 right-4 flex flex-col items-end gap-1.5 z-10">
+            <div className="bg-emerald-600/95 backdrop-blur-sm text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wide">
               {tour.type === "ONE_DAY" ? "ทัวร์วันเดียว" : "แพ็คเกจ"}
             </div>
             {regionLabel && (
-              <div className="bg-orange-500/90 backdrop-blur-sm text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wider">
+              <div className="bg-orange-500/95 backdrop-blur-sm text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wide">
                 {regionLabel}
               </div>
             )}
           </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         </div>
 
         {/* Content Section */}
-        <div className="flex flex-col flex-grow p-5">
-          <h3 className="text-xl font-bold text-gray-900 line-clamp-2 mb-2 group-hover:text-emerald-700 transition-colors">
+        <div className="flex flex-col flex-grow p-5 bg-white">
+          <div className="flex items-center text-[11px] text-emerald-600 font-bold mb-2 gap-1.5 uppercase tracking-wide line-clamp-1">
+            <MapPin size={12} strokeWidth={2.5} />
+            <span>{tour.province || tour.location}</span>
+          </div>
+
+          <h3 className="text-[17px] font-black text-slate-900 line-clamp-2 mb-3 leading-snug group-hover:text-emerald-700 transition-colors">
             {tour.name}
           </h3>
 
-          {/* Star Rating + Review Count */}
-          <div className="flex items-center gap-1.5 mb-2">
-            <Star size={14} className="fill-yellow-400 text-yellow-400" />
-            <span className="text-sm font-black text-gray-900">
-              {rating.toFixed(1)}
-            </span>
-            <span className="text-xs text-gray-400 font-bold">
-              ({reviewCount} รีวิว)
-            </span>
-          </div>
-
-          <div className="flex items-center text-sm text-emerald-600 font-medium mb-2 gap-1 line-clamp-1">
-            <MapPin size={16} />
-            <span>{tour.location}</span>
-          </div>
-
-          <div className="flex items-center gap-2 text-sm text-gray-500 mb-4 mt-auto">
-            <Clock size={16} className="text-emerald-500" />
-            <span>{tour.duration}</span>
-          </div>
-
-          {/* Footer Section - Price & Seats */}
-          <div className="pt-4 border-t border-gray-100 flex items-center justify-between mt-auto">
-            <div>
-              <span className="text-xs text-gray-400 font-medium block">
-                ราคาเริ่มต้น
-              </span>
-              <span className="text-lg font-bold text-emerald-700">
-                {formattedPrice}
-              </span>
+          <div className="flex items-center gap-4 mt-auto mb-4">
+            <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium bg-slate-50 px-2 py-1 rounded-md">
+              <Clock size={12} className="text-slate-400" />
+              <span>{tour.duration}</span>
             </div>
-
-            {/* Available Seats Badge */}
             {hasSchedules && (
               <div
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold ${seatInfo.bg} ${seatInfo.border} ${seatInfo.text}`}
+                className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-bold ${seatInfo.bg} ${seatInfo.text}`}
               >
                 <Users size={12} />
                 <span>{seatInfo.label}</span>
-                {totalAvailable > 0 && seatPercentage <= 20 && (
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-                  </span>
-                )}
               </div>
             )}
+          </div>
+
+          {/* Footer Section - Price & Action */}
+          <div className="pt-4 border-t border-slate-100 flex items-center justify-between mt-auto">
+            <div>
+              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest block mb-0.5">
+                ราคาเริ่มต้น
+              </span>
+              <span className="text-xl font-black text-slate-900">
+                {formattedPrice}
+              </span>
+            </div>
+            <Button
+              size="sm"
+              variant="default"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-200 font-bold transition-all"
+            >
+              ดูรายละเอียด
+            </Button>
           </div>
         </div>
       </Card>

@@ -1,21 +1,18 @@
 import * as bcrypt from 'bcrypt';
-import { PrismaClient, TourType } from '@prisma/client';
+import { PrismaClient, TourType, ThaiProvince, ThaiRegion, TourCategory, ScheduleStatus, BookingStatus, PaymentStatus } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-// ⚠️ ใช้ env variable — ห้าม hardcode password ใน source code
 const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD || 'Admin@1234';
 const USER_PASSWORD = process.env.SEED_USER_PASSWORD || 'User@1234';
 const SALT_ROUNDS = 12;
 
 async function main() {
-  console.log('🌱 Starting seed...');
+  console.log('🌱 Starting enhanced seed...');
 
-  // --- Clear old data in safe order using Raw SQL (Bypass Triggers) ---
   await prisma.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0;');
-
-  // TRUNCATE bypasses row-level DELETE triggers (like ERR_AUDITLOG_IMMUTABLE)
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `AuditLog`;');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Review`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Refund`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Review`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Wishlist`;');
@@ -24,16 +21,11 @@ async function main() {
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `PromotionEvent`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Payment`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Booking`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Promotion`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `TourSchedule`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Tour`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Allergy`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `User`;');
-
   await prisma.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1;');
-  console.log('🗑️  Old data cleared');
 
-  // ─── 1. Users ──────────────────────────────────────────────
   const adminHash = await bcrypt.hash(ADMIN_PASSWORD, SALT_ROUNDS);
   const userHash = await bcrypt.hash(USER_PASSWORD, SALT_ROUNDS);
 
@@ -47,249 +39,316 @@ async function main() {
       phone: '0812345678',
     },
   });
-  console.log(`👤 Admin: ${admin.email}`);
 
   const customers = await Promise.all([
-    prisma.user.create({
-      data: {
-        email: 'somchai@gmail.com',
-        password: userHash,
-        firstName: 'สมชาย',
-        lastName: 'ใจดี',
-        role: 'CUSTOMER',
-        phone: '0891234567',
-      },
-    }),
-    prisma.user.create({
-      data: {
-        email: 'somying@gmail.com',
-        password: userHash,
-        firstName: 'สมหญิง',
-        lastName: 'รักไทย',
-        role: 'CUSTOMER',
-        phone: '0867654321',
-      },
-    }),
-    prisma.user.create({
-      data: {
-        email: 'wichai@gmail.com',
-        password: userHash,
-        firstName: 'วิชัย',
-        lastName: 'สุขใจ',
-        role: 'CUSTOMER',
-        phone: '0934567890',
-      },
-    }),
-    prisma.user.create({
-      data: {
-        email: 'manee@gmail.com',
-        password: userHash,
-        firstName: 'มานี',
-        lastName: 'มีสุข',
-        role: 'CUSTOMER',
-        phone: '0956789012',
-      },
-    }),
-    prisma.user.create({
-      data: {
-        email: 'prayuth@gmail.com',
-        password: userHash,
-        firstName: 'ประยุทธ์',
-        lastName: 'รักษ์ธรรม',
-        role: 'CUSTOMER',
-        phone: '0978901234',
-      },
-    }),
+    prisma.user.create({ data: { email: 'somchai@gmail.com', password: userHash, firstName: 'สมชาย', lastName: 'ใจดี', role: 'CUSTOMER', phone: '0891234567' } }),
+    prisma.user.create({ data: { email: 'somying@gmail.com', password: userHash, firstName: 'สมหญิง', lastName: 'รักไทย', role: 'CUSTOMER', phone: '0867654321' } }),
+    prisma.user.create({ data: { email: 'wichai@gmail.com', password: userHash, firstName: 'วิชัย', lastName: 'สุขใจ', role: 'CUSTOMER', phone: '0934567890' } }),
+    prisma.user.create({ data: { email: 'manee@gmail.com', password: userHash, firstName: 'มานี', lastName: 'มีสุข', role: 'CUSTOMER', phone: '0956789012' } }),
   ]);
-  console.log(`👤 Customers created: ${customers.length} คน`);
 
-  // ─── 2. Allergies ──────────────────────────────────────────
-  const allergies = [
-    { name: 'Seafood', description: 'แพ้อาหารทะเล' },
-    { name: 'Peanuts', description: 'แพ้ถั่ว' },
-    { name: 'Dairy', description: 'แพ้นม' },
-    { name: 'Gluten', description: 'แพ้กลูเตน' },
-    { name: 'Vegetarian', description: 'ทานมังสวิรัติ' },
-    { name: 'Vegan', description: 'วีแกน' },
-  ];
-  for (const a of allergies) await prisma.allergy.create({ data: a });
-  console.log(`🥗 Allergies: ${allergies.length} items`);
-
-  // ─── 3. Tours ──────────────────────────────────────────────
-  const tour1 = await prisma.tour.create({
-    data: {
+  const toursData = [
+    {
       name: 'ภูเก็ต - พีพี - กระบี่ 4 วัน 3 คืน',
       description: 'สัมผัสทะเลอันดามันที่สวยงามที่สุด ดำน้ำชมปะการัง เที่ยว 3 เกาะในทริปเดียว',
       price: 25800.00,
       duration: '4 วัน 3 คืน',
       location: 'ภูเก็ต, กระบี่',
-      province: 'PHUKET',
-      region: 'SOUTH',
-      category: 'NATURE',
+      province: ThaiProvince.PHUKET,
+      region: ThaiRegion.SOUTH,
+      category: TourCategory.NATURE,
       type: TourType.PACKAGE,
-      minPeople: 2,
-      maxPeople: 20,
-      isActive: true,
       images: JSON.stringify([
-        'https://images.unsplash.com/photo-1589394815804-964ed0be2eb5?auto=format&fit=crop&q=80&w=800',
-        'https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&q=80&w=800',
+        'https://images.unsplash.com/photo-1537953391147-f459c0ec2ad1', // Maya Bay
+        'https://images.unsplash.com/photo-1552465011-b4e21bf6e79a'  // Phi Phi boat
       ]),
       highlights: JSON.stringify(['เกาะพีพี', 'อ่าวมาหยา', 'หาดไร่เลย์']),
-      included: JSON.stringify(['ที่พัก 3 คืน', 'อาหาร 8 มื้อ', 'เรือ Speedboat', 'ไกด์']),
-      excluded: JSON.stringify(['ตั๋วเครื่องบิน', 'ของใช้ส่วนตัว']),
+      included: JSON.stringify(['ที่พัก 3 คืน', 'อาหาร 8 มื้อ', 'เรือ Speedboat']),
+      excluded: JSON.stringify(['ตั๋วเครื่องบิน']),
+      avgRating: 4.8,
+      revCount: 15,
     },
-  });
-
-  const tour2 = await prisma.tour.create({
-    data: {
-      name: 'เกาะล้าน วันเดียวเที่ยวสบาย',
-      description: 'เที่ยวเกาะล้าน ดำน้ำ ขี่เจ็ตสกี เล่นพาราเซล เที่ยวเต็มอิ่มแล้วกลับ',
-      price: 2990.00,
+    {
+      name: 'เชียงใหม่ ยอดดอยอินทนนท์ - วัดพระธาตุดอยสุเทพ',
+      description: 'สัมผัสอากาศหนาวที่จุดสูงสุดของไทย ชมความงามของเจดีย์คู่และวัดเก่าแก่',
+      price: 4500.00,
       duration: '1 วัน',
-      location: 'พัทยา, ชลบุรี',
-      province: 'CHONBURI',
-      region: 'CENTRAL',
-      category: 'ADVENTURE',
+      location: 'จ.เชียงใหม่',
+      province: ThaiProvince.CHIANG_MAI,
+      region: ThaiRegion.NORTH,
+      category: TourCategory.CULTURE,
       type: TourType.ONE_DAY,
-      minPeople: 1,
-      maxPeople: 40,
-      isActive: true,
       images: JSON.stringify([
-        'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&q=80&w=800',
+        'https://images.unsplash.com/photo-1584286595398-a59f21d313f5', // Doi Suthep
+        'https://images.unsplash.com/photo-1565018939202-27fd39538685'  // Chiang Mai Old City
       ]),
-      highlights: JSON.stringify(['เจ็ตสกี', 'พาราเซล', 'ดำน้ำ']),
-      included: JSON.stringify(['เรือไปกลับ', 'อาหารกลางวัน', 'อุปกรณ์ดำน้ำ']),
-      excluded: JSON.stringify(['กิจกรรมพิเศษ']),
+      highlights: JSON.stringify(['ยอดดอยอินทนนท์', 'วัดพระธาตุดอยสุเทพ', 'น้ำตกวชิรธาร']),
+      included: JSON.stringify(['รถรับส่ง', 'อาหารกลางวัน', 'ค่าเข้าอุทยาน']),
+      excluded: JSON.stringify(['ของใช้ส่วนตัว']),
+      avgRating: 4.9,
+      revCount: 22,
     },
-  });
-
-  const tour3 = await prisma.tour.create({
-    data: {
-      name: 'ญี่ปุ่น โตเกียว - ฟูจิ 5 วัน 4 คืน',
-      description: 'เที่ยวโตเกียว ชมภูเขาไฟฟูจิ ช้อปปิ้งชินจูกุ ทานซูชิตลาดปลาสึกิจิ',
-      price: 39900.00,
-      duration: '5 วัน 4 คืน',
-      location: 'โตเกียว, ญี่ปุ่น',
-      province: 'BANGKOK',
-      region: 'CENTRAL',
-      category: 'CULTURE',
-      type: 'PACKAGE',
-      minPeople: 10,
-      maxPeople: 30,
-      isActive: true,
+    {
+      name: 'ตะลุยสตรีทฟู้ดเยาวราชยามค่ำคืน',
+      description: 'ชิมอาหารอร่อยระดับมิชลินไกด์ เดินชมบรรยากาศตลาดเก่าแก่ที่สุดของกรุงเทพฯ',
+      price: 1200.00,
+      duration: '4 ชั่วโมง',
+      location: 'เยาวราช, กรุงเทพฯ',
+      province: ThaiProvince.BANGKOK,
+      region: ThaiRegion.CENTRAL,
+      category: TourCategory.FOOD,
+      type: TourType.ONE_DAY,
       images: JSON.stringify([
-        'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&q=80&w=800',
-        'https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&q=80&w=800',
+        'https://images.unsplash.com/photo-1563245339-df08cdfd9867', // Yaowarat Neon
+        'https://images.unsplash.com/photo-1555939594-58d7cb561ad1'  // Street food
       ]),
-      highlights: JSON.stringify(['ภูเขาไฟฟูจิ', 'วัดเซนโซจิ', 'ชินจูกุ']),
-      included: JSON.stringify(['ตั๋วเครื่องบิน', 'โรงแรม 4 คืน', 'อาหาร', 'ไกด์ภาษาไทย']),
-      excluded: JSON.stringify(['ค่าวีซ่า', 'ประกันเดินทาง']),
+      highlights: JSON.stringify(['เกี้ยวน้ำเยาวราช', 'บัวลอยเซ็นหลุยส์', 'ร้านขนมปังเจ้าเด็ด']),
+      included: JSON.stringify(['ไกด์นำชิม', 'อาหาร 5 เมนูหลัก', 'น้ำดื่ม']),
+      excluded: JSON.stringify(['ค่าเดินทางมาจุดนัดพบ']),
+      avgRating: 4.7,
+      revCount: 30,
     },
-  });
-
-  const tour4 = await prisma.tour.create({
-    data: {
-      name: 'ตลาดน้ำอัมพวา + หิ่งห้อย',
-      description: 'ล่องเรือตลาดน้ำอัมพวา ชมหิ่งห้อยยามค่ำคืน ทานอาหารทะเลสด',
-      price: 899.00,
+    {
+      name: 'กาญจนบุรี ประวัติศาสตร์สะพานข้ามแม่น้ำแคว - ทางรถไฟสายมรณะ',
+      description: 'เรียนรู้ประวัติศาสตร์สมัยสงครามโลกครั้งที่ 2 ชมทางรถไฟที่สร้างยากที่สุด',
+      price: 2500.00,
       duration: '1 วัน',
-      location: 'สมุทรสงคราม',
-      province: 'SAMUT_SONGKHRAM',
-      region: 'CENTRAL',
-      category: 'FOOD',
+      location: 'จ.กาญจนบุรี',
+      province: ThaiProvince.KANCHANABURI,
+      region: ThaiRegion.CENTRAL,
+      category: TourCategory.HISTORICAL,
       type: TourType.ONE_DAY,
-      minPeople: 1,
-      maxPeople: 30,
-      isActive: true,
       images: JSON.stringify([
-        'https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&q=80&w=800',
+        'https://images.unsplash.com/photo-1508939202083-fdfad2c8acac', // Bridge River Kwai
+        'https://images.unsplash.com/photo-1589308078059-be1415eab4c3'  // Train
       ]),
-      highlights: JSON.stringify(['ตลาดน้ำอัมพวา', 'หิ่งห้อย', 'อาหารทะเล']),
-      included: JSON.stringify(['เรือไปกลับ', 'อาหาร 2 มื้อ']),
-      excluded: JSON.stringify(['ค่ารถส่วนตัว']),
+      highlights: JSON.stringify(['สะพานข้ามแม่น้ำแคว', 'ถ้ำกระแซ', 'สุสานทหารสัมพันธมิตร']),
+      included: JSON.stringify(['รถนำเที่ยว', 'อาหารกลางวัน']),
+      excluded: JSON.stringify(['เครื่องดื่มแอลกอฮอล์']),
+      avgRating: 4.5,
+      revCount: 12,
     },
-  });
-
-  const tour5 = await prisma.tour.create({
-    data: {
-      name: 'เชียงราย วัดร่องขุ่น - ดอยตุง 3 วัน 2 คืน',
-      description: 'เที่ยวเชียงราย ชมวัดร่องขุ่น สวนดอกไม้ดอยตุง พระตำหนักดอยตุง',
-      price: 6500.00,
-      duration: '3 วัน 2 คืน',
-      location: 'เชียงราย',
-      province: 'CHIANG_RAI',
-      category: 'CULTURE',
+    {
+      name: 'เขาใหญ่ ฟาร์มโชคชัย - ปากช่อง ผจญภัยธรรมชาติ',
+      description: 'สูดอากาศบริสุทธิ์ใกล้กรุง เที่ยวฟาร์มโชคชัย ชมไร่ไวน์ และน้ำตกเหวนรารก',
+      price: 5800.00,
+      duration: '2 วัน 1 คืน',
+      location: 'จ.นครราชสีมา',
+      province: ThaiProvince.NAKHON_RATCHASIMA,
+      region: ThaiRegion.NORTHEAST,
+      category: TourCategory.NATURE,
       type: TourType.PACKAGE,
-      minPeople: 4,
-      maxPeople: 15,
-      isActive: true,
       images: JSON.stringify([
-        'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?auto=format&fit=crop&q=80&w=800',
+        'https://images.unsplash.com/photo-1580137181313-11116248354c', // Khao Yai Greenery
+        'https://images.unsplash.com/photo-1551225573-047535496417'  // Winery
       ]),
-      highlights: JSON.stringify(['วัดร่องขุ่น', 'ดอยตุง', 'สามเหลี่ยมทองคำ']),
-      included: JSON.stringify(['รถตู้ VIP', 'โรงแรม 2 คืน', 'อาหาร 6 มื้อ']),
-      excluded: JSON.stringify(['ค่าเครื่องบิน']),
+      highlights: JSON.stringify(['ฟาร์มโชคชัย', 'อุทยานแห่งชาติเขาใหญ่', 'Primo Piazza']),
+      included: JSON.stringify(['โรงแรม 1 คืน', 'อาหาร 4 มื้อ', 'รถนำเที่ยว']),
+      excluded: JSON.stringify(['ค่าเข้าชมสถานที่บางแห่ง']),
+      avgRating: 4.6,
+      revCount: 18,
     },
-  });
+    {
+      name: 'พัทยา ผจญภัยเกาะล้าน - เจ็ตสกี & พาราเซล',
+      description: 'สนุกสุดเหวี่ยงกับกิจกรรมทางน้ำที่เกาะล้าน น้ำใส ทรายขาว ใกล้กรุงเทพฯ',
+      price: 3200.00,
+      duration: '1 วัน',
+      location: 'พัทยา, จ.ชลบุรี',
+      province: ThaiProvince.CHONBURI,
+      region: ThaiRegion.CENTRAL,
+      category: TourCategory.ADVENTURE,
+      type: TourType.ONE_DAY,
+      images: JSON.stringify([
+        'https://images.unsplash.com/photo-1537996194471-e657df975ab4', // Pattaya Beach
+        'https://images.unsplash.com/photo-1549488344-1f9b8d2bd1f3'  // Jet Ski
+      ]),
+      highlights: JSON.stringify(['เจ็ตสกี', 'พาราเซล', 'หาดตาแหวน']),
+      included: JSON.stringify(['เรือ Speedboat', 'อุปกรณ์ความปลอดภัย', 'อาหารกลางวัน']),
+      excluded: JSON.stringify(['ค่าทิปไกด์']),
+      avgRating: 4.4,
+      revCount: 25,
+    },
+    {
+      name: 'กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ',
+      description: 'สำหรับสายลุย! สนุกกับการปีนหน้าผาระดับโลกที่ไร่เลย์ และพายคายัคชมป่าชายเลน',
+      price: 2800.00,
+      duration: '1 วัน',
+      location: 'ไร่เลย์, จ.กระบี่',
+      province: ThaiProvince.KRABI,
+      region: ThaiRegion.SOUTH,
+      category: TourCategory.ADVENTURE,
+      type: TourType.ONE_DAY,
+      images: JSON.stringify([
+        'https://images.unsplash.com/photo-1522301416750-6216a6552554', // Railay Beach
+        'https://images.unsplash.com/photo-1590523741831-ab7e8b38992c'  // Rock Climbing
+      ]),
+      highlights: JSON.stringify(['ปีนผาไร่เลย์', 'พายคายัคถ้ำลอด', 'ชมพระอาทิตย์ตก']),
+      included: JSON.stringify(['อุปกรณ์ปีนผา', 'เรือรับส่ง', 'อาหารกลางวันเกรดพรีเมียม']),
+      excluded: JSON.stringify(['ที่พัก']),
+      avgRating: 4.9,
+      revCount: 10,
+    },
+    {
+      name: 'อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด',
+      description: 'ซึมซับบรรยากาศอดีตราชธานี ปั่นจักรยานชมโบราณสถานมรดกโลก',
+      price: 990.00,
+      duration: '1 วัน',
+      location: 'จ.พระนครศรีอยุธยา',
+      province: ThaiProvince.PHRA_NAKHON_SI_AYUTTHAYA,
+      region: ThaiRegion.CENTRAL,
+      category: TourCategory.HISTORICAL,
+      type: TourType.ONE_DAY,
+      images: JSON.stringify([
+        'https://images.unsplash.com/photo-1545569341-9eb8b30979d9', // Ayutthaya Temple
+        'https://images.unsplash.com/photo-1527786356703-4b100091cd2c'  // Buddha Head
+      ]),
+      highlights: JSON.stringify(['วัดมหาธาตุ', 'วัดไชยวัฒนาราม', 'โรตีสายไหมเจ้าดัง']),
+      included: JSON.stringify(['ค่าเช่าจักรยาน', 'ประกันการเดินทาง', 'อาหารกลางวันริมน้ำ']),
+      excluded: JSON.stringify(['ค่ารถจากกรุงเทพฯ']),
+      avgRating: 4.8,
+      revCount: 40,
+    },
+    {
+      name: 'แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก',
+      description: 'สัมผัสวิถีชีวิตชาวไทยภูเขา จิบชาอูหลงที่บ้านรักไทย ชมทะเลหมอกปางอุ๋ง',
+      price: 8500.00,
+      duration: '3 วัน 2 คืน',
+      location: 'บ้านรักไทย, จ.แม่ฮ่องสอน',
+      province: ThaiProvince.MAE_HONG_SON,
+      region: ThaiRegion.NORTH,
+      category: TourCategory.RELAXATION,
+      type: TourType.PACKAGE,
+      images: JSON.stringify([
+        'https://images.unsplash.com/photo-1623942004263-652f7596541f', // Ban Rak Thai
+        'https://images.unsplash.com/photo-1589308078059-be1415eab4c3'  // Scenic road
+      ]),
+      highlights: JSON.stringify(['บ้านรักไทย', 'ปางอุ๋ง', 'ภูโคลน คันทรีคลับ']),
+      included: JSON.stringify(['ที่พักบ้านพักดิน', 'อาหาร 6 มื้อ', 'รถตู้ VIP']),
+      excluded: JSON.stringify(['ค่าเครื่องบินลงเชียงใหม่']),
+      avgRating: 4.9,
+      revCount: 8,
+    },
+    {
+      name: 'สมุย พูลวิลล่าหรู & สปาระดับ 5 ดาว',
+      description: 'ที่สุดของการพักผ่อนระดับพรีเมียม พักวิลล่าส่วนตัวริมหาด พร้อมสปานวดผ่อนคลาย',
+      price: 45000.00,
+      duration: '3 วัน 2 คืน',
+      location: 'เกาะสมุย, จ.สุราษฎร์ธานี',
+      province: ThaiProvince.SURAT_THANI,
+      region: ThaiRegion.SOUTH,
+      category: TourCategory.RELAXATION,
+      type: TourType.PACKAGE,
+      images: JSON.stringify([
+        'https://images.unsplash.com/photo-1540541338287-41700207dee6', // Luxury Hotel Samui
+        'https://images.unsplash.com/photo-1573843502621-c34862b3f92c'  // Pool Villa
+      ]),
+      highlights: JSON.stringify(['พูลวิลล่าริมหาด', 'นวดสปาอโรม่า', 'ดินเนอร์ใต้แสงเทียน']),
+      included: JSON.stringify(['Luxury Villa', 'สปา 2 ชั่วโมง', 'รถรับส่งสนามบิน']),
+      excluded: JSON.stringify(['อาหารมื้อค่ำ']),
+      avgRating: 4.7,
+      revCount: 5,
+    },
+    {
+      name: 'ผ้าไหมขอนแก่น - ทอเสื่อท้องถิ่น สัมผัสวิถีอีสาน',
+      description: 'เรียนรู้กระบวนการทำผ้าไหมมัดหมี่แบบดั้งเดิม และกิจกรรม DIY ทำผ้ามัดย้อม',
+      price: 1500.00,
+      duration: '1 วัน',
+      location: 'จ.ขอนแก่น',
+      province: ThaiProvince.KHON_KAEN,
+      region: ThaiRegion.NORTHEAST,
+      category: TourCategory.CULTURE,
+      type: TourType.ONE_DAY,
+      images: JSON.stringify([
+        'https://images.unsplash.com/photo-1544641747-0e6e7371587a', // Thai Silk Weaving
+        'https://images.unsplash.com/photo-1598501022312-3004bb980753'  // Isan village
+      ]),
+      highlights: JSON.stringify(['หมู่บ้านผ้าไหม', 'Workshop มัดย้อม', 'อาหารอีสานท้องถิ่น']),
+      included: JSON.stringify(['อุปกรณ์ Workshop', 'อาหารกลางวันแบบสำรับอีสาน']),
+      excluded: JSON.stringify(['ของซื้อส่วนตัว']),
+      avgRating: 4.6,
+      revCount: 12,
+    },
+    {
+      name: 'เกาะเต่าสวรรค์คนรักการดำน้ำ - คอร์สดำน้ำเบื้องต้น',
+      description: 'สำรวจโลกใต้ทะเลที่สวยงามที่สุดในอ่าวไทย ดำน้ำตื้นชมเต่าและฉลามหูขาว',
+      price: 12500.00,
+      duration: '4 วัน 3 คืน',
+      location: 'เกาะเต่า, จ.สุราษฎร์ธานี',
+      province: ThaiProvince.SURAT_THANI,
+      region: ThaiRegion.SOUTH,
+      category: TourCategory.ADVENTURE,
+      type: TourType.PACKAGE,
+      images: JSON.stringify([
+        'https://images.unsplash.com/photo-1544551763-46a013bb70d5', // Underwater Tau
+        'https://images.unsplash.com/photo-1534067783941-51c9c23ecefd'  // Island view
+      ]),
+      highlights: JSON.stringify(['ดำน้ำเกาะนางยวน', 'ชมปลาการ์ตูน', 'ดินเนอร์ริมหาด']),
+      included: JSON.stringify(['ค่าคอร์สดำน้ำ', 'ที่พักติดทะเล', 'อุปกรณ์ครบชุด']),
+      excluded: JSON.stringify(['ค่าเรือข้ามฟาก']),
+      avgRating: 5.0,
+      revCount: 20,
+    },
+  ];
 
-  console.log(`🏝️ Tours created: 5`);
-
-  // ─── 4. Schedules ──────────────────────────────────────────
   const now = new Date();
-  const nextWeek = (days: number) => new Date(now.getTime() + days * 86400000);
+  const future = (days: number) => new Date(now.getTime() + days * 86400000);
 
-  const schedule1 = await prisma.tourSchedule.create({
-    data: {
-      tourId: tour1.id,
-      startDate: nextWeek(7),
-      endDate: nextWeek(10),
-      maxSeats: 20,
-      bookedSeats: 4,
-      price: 25800.00,
-      status: 'AVAILABLE',
-    },
-  });
+  for (const t of toursData) {
+    const { avgRating, revCount, ...tourCore } = t;
+    const tour = await prisma.tour.create({
+      data: {
+        ...tourCore,
+        averageRating: avgRating,
+        reviewCount: revCount,
+        minPeople: 1,
+        maxPeople: 50,
+        isActive: true,
+      } as any, // Bypass strict typing for Json fields
+    });
 
-  const schedule2_morning = await prisma.tourSchedule.create({
-    data: {
-      tourId: tour2.id,
-      startDate: nextWeek(3),
-      timeSlotName: 'รอบเช้า',
-      startTime: '08:00',
-      endTime: '12:00',
-      maxSeats: 40,
-      bookedSeats: 5,
-      price: 2990.00,
-      status: 'AVAILABLE',
-    },
-  });
+    // Create Schedules
+    if (tourCore.type === TourType.ONE_DAY) {
+      await prisma.tourSchedule.create({
+        data: {
+          tourId: tour.id,
+          startDate: future(3),
+          timeSlotName: 'รอบเช้า',
+          startTime: '08:00',
+          endTime: '12:00',
+          maxSeats: 30,
+          price: tour.price,
+          status: ScheduleStatus.AVAILABLE,
+        },
+      });
+    } else {
+      await prisma.tourSchedule.create({
+        data: {
+          tourId: tour.id,
+          startDate: future(7),
+          endDate: future(10),
+          maxSeats: 20,
+          price: tour.price,
+          status: ScheduleStatus.AVAILABLE,
+        },
+      });
+    }
 
-  const schedule2_afternoon = await prisma.tourSchedule.create({
-    data: {
-      tourId: tour2.id,
-      startDate: nextWeek(3),
-      timeSlotName: 'รอบบ่าย',
-      startTime: '13:00',
-      endTime: '17:00',
-      maxSeats: 40,
-      bookedSeats: 2,
-      price: 2990.00,
-      status: 'AVAILABLE',
-    },
-  });
+    // Seed Reviews
+    for (let i = 0; i < 3; i++) {
+      await prisma.review.create({
+        data: {
+          userId: customers[i % 4].id,
+          tourId: tour.id,
+          rating: Math.floor(avgRating) + (i % 2 === 0 ? 0 : 1),
+          message: 'ทริปสนุกมากครับ/ค่ะ ประทับใจการบริการมาก',
+        },
+      });
+    }
 
-  const schedule3 = await prisma.tourSchedule.create({
-    data: {
-      tourId: tour3.id,
-      startDate: nextWeek(14),
-      endDate: nextWeek(18),
-      maxSeats: 30,
-      bookedSeats: 12,
-      price: 39900.00,
-      status: 'AVAILABLE',
-    },
-  });
+    console.log(`🏝️ Created tour: ${tour.name}`);
+  }
 
+<<<<<<< HEAD
   const schedule4 = await prisma.tourSchedule.create({
     data: {
       tourId: tour4.id,
@@ -522,6 +581,9 @@ async function main() {
   console.log('\n✅ Seed completed successfully!');
   console.log('📧 Admin: admin@tourthaihub.com / Admin@1234');
   console.log('📧 Customer: somchai@gmail.com / User@1234');
+=======
+  console.log('\n✅ Enhanced seed completed successfully!');
+>>>>>>> 125e8f8eee48ffc245fbbd63f154feb8d25438f9
 }
 
 main()

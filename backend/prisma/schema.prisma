@@ -231,6 +231,8 @@ model Tour {
   minPeople    Int            @default(1)
   maxPeople    Int            @default(50)
   isActive     Boolean        @default(true)
+  averageRating Decimal        @default(0) @db.Decimal(3, 2)
+  reviewCount   Int            @default(0)
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
   deletedAt    DateTime?
@@ -242,6 +244,8 @@ model Tour {
   @@index([category])
   @@index([province])
   @@index([region])
+  @@index([averageRating])
+  @@index([reviewCount])
 }
 
 model TourSchedule {

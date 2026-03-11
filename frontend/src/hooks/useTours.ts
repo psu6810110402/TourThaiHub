@@ -41,13 +41,30 @@ export interface Tour {
   }[];
 }
 
-export function useTours(category?: string) {
+export interface TourFilters {
+  category?: string;
+  region?: string;
+  province?: string;
+  search?: string;
+  maxPrice?: number;
+  sortBy?: string;
+}
+
+export function useTours(filters: TourFilters = {}) {
   const { data: tours = [], isLoading: loading, error } = useQuery({
-    queryKey: ['tours', category],
+    queryKey: ['tours', filters],
     queryFn: async () => {
-      const params = category && category !== "ทั้งหมด" ? { category } : {};
+      // Clean up filters: remove "ทั้งหมด" and undefined values
+      const params: any = {};
+
+      if (filters.category && filters.category !== "ทั้งหมด") params.category = filters.category;
+      if (filters.region && filters.region !== "ทั้งหมด") params.region = filters.region;
+      if (filters.province && filters.province !== "ทั้งหมด") params.province = filters.province;
+      if (filters.search) params.search = filters.search;
+      if (filters.maxPrice) params.maxPrice = filters.maxPrice;
+      if (filters.sortBy) params.sortBy = filters.sortBy;
+
       const response = await api.get('/tours', { params });
-      // The backend returns { data: [...], meta: {...} } so we need response.data.data
       return (response.data?.data || response.data) as Tour[];
     },
     staleTime: 60 * 1000, // 1 minute
