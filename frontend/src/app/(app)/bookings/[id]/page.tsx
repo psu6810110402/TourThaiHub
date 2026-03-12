@@ -4,7 +4,6 @@
 
 import { useState, useEffect, use } from 'react';
 import api from '@/lib/api';
-import { StatusTimeline } from '@/components/features/booking/StatusTimeline';
 import { ArrowLeft, MapPin, Users, Calendar, Banknote } from 'lucide-react';
 import Link from 'next/link';
 import { CancelConfirmModal } from '@/components/ui/CancelConfirmModal';
@@ -116,7 +115,6 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
 
                 {/* Sidebar สำหรับ Timeline */}
                 <div className="w-full lg:w-96">
-                    <StatusTimeline history={booking.statusHistory || []} />
 
                     {/* กรณี PENDING สามารถอัปโหลดสลิปได้ (Day 7 จะเพิ่มปุ่มยกเลิก) */}
                     {booking.status === 'PENDING' && booking.paymentStatus === 'UNPAID' && (

@@ -13,6 +13,8 @@ interface FindAllOptions {
   region?: string;
   province?: string;
   search?: string;
+  maxPrice?: number;
+  sortBy?: string;
   startTime?: string;
   endDate?: string;
   all?: boolean;
@@ -31,10 +33,20 @@ export class ToursService {
 
   // ── P2: Redis Cached Tour List + P5: Pagination ──
   async findAll(options: FindAllOptions = {}) {
-    const { page = 1, limit = 12, category, region, province, search } = options;
+    const {
+      page = 1,
+      limit = 12,
+      category,
+      region,
+      province,
+      search,
+      maxPrice,
+      sortBy = 'newest',
+      all = false
+    } = options;
 
     // Build cache key from query params
-    const cacheKey = `tours:list:${page}:${limit}:${category || ''}:${region || ''}:${province || ''}:${search || ''}`;
+    const cacheKey = `tours:list:${page}:${limit}:${category || ''}:${region || ''}:${province || ''}:${search || ''}:${maxPrice || ''}:${sortBy}:${all}`;
 
     // Try Redis cache first
     const cached = await this.redis.get(cacheKey).catch(() => null);
@@ -43,23 +55,59 @@ export class ToursService {
     }
 
     // Build where clause
-    const where: Record<string, any> = { deletedAt: null };
-    if (!options.all) {
+    const where: Prisma.TourWhereInput = {
+      deletedAt: null,
+    };
+
+    if (!all) {
       where.isActive = true;
     }
-    if (category) where.category = category;
-    if (region) where.region = region;
-    if (province) where.province = { contains: province };
+
+    if (category && category !== 'ทั้งหมด') {
+      where.category = category as any;
+    }
+
+    if (region && region !== 'ทั้งหมด') {
+      where.region = region as any;
+    }
+
+    if (province && province !== 'ทั้งหมด') {
+      where.province = province as any;
+    }
+
+    if (maxPrice) {
+      where.price = { lte: maxPrice };
+    }
     if (search) {
       where.OR = [
         { name: { contains: search } },
         { description: { contains: search } },
         { location: { contains: search } },
-        { province: { contains: search } },
       ];
     }
 
-    const [data, total] = await Promise.all([
+    // Build orderBy
+    let orderBy: Prisma.TourOrderByWithRelationInput = { createdAt: 'desc' };
+
+    switch (sortBy) {
+      case 'rating_desc':
+        orderBy = { averageRating: 'desc' };
+        break;
+      case 'popularity_desc':
+        orderBy = { reviewCount: 'desc' };
+        break;
+      case 'price_asc':
+        orderBy = { price: 'asc' };
+        break;
+      case 'price_desc':
+        orderBy = { price: 'desc' };
+        break;
+      case 'newest':
+      default:
+        orderBy = { createdAt: 'desc' };
+        break;
+    }
+    const [rawData, total] = await Promise.all([
       this.prisma.tour.findMany({
         where,
         include: {
@@ -67,13 +115,31 @@ export class ToursService {
             where: { deletedAt: null },
             orderBy: { startDate: 'asc' },
           },
+          reviews: {
+            where: { deletedAt: null },
+            select: { rating: true },
+          },
+          _count: {
+            select: { reviews: true },
+          },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         skip: (page - 1) * limit,
         take: limit,
       }),
       this.prisma.tour.count({ where }),
     ]);
+
+    // Compute averageRating and reviewCount for each tour
+    const data = rawData.map((tour) => {
+      const reviewCount = tour._count.reviews;
+      const avgRating =
+        reviewCount > 0
+          ? tour.reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+          : 0;
+      const { reviews: _reviews, _count, ...rest } = tour;
+      return { ...rest, reviewCount, averageRating: Math.round(avgRating * 10) / 10 };
+    });
 
     const result = {
       data,
@@ -109,20 +175,37 @@ export class ToursService {
       include: {
         schedules: {
           where: { deletedAt: null },
-          select: { bookedSeats: true },
+          orderBy: { startDate: 'asc' },
+        },
+        reviews: {
+          where: { deletedAt: null },
+          select: { rating: true },
+        },
+        _count: {
+          select: { reviews: true },
         },
       },
     });
 
-    // Calculate total bookings per tour and sort
+    // Calculate total bookings per tour, add reviewCount/averageRating, and sort
     const toursWithBookings = tours.map(tour => {
       const totalBookings = tour.schedules.reduce((sum, schedule) => sum + schedule.bookedSeats, 0);
-      return { ...tour, totalBookings };
+      const reviewCount = tour._count.reviews;
+      const avgRating = reviewCount > 0
+        ? tour.reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+        : 0;
+      const { reviews: _reviews, _count, ...rest } = tour;
+      return {
+        ...rest,
+        totalBookings,
+        reviewCount,
+        averageRating: Math.round(avgRating * 10) / 10,
+      };
     });
 
     toursWithBookings.sort((a, b) => b.totalBookings - a.totalBookings);
 
-    // Get top N tours (and remove the temporary totalBookings field if not needed, but it might be useful)
+    // Get top N tours
     const result = {
       message: 'Get popular tours',
       data: toursWithBookings.slice(0, limit),
@@ -150,16 +233,35 @@ export class ToursService {
           where: { deletedAt: null },
           orderBy: { startDate: 'asc' },
         },
+        reviews: {
+          where: { deletedAt: null },
+          select: { rating: true },
+        },
+        _count: {
+          select: { reviews: true },
+        },
       },
     });
     if (!tour) throw new NotFoundException('Tour not found');
 
+    const reviewCount = tour._count.reviews;
+    const avgRating = reviewCount > 0
+      ? tour.reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
+      : 0;
+
+    const { reviews: _reviews, _count, ...rest } = tour;
+    const result = {
+      ...rest,
+      reviewCount,
+      averageRating: Math.round(avgRating * 10) / 10
+    };
+
     // Cache (TTL 60s)
     await this.redis
-      .set(cacheKey, JSON.stringify(tour), 'EX', this.CACHE_TTL)
+      .set(cacheKey, JSON.stringify(result), 'EX', this.CACHE_TTL)
       .catch((err) => this.logger.error('Redis cache set failed', err));
 
-    return tour;
+    return result;
   }
 
   async create(data: CreateTourDto, files: Express.Multer.File[]) {
@@ -399,11 +501,15 @@ export class ToursService {
 
     if (!original) throw new NotFoundException('ไม่พบทัวร์ต้นฉบับ');
 
+    // Convert date strings to Date objects for the Tour model if they exist in data and are not empty
+    const startDate = (data.startDate && data.startDate.trim() !== '') ? new Date(data.startDate) : original.startDate;
+    const endDate = (data.endDate && data.endDate.trim() !== '') ? new Date(data.endDate) : original.endDate;
+
     const cloned = await this.prisma.tour.create({
       data: {
         name: data.name || `${original.name} (Copy)`,
         description: data.description || original.description,
-        price: data.price !== undefined ? Number(data.price) : original.price,
+        price: data.price !== undefined && !isNaN(Number(data.price)) ? Number(data.price) : original.price,
         duration: data.duration || original.duration,
         location: data.location || original.location,
         images: (data as any).images || original.images,
@@ -414,8 +520,12 @@ export class ToursService {
         category: data.category || original.category,
         province: data.province || original.province,
         region: data.region || original.region,
-        minPeople: data.minPeople !== undefined ? Number(data.minPeople) : original.minPeople,
-        maxPeople: data.maxPeople !== undefined ? Number(data.maxPeople) : original.maxPeople,
+        startTime: data.startTime || original.startTime,
+        endTime: data.endTime || original.endTime,
+        startDate: startDate,
+        endDate: endDate,
+        minPeople: data.minPeople !== undefined && !isNaN(Number(data.minPeople)) ? Number(data.minPeople) : original.minPeople,
+        maxPeople: data.maxPeople !== undefined && !isNaN(Number(data.maxPeople)) ? Number(data.maxPeople) : original.maxPeople,
         isActive: data.isActive !== undefined ? data.isActive : false,
         schedules: {
           create: original.schedules.map((schedule) => ({
@@ -424,8 +534,8 @@ export class ToursService {
             timeSlotName: schedule.timeSlotName,
             startTime: schedule.startTime,
             endTime: schedule.endTime,
-            maxSeats: data.maxPeople !== undefined ? Number(data.maxPeople) : schedule.maxSeats,
-            price: data.price !== undefined ? Number(data.price) : schedule.price,
+            maxSeats: data.maxPeople !== undefined && !isNaN(Number(data.maxPeople)) ? Number(data.maxPeople) : schedule.maxSeats,
+            price: data.price !== undefined && !isNaN(Number(data.price)) ? Number(data.price) : schedule.price,
             status: 'AVAILABLE',
           })),
         },

@@ -80,6 +80,11 @@ export const toursApi = {
     const response = await api.get(`/tours/${id}`);
     return response.data;
   },
+
+  getPopular: async (limit: number = 8) => {
+    const response = await api.get('/tours/popular', { params: { limit } });
+    return response.data;
+  },
 };
 
 // ── Bookings API ──

@@ -19,10 +19,11 @@ export class PaymentVerificationService {
     }
 
     shouldAutoApprove(verification: VerificationResult | null, expectedAmount: number): boolean {
-        // Stub: Mock approval logic
-        if (!verification) return false;
-        
+        // Disabled auto-approve for now since we don't have real OCR
         // Approve if confidence is high and amount matches (simplified here to always true for stub if confidence > 0.8)
-        return verification.confidence >= 0.8 && (expectedAmount === 0 || verification.amount === expectedAmount || true);
+        //if (!verification) return false;
+        //return verification.confidence >= 0.8 && (expectedAmount === 0 || verification.amount === expectedAmount || true);
+        // Force all slips to go through manual admin verification
+        return false;
     }
 }

@@ -22,10 +22,23 @@ export const getImageUrl = (imagePath?: string | string[] | any) => {
     path = path[0];
   }
 
-  if (!path || typeof path !== 'string') return "https://placehold.co/800x600/e9c46a/ffffff?text=Tour";
+  if (!path || typeof path !== 'string' || path === "[" || path === "[]" || path === "") {
+    return "https://placehold.co/800x600/e9c46a/ffffff?text=Tour";
+  }
   if (path.startsWith("http")) return path;
 
   // Connect to S3/LocalStack endpoint
-  const s3Url = process.env.NEXT_PUBLIC_S3_URL || "http://localhost:4566/tourthaihub-uploads";
-  return `${s3Url}/${path}`;
+  let s3Url = process.env.NEXT_PUBLIC_S3_URL || "http://localhost:4566/tourthaihub-uploads";
+
+  // Clean up s3Url and path to avoid double slashes
+  s3Url = s3Url.replace(/\/+$/, ""); // Remove trailing slash from base
+  const cleanPath = path.startsWith("/") ? path : `/${path}`; // Ensure path starts with single slash
+
+  // Fix for Windows: localhost often resolves to IPv6 (::1) which Docker might not like
+  // We use 127.0.0.1 for the actual URL returned to the browser to ensure connectivity
+  if (s3Url.includes('localhost')) {
+    s3Url = s3Url.replace('localhost', '127.0.0.1');
+  }
+
+  return `${s3Url}${cleanPath}`;
 };

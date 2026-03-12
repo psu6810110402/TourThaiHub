@@ -11,13 +11,15 @@ import {
   Utensils,
   ChevronRight,
   Heart,
-  Share2
+  Share2,
+  Star
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useBookingStore, ScheduleDetails } from "@/stores/useBookingStore";
 import TourHero from "./TourHero";
 import { getImageUrl } from "@/lib/utils";
+import ReviewSection from "./ReviewSection";
 
 interface ItineraryItem {
   time: string;
@@ -80,15 +82,51 @@ export function TourDetails({ tour }: TourDetailsProps) {
     }
   };
 
-  const mainImage = getImageUrl(tour.images?.[0] || tour.image);
-  const galleryImages = Array.isArray(tour.images)
-    ? tour.images.map((img: string) => getImageUrl(img))
-    : (tour.image ? [getImageUrl(tour.image)] : Array(8).fill("https://placehold.co/800x600/e9c46a/ffffff?text=Tour"));
+  const mainImage = getImageUrl(tour.images || tour.image);
+
+  // Robust image gallery parsing
+  const getParsedGallery = () => {
+    if (!tour.images) return tour.image ? [getImageUrl(tour.image)] : Array(8).fill("https://placehold.co/800x600/e9c46a/ffffff?text=Tour");
+
+    let imageList = [];
+    if (typeof tour.images === 'string') {
+      try {
+        const parsed = JSON.parse(tour.images);
+        imageList = Array.isArray(parsed) ? parsed : [parsed];
+      } catch (e) {
+        imageList = [tour.images];
+      }
+    } else if (Array.isArray(tour.images)) {
+      imageList = tour.images;
+    } else {
+      imageList = [tour.images];
+    }
+
+    return imageList.map((img: any) => getImageUrl(img));
+  };
+
+  const galleryImages = getParsedGallery();
 
   const tourName = tour.name || tour.title;
 
+  // Helper function to safely parse array strings from database
+  const parseArray = (data: any, defaultArray: string[]) => {
+    if (!data) return defaultArray;
+    if (Array.isArray(data)) return data;
+    if (typeof data === 'string') {
+      try {
+        const parsed = JSON.parse(data);
+        return Array.isArray(parsed) ? parsed : [parsed];
+      } catch (e) {
+        // If it's just a regular string, not JSON, wrap it in array
+        return [data];
+      }
+    }
+    return defaultArray;
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 animate-fade-in bg-white">
+    <div className="max-w-7xl mx-auto px-4 pt-24 pb-12 animate-fade-in bg-white">
       {/* Breadcrumbs */}
       <nav className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
         <span className="hover:text-emerald-600 cursor-pointer transition-colors" onClick={() => router.push("/")}>หน้าหลัก</span>
@@ -141,9 +179,18 @@ export function TourDetails({ tour }: TourDetailsProps) {
               )}
             </div>
 
-            <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-              {tourName}
-            </h1>
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                {tourName}
+              </h1>
+
+              {/* Rating Summary next to Title */}
+              <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border border-slate-100 shadow-sm self-start">
+                <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
+                <span className="text-xl font-black text-slate-900">{(tour as any).averageRating?.toFixed(1) || "0.0"}</span>
+                <span className="text-sm text-slate-400 font-bold">({(tour as any).reviewCount || 0} รีวิว)</span>
+              </div>
+            </div>
 
             <div className="flex flex-wrap items-center gap-6 text-slate-600">
               <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg">
@@ -161,76 +208,72 @@ export function TourDetails({ tour }: TourDetailsProps) {
 
           <div className="h-px bg-slate-200" />
 
-          {/* About */}
-          <section className="space-y-4 animate-fade-in-up-delay-1">
-            <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-              <Info className="w-6 h-6 text-emerald-600" />
-              ภาพรวมของทัวร์
-            </h2>
-            <div className="prose prose-lg max-w-none text-slate-600 leading-relaxed">
-              <p className="whitespace-pre-line">{tour.description}</p>
-            </div>
-          </section>
+          {/* Tour Content Section */}
+          <div className="space-y-12">
+            {/* 1. Tour Description */}
+            <section className="space-y-4 animate-fade-in-up-delay-1">
+              <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+                <Info className="w-6 h-6 text-emerald-600" />
+                รายละเอียดทัวร์
+              </h2>
+              <div className="prose prose-lg max-w-none text-slate-600 leading-relaxed font-medium">
+                <p className="whitespace-pre-line">{tour.description}</p>
+              </div>
+            </section>
 
-          {/* Itinerary */}
-          <section className="space-y-6 animate-fade-in-up-delay-2">
-            <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-              <Calendar className="w-6 h-6 text-emerald-600" />
-              ตารางการเดินทาง
-            </h2>
-            <div className="space-y-0 pl-3">
-              {displayItinerary.map((item: ItineraryItem, idx: number) => (
-                <div key={idx} className="relative pl-8 pb-8 last:pb-0 group">
-                  {idx !== displayItinerary.length - 1 && (
-                    <div className="absolute left-[7px] top-6 w-[2px] h-full bg-slate-200 group-hover:bg-emerald-200 transition-colors" />
-                  )}
-                  <div className="absolute left-0 top-1.5 w-4 h-4 rounded-full border-2 border-emerald-500 bg-white group-hover:bg-emerald-500 transition-all z-10" />
+            <div className="h-px bg-slate-200" />
 
-                  <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4">
-                    <span className="text-sm font-bold text-emerald-600 whitespace-nowrap pt-0.5">
-                      {item.time}
-                    </span>
-                    <span className="text-slate-700 leading-relaxed font-medium">
-                      {item.activity}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+            {/* 2. Three Column Details (Included, Excluded, Highlights) */}
+            <section className="grid md:grid-cols-3 gap-6 animate-fade-in-up-delay-2">
+              {/* Highlights */}
+              <div className="p-6 bg-blue-50/50 rounded-2xl border border-blue-100 space-y-4">
+                <h3 className="text-lg font-bold text-blue-800 flex items-center gap-2">
+                  <Tag className="w-5 h-5" />
+                  จุดเด่นของทัวร์
+                </h3>
+                <ul className="space-y-3">
+                  {parseArray(tour.highlights, ["บรรยากาศสุดประทับใจ", "บริการอาหารพื้นเมือง", "จุดชมวิวพาโนรามา"]).map((item: string, idx: number) => (
+                    <li key={idx} className="flex items-start gap-3 text-slate-700 text-sm">
+                      <div className="mt-1 w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-          {/* Included/Excluded */}
-          <section className="grid md:grid-cols-2 gap-8 animate-fade-in-up-delay-3 pb-8">
-            <div className="p-6 bg-emerald-50/50 rounded-2xl border border-emerald-100 space-y-4">
-              <h3 className="text-lg font-bold text-emerald-800 flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5" />
-                สิ่งที่รวมในแพ็กเกจ
-              </h3>
-              <ul className="space-y-3">
-                {(tour.included || ["ค่าเรือไป-กลับ", "ประกันภัยการเดินทาง", "อุปกรณ์ดำน้ำ"]).map((item: string, idx: number) => (
-                  <li key={idx} className="flex items-start gap-3 text-slate-700 text-sm">
-                    <div className="mt-1 w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
+              {/* Included */}
+              <div className="p-6 bg-emerald-50/50 rounded-2xl border border-emerald-100 space-y-4">
+                <h3 className="text-lg font-bold text-emerald-800 flex items-center gap-2">
+                  <CheckCircle2 className="w-5 h-5" />
+                  สิ่งที่รวมในแพ็กเกจ
+                </h3>
+                <ul className="space-y-3">
+                  {parseArray(tour.included, ["ค่าเรือไป-กลับ", "ประกันภัยการเดินทาง", "อุปกรณ์ดำน้ำ"]).map((item: string, idx: number) => (
+                    <li key={idx} className="flex items-start gap-3 text-slate-700 text-sm">
+                      <div className="mt-1 w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
 
-            <div className="p-6 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
-              <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                <XCircle className="w-5 h-5 text-slate-400" />
-                สิ่งที่ไม่รวมในแพ็กเกจ
-              </h3>
-              <ul className="space-y-3">
-                {(tour.excluded || ["อาหารและเครื่องดื่ม", "ค่าใช้จ่ายส่วนตัว"]).map((item: string, idx: number) => (
-                  <li key={idx} className="flex items-start gap-3 text-slate-500 text-sm">
-                    <div className="mt-1 w-1.5 h-1.5 rounded-full bg-slate-300 shrink-0" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
+              {/* Excluded */}
+              <div className="p-6 bg-rose-50/50 rounded-2xl border border-rose-100 space-y-4">
+                <h3 className="text-lg font-bold text-rose-800 flex items-center gap-2">
+                  <XCircle className="w-5 h-5 text-rose-400" />
+                  สิ่งที่ไม่รวมในแพ็กเกจ
+                </h3>
+                <ul className="space-y-3">
+                  {parseArray(tour.excluded, ["อาหารและเครื่องดื่ม", "ค่าใช้จ่ายส่วนตัว"]).map((item: string, idx: number) => (
+                    <li key={idx} className="flex items-start gap-3 text-slate-700 text-sm">
+                      <div className="mt-1 w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </section>
+          </div>
 
           {/* Gallery */}
           <section className="space-y-6">
@@ -249,6 +292,9 @@ export function TourDetails({ tour }: TourDetailsProps) {
               ))}
             </div>
           </section>
+
+          {/* Review Section */}
+          <ReviewSection tourId={tour.id} />
         </div>
 
         {/* Sidebar */}

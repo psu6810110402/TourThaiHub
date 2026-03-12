@@ -22,8 +22,8 @@ export default async function TourDetailPage({ params }: { params: Promise<{ id:
                 <TourDetails tour={tour} />
             </main>
         );
-    } catch (error) {
-        console.error("Error fetching tour:", error);
+    } catch (error: any) {
+        console.warn("Error fetching tour:", error.message || error);
         return (
             <div className="flex flex-col items-center justify-center min-h-screen">
                 <h2 className="text-xl font-semibold text-slate-800">เกิดข้อผิดพลาดในการโหลดข้อมูล</h2>

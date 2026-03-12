@@ -1,14 +1,14 @@
 "use client";
 
-import { useTours, Tour } from "@/hooks/useTours";
+import { useTours, Tour, TourFilters } from "@/hooks/useTours";
 import { TourCard } from "./TourCard";
 
 interface TourGridProps {
-  category?: string;
+  filters?: TourFilters;
 }
 
-export function TourGrid({ category }: TourGridProps) {
-  const { tours, loading, error } = useTours(category);
+export function TourGrid({ filters }: TourGridProps) {
+  const { tours, loading, error } = useTours(filters);
 
   if (loading) {
     return (
