@@ -9,7 +9,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcrypt';
-import { User, Role } from '@prisma/client';
+import { User, Role, UserStatus } from '@prisma/client';
 
 /** Excludes password from user entity — Principle of Least Privilege */
 type SafeUser = Omit<User, 'password' | 'deletedAt'>;
@@ -26,8 +26,9 @@ interface AuthResponse {
     id: string;
     email: string;
     firstName: string;
-    lastName: string;
+    lastName: string | null;
     role: Role;
+    status: UserStatus;
   };
 }
 
@@ -110,6 +111,7 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
+        status: user.status,
       },
     };
   }
@@ -152,6 +154,7 @@ export class AuthService {
         firstName: newUser.firstName,
         lastName: newUser.lastName,
         role: newUser.role,
+        status: newUser.status,
       },
     };
   }
@@ -218,21 +221,26 @@ export class AuthService {
     }
 
     // Generate JWT token
-    const payload: JwtPayload = {
+    const isTemporary = user.status === UserStatus.INCOMPLETE;
+    const payload = {
       sub: user.id,
       email: user.email,
       role: user.role,
+      isTemporary,
     };
 
+    // Registration Token (Temporary) stays for 15 mins, Real token stays for 24h (default in module)
+    const tokenOptions: any = isTemporary ? { expiresIn: '15m' } : {};
+
     return {
-      access_token: this.jwtService.sign(payload),
+      access_token: this.jwtService.sign(payload, tokenOptions),
       user: {
         id: user.id,
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
-        // Optional: cast avatar to the type if needed in the frontend, but we stick to the AuthResponse interface
+        status: user.status,
       },
     };
   }

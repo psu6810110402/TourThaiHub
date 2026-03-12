@@ -105,11 +105,17 @@ export class AuthController {
     // user payload comes from GoogleStrategy.validate
     const result = await this.authService.googleLogin(req.user);
     const isProduction = process.env.NODE_ENV === 'production';
+    const frontendUrl = process.env.CORS_ORIGIN?.split(',')[0] || 'http://localhost:3010';
 
+    if (result.user.status === 'INCOMPLETE') {
+      // 🚧 ถ้าข้อมูลยังไม่ครบ: ส่ง RegToken ผ่าน URL ไปให้หน้า Complete Profile
+      return res.redirect(`${frontendUrl}/auth/complete-profile?regToken=${result.access_token}`);
+    }
+
+    // ✅ ถ้าข้อมูลครบ: เซ็ต Cookie ปกติ
     res.cookie('access_token', result.access_token, COOKIE_OPTIONS(isProduction));
 
     // Redirect to frontend upon successful login
-    const frontendUrl = process.env.CORS_ORIGIN?.split(',')[0] || 'http://localhost:3010';
     res.redirect(`${frontendUrl}/login/success`);
   }
 }
