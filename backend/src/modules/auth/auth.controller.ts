@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Get, Req, HttpCode, HttpStatus, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post, Get, Req, HttpCode, HttpStatus, Res, UseGuards, UnauthorizedException } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { Response } from 'express';
@@ -117,5 +117,30 @@ export class AuthController {
 
     // Redirect to frontend upon successful login
     res.redirect(`${frontendUrl}/login/success`);
+  }
+
+  @Post('complete-profile')
+  @UseGuards(JwtAuthGuard)
+  async completeProfile(
+    @Req() req: any,
+    @Body() body: { lastName: string; phone: string },
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    // Check if it's a temporary token
+    if (!req.user.isTemporary) {
+      throw new UnauthorizedException('Invalid registration token');
+    }
+
+    const result = await this.authService.completeProfile(req.user.sub, body);
+    const isProduction = process.env.NODE_ENV === 'production';
+
+    // Issue the real access token in cookie
+    res.cookie('access_token', result.access_token, COOKIE_OPTIONS(isProduction));
+
+    return {
+      success: true,
+      message: 'สมัครสมาชิกสมบูรณ์',
+      user: result.user,
+    };
   }
 }

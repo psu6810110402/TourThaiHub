@@ -244,4 +244,34 @@ export class AuthService {
       },
     };
   }
+
+  async completeProfile(userId: string, data: { lastName: string; phone: string }): Promise<AuthResponse> {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        lastName: data.lastName,
+        phone: data.phone,
+        status: UserStatus.ACTIVE,
+      },
+    });
+
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+    };
+
+    return {
+      access_token: this.jwtService.sign(payload),
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        status: user.status,
+      },
+    };
+  }
 }
