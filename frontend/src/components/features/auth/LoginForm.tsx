@@ -20,27 +20,6 @@ export default function LoginForm() {
   const searchParams = useSearchParams();
   const setUser = useAuthStore((state) => state.setUser);
 
-  // 🚧 Handle Google Auth Errors (e.g. account not found)
-  useEffect(() => {
-    const errorCode = searchParams.get("error");
-    if (errorCode === "account_not_found") {
-      toast.error(
-        "ไม่พบบัญชีของคุณในระบบ กรุณาสมัครสมาชิกก่อนเข้าใช้งาน",
-        { 
-          duration: 5000, 
-          icon: '👋',
-          style: {
-            borderRadius: '12px',
-            background: '#333',
-            color: '#fff',
-            fontSize: '14px',
-            fontWeight: 'bold'
-          }
-        }
-      );
-      router.push("/register");
-    }
-  }, [searchParams, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

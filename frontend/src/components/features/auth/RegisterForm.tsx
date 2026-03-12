@@ -68,8 +68,8 @@ export function RegisterForm() {
         transition={{ duration: 0.5 }}
         className="text-center mb-8"
       >
-        <div className="w-12 h-12 bg-indigo-50 rounded-2xl mx-auto flex items-center justify-center mb-4 shadow-sm border border-indigo-100/50">
-          <User className="w-6 h-6 text-indigo-600" />
+        <div className="w-12 h-12 bg-teal-50 rounded-2xl mx-auto flex items-center justify-center mb-4 shadow-sm border border-teal-100/50">
+          <User className="w-6 h-6 text-teal-600" />
         </div>
         <h2 className="text-2xl font-bold tracking-tight text-slate-900 mb-1">
           เข้าร่วม TourThaiHub
@@ -98,7 +98,7 @@ export function RegisterForm() {
               type="text"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
-              className="block w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white"
+              className="block w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white"
               placeholder="สมชาย"
               required
             />
@@ -109,7 +109,7 @@ export function RegisterForm() {
               type="text"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
-              className="block w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white"
+              className="block w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white"
               placeholder="ใจดี"
               required
             />
@@ -118,13 +118,13 @@ export function RegisterForm() {
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">อีเมล</label>
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <div className="relative group">
+            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="block w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white"
+              className="block w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white"
               placeholder="john@example.com"
               required
             />
@@ -133,20 +133,20 @@ export function RegisterForm() {
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน</label>
-          <div className="relative">
-            <LockIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <div className="relative group">
+            <LockIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
             <input
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="block w-full pl-10 pr-10 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white"
+              className="block w-full pl-10 pr-10 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white"
               placeholder="ตัวพิมพ์ใหญ่ + เล็ก + อักขระพิเศษ (8+)"
               required
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-teal-600 transition-colors"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
@@ -155,13 +155,13 @@ export function RegisterForm() {
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">ยืนยันรหัสผ่าน</label>
-          <div className="relative">
-            <LockIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <div className="relative group">
+            <LockIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
             <input
               type={showPassword ? "text" : "password"}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="block w-full pl-10 pr-10 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white"
+              className="block w-full pl-10 pr-10 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white"
               placeholder="กรอกรหัสผ่านอีกครั้ง"
               required
             />
@@ -174,10 +174,13 @@ export function RegisterForm() {
             type="checkbox"
             checked={tosAccepted}
             onChange={(e) => setTosAccepted(e.target.checked)}
-            className="mt-0.5 w-3.5 h-3.5 text-slate-900 border-slate-300 rounded focus:ring-slate-900/30 accent-slate-900"
+            className="mt-0.5 w-3.5 h-3.5 text-slate-900 border-slate-300 rounded focus:ring-teal-500/30 accent-slate-900"
           />
-          <label htmlFor="tos" className="text-xs text-slate-600">
-            ฉันยอมรับ คลข้อกำหนดและเงื่อนไข
+          <label htmlFor="tos" className="text-xs text-slate-600 select-none cursor-pointer">
+            ฉันยอมรับ{" "}
+            <Link href="/terms" className="text-teal-600 font-bold hover:underline underline-offset-4">
+              ข้อกำหนดและเงื่อนไข
+            </Link>
           </label>
         </div>
 
@@ -186,9 +189,19 @@ export function RegisterForm() {
           disabled={isLoading}
           whileHover={{ scale: 1.01 }}
           whileTap={{ scale: 0.99 }}
-          className="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 transition-all shadow-lg flex items-center justify-center gap-2"
+          className="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 transition-all shadow-lg flex items-center justify-center gap-2 mt-2"
         >
-          {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "สมัครสมาชิก"}
+          {isLoading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin text-teal-400" />
+              กำลังสมัครสมาชิก...
+            </>
+          ) : (
+            <>
+              สมัครสมาชิก
+              <ArrowRight className="w-4 h-4 text-slate-400" />
+            </>
+          )}
         </motion.button>
 
         <div className="relative flex items-center py-2">
@@ -215,7 +228,7 @@ export function RegisterForm() {
 
         <p className="text-center text-xs text-slate-500 font-medium pt-2">
           มีบัญชีอยู่แล้ว?{" "}
-          <Link href="/login" className="text-slate-900 font-bold hover:underline">
+          <Link href="/login" className="text-teal-600 font-bold hover:text-teal-700 transition-colors hover:underline underline-offset-4">
             เข้าสู่ระบบ
           </Link>
         </p>

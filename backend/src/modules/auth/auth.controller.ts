@@ -96,9 +96,8 @@ export class AuthController {
   // ── Google SSO ──
 
   @Get('google')
-  @Redirect()
   @UseGuards(AuthGuard('google'))
-  async googleAuth(@Req() req: Request) {
+  async googleAuth(@Req() req: any) {
     // Guard initiates the Google OAuth flow
   }
 

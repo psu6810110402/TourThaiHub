@@ -78,14 +78,14 @@ export default function CompleteProfileForm() {
         transition={{ duration: 0.5 }}
         className="text-center mb-8"
       >
-        <div className="w-12 h-12 bg-slate-50 rounded-2xl mx-auto flex items-center justify-center mb-4 shadow-sm border border-slate-100/50">
-          <User className="w-6 h-6 text-slate-800" />
+        <div className="w-12 h-12 bg-teal-50 rounded-2xl mx-auto flex items-center justify-center mb-4 shadow-sm border border-teal-100/50">
+          <User className="w-6 h-6 text-teal-600" />
         </div>
         <h2 className="text-2xl font-bold tracking-tight text-slate-900 mb-1">
-          ยินดีต้อนรับ!
+          ยินดีต้อนรับสู่ TourThaiHub!
         </h2>
         <p className="text-xs text-slate-500 font-medium px-4">
-          อีกเพียงนิดเดียว! กรุณากรอกข้อมูลเพิ่มเติมเพื่อให้การสมัครสมาชิกสมบูรณ์
+          อีกเพียงก้าวเดียว! กรุณาระบุเบอร์โทรศัพท์เพื่อเริ่มใช้งานระบบครับ
         </p>
       </motion.div>
 
@@ -116,7 +116,7 @@ export default function CompleteProfileForm() {
                   type="text"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="block w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                  className="block w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
                   placeholder="สมชาย"
                   required
                 />
@@ -136,7 +136,7 @@ export default function CompleteProfileForm() {
                   type="text"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className="block w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
+                  className="block w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
                   placeholder="ใจดี"
                   required
                 />
@@ -154,7 +154,7 @@ export default function CompleteProfileForm() {
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <Phone className="h-4 w-4 text-slate-400 group-focus-within:text-slate-600 transition-colors" />
+                <Phone className="h-4 w-4 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
               </div>
               <input
                 type="tel"
@@ -173,16 +173,16 @@ export default function CompleteProfileForm() {
           disabled={isLoading}
           whileHover={{ scale: 1.01 }}
           whileTap={{ scale: 0.99 }}
-          className="w-full flex justify-center items-center gap-2 py-2.5 px-4 rounded-xl shadow-lg shadow-slate-900/20 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-2"
+          className="w-full flex justify-center items-center gap-2 py-2.5 px-4 rounded-xl shadow-lg shadow-teal-900/10 text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-all disabled:opacity-70 disabled:cursor-not-allowed mt-2"
         >
           {isLoading ? (
             <>
-              <Loader2 className="animate-spin h-4 w-4 text-slate-400" />
+              <Loader2 className="animate-spin h-4 w-4 text-teal-400" />
               กำลังบันทึกข้อมูล...
             </>
           ) : (
             <>
-              ยืนยันข้อมูล
+              ยืนยันข้อมูลและเริ่มใช้งาน
               <ArrowRight className="w-4 h-4 text-slate-400" />
             </>
           )}
