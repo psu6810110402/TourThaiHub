@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import { CompleteProfileDto } from './dto/complete-profile.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
 // ── Cookie Options ──
@@ -123,7 +124,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   async completeProfile(
     @Req() req: any,
-    @Body() body: { lastName: string; phone: string },
+    @Body() completeProfileDto: CompleteProfileDto,
     @Res({ passthrough: true }) res: Response,
   ) {
     // Check if it's a temporary token
@@ -131,7 +132,7 @@ export class AuthController {
       throw new UnauthorizedException('Invalid registration token');
     }
 
-    const result = await this.authService.completeProfile(req.user.sub, body);
+    const result = await this.authService.completeProfile(req.user.sub, completeProfileDto);
     const isProduction = process.env.NODE_ENV === 'production';
 
     // Issue the real access token in cookie

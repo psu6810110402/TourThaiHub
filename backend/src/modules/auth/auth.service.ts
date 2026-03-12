@@ -135,8 +135,9 @@ export class AuthService {
         password: hashedPassword,
         firstName: registerDto.firstName,
         lastName: registerDto.lastName,
-        // Fail-Safe Default: new users are always CUSTOMER
+        // Fail-Safe Default: new local users are always CUSTOMER and ACTIVE (since they fill all fields)
         role: Role.CUSTOMER,
+        status: UserStatus.ACTIVE,
       },
     });
 
