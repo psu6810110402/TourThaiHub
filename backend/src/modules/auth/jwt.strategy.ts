@@ -15,7 +15,7 @@ export interface JwtPayload {
 }
 
 export interface RequestUser {
-  sub: string;
+  userId: string;
   email: string;
   role: Role;
   isTemporary: boolean;
@@ -80,7 +80,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // Return fresh role from DB (not stale JWT claim)
     // Principle of Complete Mediation
     return {
-      sub: user.id,
+      userId: user.id,
       email: user.email,
       role: user.role,
       isTemporary: !!payload.isTemporary,

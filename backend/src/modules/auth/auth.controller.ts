@@ -132,7 +132,7 @@ export class AuthController {
       throw new UnauthorizedException('Invalid registration token');
     }
 
-    const result = await this.authService.completeProfile(req.user.sub, completeProfileDto);
+    const result = await this.authService.completeProfile(req.user.userId, completeProfileDto);
     const isProduction = process.env.NODE_ENV === 'production';
 
     // Issue the real access token in cookie
