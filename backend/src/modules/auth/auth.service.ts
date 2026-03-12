@@ -8,6 +8,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { CompleteProfileDto } from './dto/complete-profile.dto';
 import * as bcrypt from 'bcrypt';
 import { User, Role, UserStatus } from '@prisma/client';
 
@@ -176,7 +177,7 @@ export class AuthService {
     return { message: 'หากอีเมลนี้ลงทะเบียนอยู่ ลิงก์รีเซ็ตรหัสผ่านจะถูกส่งไปให้' };
   }
 
-  async googleLogin(reqUser: any): Promise<AuthResponse> {
+  async googleLogin(reqUser: any, registrationData?: CompleteProfileDto): Promise<AuthResponse> {
     if (!reqUser) {
       throw new UnauthorizedException('No user from google');
     }
@@ -246,10 +247,11 @@ export class AuthService {
     };
   }
 
-  async completeProfile(userId: string, data: { lastName: string; phone: string }): Promise<AuthResponse> {
+  async completeProfile(userId: string, data: CompleteProfileDto): Promise<AuthResponse> {
     const user = await this.prisma.user.update({
       where: { id: userId },
       data: {
+        firstName: data.firstName,
         lastName: data.lastName,
         phone: data.phone,
         status: UserStatus.ACTIVE,

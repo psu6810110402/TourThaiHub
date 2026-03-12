@@ -110,7 +110,7 @@ export class AuthController {
 
     if (result.user.status === 'INCOMPLETE') {
       // 🚧 ถ้าข้อมูลยังไม่ครบ: ส่ง RegToken ผ่าน URL ไปให้หน้า Complete Profile
-      return res.redirect(`${frontendUrl}/auth/complete-profile?regToken=${result.access_token}`);
+      return res.redirect(`${frontendUrl}/complete-profile?regToken=${result.access_token}`);
     }
 
     // ✅ ถ้าข้อมูลครบ: เซ็ต Cookie ปกติ

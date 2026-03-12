@@ -51,7 +51,7 @@ export const authApi = {
     const response = await api.post('/auth/forgot-password', { email });
     return response.data;
   },
-  completeProfile: async (data: { lastName: string; phone: string }, token: string) => {
+  completeProfile: async (data: { firstName: string; lastName: string; phone: string }, token: string) => {
     const response = await api.post('/auth/complete-profile', data, {
       headers: {
         Authorization: `Bearer ${token}`,
