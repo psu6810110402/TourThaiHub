@@ -188,29 +188,29 @@ export class AuthService {
     });
 
     if (!user) {
-      // User doesn't exist, create a new one using Google profile data
+      // ✅ Create new user as INCOMPLETE if they don't exist
       user = await this.prisma.user.create({
         data: {
           email: reqUser.email,
-          firstName: reqUser.firstName,
+          firstName: reqUser.firstName, // From Google
           lastName: reqUser.lastName,
           avatar: reqUser.avatar,
           provider: 'GOOGLE',
           googleId: reqUser.googleId,
           role: Role.CUSTOMER,
-          // Left password undefined/null
+          status: UserStatus.INCOMPLETE,
         },
       });
+      this.logger.log(`New Google User Created (INCOMPLETE): ${reqUser.email}`);
     } else {
       // If user exists but doesn't have a googleId (e.g., they registered locally first)
-      // we can link the accounts here by updating the googleId and provider.
       if (!user.googleId) {
         user = await this.prisma.user.update({
           where: { id: user.id },
           data: {
             googleId: reqUser.googleId,
             provider: 'GOOGLE',
-            avatar: user.avatar || reqUser.avatar, // keep existing avatar if present
+            avatar: user.avatar || reqUser.avatar,
           },
         });
       }

@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Get, Req, HttpCode, HttpStatus, Res, UseGuards, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Post, Get, Req, HttpCode, HttpStatus, Res, UseGuards, UnauthorizedException, Query, Redirect } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { Response } from 'express';
@@ -94,7 +94,9 @@ export class AuthController {
   }
 
   // ── Google SSO ──
+
   @Get('google')
+  @Redirect()
   @UseGuards(AuthGuard('google'))
   async googleAuth(@Req() req: Request) {
     // Guard initiates the Google OAuth flow
@@ -103,21 +105,50 @@ export class AuthController {
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
   async googleAuthRedirect(@Req() req: any, @Res({ passthrough: true }) res: Response) {
-    // user payload comes from GoogleStrategy.validate
-    const result = await this.authService.googleLogin(req.user);
     const isProduction = process.env.NODE_ENV === 'production';
     const frontendUrl = process.env.CORS_ORIGIN?.split(',')[0] || 'http://localhost:3010';
 
-    if (result.user.status === 'INCOMPLETE') {
-      // 🚧 ถ้าข้อมูลยังไม่ครบ: ส่ง RegToken ผ่าน URL ไปให้หน้า Complete Profile
-      return res.redirect(`${frontendUrl}/complete-profile?regToken=${result.access_token}`);
+    // 1. Try to get registration data from cookie
+    let registrationData: CompleteProfileDto | undefined;
+    const regDataCookie = req.cookies?.['google_reg_data'];
+    
+    if (regDataCookie) {
+      try {
+        registrationData = JSON.parse(regDataCookie);
+      } catch (e) {
+        // Ignore parse errors
+      }
     }
 
-    // ✅ ถ้าข้อมูลครบ: เซ็ต Cookie ปกติ
-    res.cookie('access_token', result.access_token, COOKIE_OPTIONS(isProduction));
+    try {
+      // 2. Perform Google Login/Register
+      const result = await this.authService.googleLogin(req.user, registrationData);
 
-    // Redirect to frontend upon successful login
-    res.redirect(`${frontendUrl}/login/success`);
+      // 3. Clear registration cookie if it existed
+      if (regDataCookie) {
+        res.clearCookie('google_reg_data', {
+          httpOnly: true,
+          secure: isProduction,
+          sameSite: 'lax',
+          path: '/',
+        });
+      }
+
+      // 4. Set Access Token Cookie (Temporary if INCOMPLETE)
+      res.cookie('access_token', result.access_token, COOKIE_OPTIONS(isProduction));
+
+      // 5. Success Redirect
+      // If user is incomplete, redirect to profile completion with token in query for frontend processing if needed
+      if (result.user.status === 'INCOMPLETE') {
+        return res.redirect(`${frontendUrl}/complete-profile?regToken=${result.access_token}`);
+      }
+
+      return res.redirect(`${frontendUrl}/login/success`);
+
+    } catch (error: any) {
+      // 🚧 Fallback to login with error
+      return res.redirect(`${frontendUrl}/login?error=sso_failed`);
+    }
   }
 
   @Post('complete-profile')

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { authApi, API_BASE_URL } from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
 import { Mail, Lock, Loader2, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { motion } from "framer-motion";
+import { toast } from "react-hot-toast";
 
 export default function LoginForm() {
   const [email, setEmail] = useState("");
@@ -16,7 +17,30 @@ export default function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
 
   const router = useRouter();
+  const searchParams = useSearchParams();
   const setUser = useAuthStore((state) => state.setUser);
+
+  // 🚧 Handle Google Auth Errors (e.g. account not found)
+  useEffect(() => {
+    const errorCode = searchParams.get("error");
+    if (errorCode === "account_not_found") {
+      toast.error(
+        "ไม่พบบัญชีของคุณในระบบ กรุณาสมัครสมาชิกก่อนเข้าใช้งาน",
+        { 
+          duration: 5000, 
+          icon: '👋',
+          style: {
+            borderRadius: '12px',
+            background: '#333',
+            color: '#fff',
+            fontSize: '14px',
+            fontWeight: 'bold'
+          }
+        }
+      );
+      router.push("/register");
+    }
+  }, [searchParams, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
