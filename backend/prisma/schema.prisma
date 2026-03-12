@@ -13,6 +13,12 @@ enum Role {
   ADMIN
 }
 
+enum UserStatus {
+  INCOMPLETE
+  ACTIVE
+  BANNED
+}
+
 enum Gender {
   MALE
   FEMALE
@@ -166,9 +172,10 @@ model User {
   googleId  String?   @unique @db.VarChar(255)
   avatar    String?   @db.Text
   firstName String    @db.VarChar(100)
-  lastName  String    @db.VarChar(100)
+  lastName  String?   @db.VarChar(100)
   phone     String?   @db.VarChar(20)
   role      Role      @default(CUSTOMER)
+  status    UserStatus @default(INCOMPLETE)
   isActive  Boolean   @default(true)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
