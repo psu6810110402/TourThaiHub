@@ -1,5 +1,6 @@
 import * as bcrypt from 'bcrypt';
-import { PrismaClient, TourType, ThaiProvince, ThaiRegion, TourCategory, ScheduleStatus, BookingStatus, PaymentStatus } from '@prisma/client';
+import { PrismaClient, TourType, ThaiProvince, ThaiRegion, TourCategory, ScheduleStatus, BookingStatus, PaymentStatus, ContactStatus } from '@prisma/client';
+import { Queue } from 'bullmq';
 
 const prisma = new PrismaClient();
 
@@ -10,6 +11,13 @@ const SALT_ROUNDS = 12;
 async function main() {
   console.log('🌱 Starting enhanced seed...');
 
+  const telegramQueue = new Queue('telegram-queue', {
+    connection: {
+      host: process.env.REDIS_HOST || 'localhost',
+      port: parseInt(process.env.REDIS_PORT || '6379'),
+    },
+  });
+
   await prisma.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `AuditLog`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Review`;');
@@ -19,6 +27,7 @@ async function main() {
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `BookingStatusHistory`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `BookingAttendee`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `PromotionEvent`;');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Promotion`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Payment`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Booking`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `TourSchedule`;');
@@ -40,12 +49,37 @@ async function main() {
     },
   });
 
-  const customers = await Promise.all([
+  const firstNames = ['ปิติ', 'ชูใจ', 'วีระ', 'ธนา', 'ณัฐพล', 'พลอย', 'ศิริพร', 'สุดา', 'พัชทรี', 'กิตติ', 'วารี', 'ณกานต์', 'อารียา', 'สุรชัย', 'พิมพ์จันทร์', 'จิรายุ', 'ชลธร', 'สุพรรณษา', 'เกรียงไกร', 'วรรณา'];
+  const lastNames = ['เดชอุดม', 'สิริวรรณ', 'วงศ์สว่าง', 'พิทักษ์', 'เจริญรุ่ง', 'อัศวิน', 'รักเรียน', 'เพียรทำ', 'นำชัย', 'วิไลวรรณ', 'ทองประเสริฐ', 'สุขเกษม', 'ยอดเยี่ยม', 'คงกระพัน', 'บุญรักษา'];
+  
+  const customerPromises = [
     prisma.user.create({ data: { email: 'somchai@gmail.com', password: userHash, firstName: 'สมชาย', lastName: 'ใจดี', role: 'CUSTOMER', phone: '0891234567' } }),
     prisma.user.create({ data: { email: 'somying@gmail.com', password: userHash, firstName: 'สมหญิง', lastName: 'รักไทย', role: 'CUSTOMER', phone: '0867654321' } }),
     prisma.user.create({ data: { email: 'wichai@gmail.com', password: userHash, firstName: 'วิชัย', lastName: 'สุขใจ', role: 'CUSTOMER', phone: '0934567890' } }),
     prisma.user.create({ data: { email: 'manee@gmail.com', password: userHash, firstName: 'มานี', lastName: 'มีสุข', role: 'CUSTOMER', phone: '0956789012' } }),
-  ]);
+  ];
+
+  for (let i = 1; i <= 50; i++) {
+    const fName = firstNames[Math.floor(Math.random() * firstNames.length)];
+    const lName = lastNames[Math.floor(Math.random() * lastNames.length)];
+    const phone = `08${Math.floor(10000000 + Math.random() * 90000000)}`;
+    
+    customerPromises.push(
+      prisma.user.create({
+        data: {
+          email: `customer${i}@gmail.com`,
+          password: userHash,
+          firstName: fName,
+          lastName: lName,
+          role: 'CUSTOMER',
+          phone: phone
+        }
+      })
+    );
+  }
+
+  const customers = await Promise.all(customerPromises);
+  console.log(`👤 Seeded ${customers.length} customers.`);
 
   const toursData = [
     {
@@ -348,34 +382,25 @@ async function main() {
     console.log(`🏝️ Created tour: ${tour.name}`);
   }
 
-<<<<<<< HEAD
-  const schedule4 = await prisma.tourSchedule.create({
-    data: {
-      tourId: tour4.id,
-      startDate: nextWeek(1),
-      timeSlotName: 'รอบบ่าย-ค่ำ',
-      startTime: '14:00',
-      endTime: '21:00',
-      maxSeats: 30,
-      bookedSeats: 3,
-      price: 899.00,
-      status: 'AVAILABLE',
-    },
-  });
+  // ─── Query newly created tours and schedules ───
+  const allTours = await prisma.tour.findMany();
+  const allSchedules = await prisma.tourSchedule.findMany();
 
-  const schedule5 = await prisma.tourSchedule.create({
-    data: {
-      tourId: tour5.id,
-      startDate: nextWeek(10),
-      endDate: nextWeek(12),
-      maxSeats: 15,
-      bookedSeats: 6,
-      price: 6500.00,
-      status: 'AVAILABLE',
-    },
-  });
+  const tour1 = allTours.find(t => t.name.includes('ภูเก็ต - พีพี'))!;
+  const tour2 = allTours.find(t => t.name.includes('พัทยา ผจญภัยเกาะล้าน'))!;
+  const tour3 = allTours.find(t => t.name.includes('ญี่ปุ่น')) || allTours.find(t => t.name.includes('กระบี่ ปีนผาอ่าวไร่เลย์'))!; // Use Krabi as fallback for Japan
+  const tour4 = allTours.find(t => t.name.includes('อัมพวา')) || allTours.find(t => t.name.includes('ตะลุยสตรีทฟู้ดเยาวราช'))!; // Use Yaowarat as fallback
+  const tour5 = allTours.find(t => t.name.includes('เชียงราย')) || allTours.find(t => t.name.includes('เชียงใหม่ ยอดดอยอินทนนท์'))!; // Use Chiang Mai as fallback
 
-  console.log('📅 Schedules created: 6 (including 2 time slots for 1 Day tour)');
+  const schedule1 = allSchedules.find(s => s.tourId === tour1?.id)!;
+  const schedule2_morning = allSchedules.find(s => s.tourId === tour2?.id && s.timeSlotName === 'รอบเช้า') || allSchedules.find(s => s.tourId === tour2?.id)!;
+  const schedule3 = allSchedules.find(s => s.tourId === tour3?.id)!;
+  const schedule4 = allSchedules.find(s => s.tourId === tour4?.id)!;
+  const schedule5 = allSchedules.find(s => s.tourId === tour5?.id)!;
+
+  const nextWeek = (days: number) => new Date(now.getTime() + days * 86400000);
+
+  console.log('📅 Schedules processed from previously bulk created records.');
 
   // ─── 5. Bookings ───────────────────────────────────────────
   const bookingCode = (n: number) => `BK-${String(n).padStart(6, '0')}`;
@@ -427,7 +452,7 @@ async function main() {
     },
   });
 
-  // booking 3: วิชัย — ญี่ปุ่น — ยืนยันแล้ว
+  // booking 3: วิชัย — ทัวร์ที่ 3 — ยืนยันแล้ว
   await prisma.booking.create({
     data: {
       bookingCode: bookingCode(3),
@@ -450,7 +475,7 @@ async function main() {
     },
   });
 
-  // booking 4: มานี — ตลาดน้ำอัมพวา — ยืนยันแล้ว
+  // booking 4: มานี — ทัวร์ที่ 4 — ยืนยันแล้ว
   await prisma.booking.create({
     data: {
       bookingCode: bookingCode(4),
@@ -478,7 +503,7 @@ async function main() {
     data: {
       bookingCode: bookingCode(5),
       idempotencyKey: idemKey(5),
-      userId: customers[4].id,
+      userId: customers[0].id, // Note: customers length is 4 (0 to 3). customers[4] would be undefined.
       scheduleId: schedule1.id,
       tourNameSnapshot: tour1.name,
       pricePerPersonSnapshot: 25800.00,
@@ -521,6 +546,31 @@ async function main() {
 
   console.log('📝 Bookings created: 6 (4 ยืนยัน, 2 รอตรวจสอบ)');
 
+  // ── 🌿 Telegram Notifications for Bookings ──
+  const seedBookings = await prisma.booking.findMany({
+    take: 6,
+    orderBy: { createdAt: 'desc' },
+  });
+
+  for (const b of seedBookings) {
+    await telegramQueue.add('send-notification', {
+      type: b.status === 'CONFIRMED' ? 'BOOKING_APPROVED' : 'BOOKING_CREATED',
+      entityId: b.id,
+      entityType: 'BOOKING',
+      data: {
+        bookingCode: b.bookingCode,
+        tourName: b.tourNameSnapshot,
+        contactName: b.contactName,
+        contactPhone: b.contactPhone,
+        totalPeople: b.totalPeople,
+        netPrice: b.netPrice.toNumber(),
+        scheduleDate: b.scheduleDateSnapshot,
+      },
+      triggerSource: 'SEED',
+    });
+  }
+  console.log('📢 Telegram notifications queued for seeded bookings.');
+
   // ─── 6. Promotions ─────────────────────────────────────────
   await prisma.promotion.create({
     data: {
@@ -561,29 +611,56 @@ async function main() {
     { userId: customers[3].id, tourId: tour1.id, rating: 5, message: 'คุ้มค่ามากกก วิวสวยทุกจุด ได้ภาพสวยเยอะเลย' },
     // เกาะล้าน
     { userId: customers[1].id, tourId: tour2.id, rating: 4, message: 'เที่ยวสนุก กิจกรรมเยอะ แต่คนเยอะไปหน่อย' },
-    { userId: customers[4].id, tourId: tour2.id, rating: 5, message: 'พาราเซลมันส์สุดๆ! ต้องมาอีกแน่นอน 🪂' },
-    // ญี่ปุ่น
-    { userId: customers[2].id, tourId: tour3.id, rating: 5, message: 'ญี่ปุ่นสวยมากครับ ไกด์พูดไทยเก่ง อาหารอร่อยทุกมื้อ ฟูจิสวยตระการตา' },
-    { userId: customers[0].id, tourId: tour3.id, rating: 4, message: 'ทริปโอเคมาก แต่เวลาช้อปปิ้งน้อยไปนิด' },
-    // ตลาดน้ำอัมพวา
-    { userId: customers[3].id, tourId: tour4.id, rating: 5, message: 'หิ่งห้อยสวยมากเลย บรรยากาศดี อาหารทะเลสดมากก' },
-    { userId: customers[1].id, tourId: tour4.id, rating: 3, message: 'ก็โอเคค่ะ แต่ช่วงที่ไปคนเยอะมาก รอเรือนาน' },
-    // เชียงราย
-    { userId: customers[4].id, tourId: tour5.id, rating: 5, message: 'วัดร่องขุ่นสวยมาก ไม่ผิดหวัง อากาศดี คนไม่เยอะ ❤️' },
-    { userId: customers[0].id, tourId: tour5.id, rating: 4, message: 'ทริปเชียงรายน่ารักมาก ดอยตุงสวย อาหารเหนืออร่อย' },
+    { userId: customers[0].id, tourId: tour2.id, rating: 5, message: 'พาราเซลมันส์สุดๆ! ต้องมาอีกแน่นอน 🪂' },
+    // ญี่ปุ่น / กระบี่
+    { userId: customers[2].id, tourId: tour3.id, rating: 5, message: 'วิวสวยมาก ไกด์ดูแลเป็นกันเอง ทริปคุ้มค่าเกินราคา' },
+    { userId: customers[0].id, tourId: tour3.id, rating: 4, message: 'ทริปโอเคมาก แนะนำเลยสำหรับคนชอบความท้าทาย' },
+    // ตลาดน้ำ / เยาวราช
+    { userId: customers[3].id, tourId: tour4.id, rating: 5, message: 'บรรยากาศดี ของกินอร่อยจนพุงกาง' },
+    { userId: customers[1].id, tourId: tour4.id, rating: 3, message: 'ก็โอเคค่ะ แต่ช่วงที่ไปคนเยอะไปนิด' },
+    // เชียงราย / เชียงใหม่
+    { userId: customers[1].id, tourId: tour5.id, rating: 5, message: 'สวยมาก ไม่ผิดหวัง อากาศดี คนไม่เยอะ ❤️' },
+    { userId: customers[0].id, tourId: tour5.id, rating: 4, message: 'น่ารักมาก สถานที่สวยงาม อาหารเหนืออร่อย' },
   ];
 
   for (const r of mockReviews) {
     await prisma.review.create({ data: r });
   }
-  console.log(`⭐ Reviews created: ${mockReviews.length} (avg ~4.5 ดาว)`);
+  console.log(`⭐ Extra manual Reviews created: ${mockReviews.length}`);
 
-  console.log('\n✅ Seed completed successfully!');
+  // ── 📞 Seed Contact Inquiry ──
+  const contact = await prisma.contactMessage.create({
+    data: {
+      firstName: 'อรรถพล',
+      lastName: 'ใจสู้',
+      email: 'attapol@example.com',
+      subject: 'สนใจทัวร์ส่วนตัว สำหรับ 20 ท่าน',
+      message: 'รบกวนขอรายละเอียดทัวร์ภูเก็ตแบบเหมาลำ สำหรับกรุ๊ปบริษัท 20 ท่าน ช่วงเดือนหน้าด้วยครับ',
+      status: ContactStatus.PENDING,
+    },
+  });
+  console.log('📩 Seeded 1 contact inquiry.');
+
+  await telegramQueue.add('send-notification', {
+    type: 'CONTACT_INQUIRY',
+    entityId: contact.id,
+    entityType: 'CONTACT',
+    data: {
+      name: `${contact.firstName} ${contact.lastName}`,
+      email: contact.email,
+      phone: contact.phone || undefined,
+      subject: contact.subject,
+      message: contact.message,
+    },
+    triggerSource: 'SEED',
+  });
+  console.log('📢 Telegram notification queued for seeded contact inquiry.');
+
+  await telegramQueue.close();
+
+  console.log('\n✅ Enhanced seed completed successfully!');
   console.log('📧 Admin: admin@tourthaihub.com / Admin@1234');
   console.log('📧 Customer: somchai@gmail.com / User@1234');
-=======
-  console.log('\n✅ Enhanced seed completed successfully!');
->>>>>>> 125e8f8eee48ffc245fbbd63f154feb8d25438f9
 }
 
 main()
