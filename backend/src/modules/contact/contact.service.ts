@@ -1,19 +1,41 @@
 import { Injectable } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateContactDto } from './dto/create-contact.dto';
 import { ContactStatus } from '@prisma/client';
 
 @Injectable()
 export class ContactService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @InjectQueue('telegram-queue') private readonly telegramQueue: Queue,
+  ) {}
 
   async create(createContactDto: CreateContactDto) {
-    return this.prisma.contactMessage.create({
+    const contact = await this.prisma.contactMessage.create({
       data: {
         ...createContactDto,
         status: ContactStatus.PENDING,
       },
     });
+
+    // 📢 Telegram Notification
+    this.telegramQueue.add('send-notification', {
+      type: 'CONTACT_INQUIRY',
+      entityId: contact.id,
+      entityType: 'CONTACT',
+      data: {
+        name: `${contact.firstName} ${contact.lastName}`,
+        email: contact.email,
+        phone: contact.phone || undefined,
+        subject: contact.subject,
+        message: contact.message,
+      },
+      triggerSource: 'API',
+    }).catch((err: any) => console.error(`[TELEGRAM] Failed to queue contact notification: ${err.message}`));
+
+    return contact;
   }
 
   async findAll(status?: ContactStatus, subject?: string, startDate?: string, endDate?: string) {
