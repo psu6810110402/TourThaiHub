@@ -68,10 +68,13 @@ export default function PaymentUpload({ booking }: { booking: BookingInfo }) {
     setUploading(true);
     try {
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("slip", file);
+      formData.append("version", String(booking.version || 0));
 
-      await api.post(`/bookings/${booking.id}/payment-slip`, formData, {
-        headers: { "Content-Type": "multipart/form-data" },
+      await api.post(`/bookings/${booking.id}/payment`, formData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
       });
 
       toast.success("อัปโหลดสลิปสำเร็จ! รอแอดมินตรวจสอบ");

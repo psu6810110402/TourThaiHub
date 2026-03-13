@@ -46,7 +46,14 @@ export default function AdminBookingsPage() {
     queryKey: [
       "admin",
       "bookings",
-      { page, search, statusFilter, paymentStatusFilter, tourFilter },
+      {
+        page,
+        search,
+        statusFilter,
+        paymentStatusFilter,
+        tourFilter,
+        todayOnly: true,
+      },
     ],
     queryFn: () =>
       adminApi.getBookings({
@@ -56,6 +63,7 @@ export default function AdminBookingsPage() {
         status: statusFilter || undefined,
         paymentStatus: paymentStatusFilter || undefined,
         tourId: tourFilter || undefined,
+        todayOnly: true, // As requested, sort by latest today. Can separate into toggle later.
       }),
     refetchInterval: 30_000,
   });
