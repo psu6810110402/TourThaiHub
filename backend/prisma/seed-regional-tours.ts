@@ -10,7 +10,11 @@ const toursData = [
         price: 1200,
         duration: "1 วัน",
         location: "สวนผึ้ง, ราชบุรี",
-        images: ["https://placehold.co/800x600/2a9d8f/ffffff?text=Ratchaburi+Trip"],
+        images: [
+            "https://images.unsplash.com/photo-1537953391147-f459c0ec2ad1",
+            "https://images.unsplash.com/photo-1542640244-7e672d6cb466",
+            "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a"
+        ],
         highlights: ["Scenery resort & farm ถ่ายรูป + ให้อาหารแกะ", "บ้านหอมเทียน", "Moai Coffee", "วัดหนองหมี เจดีย์พระธาตุตกน้ำมัน"],
         included: [],
         excluded: [],
@@ -27,7 +31,11 @@ const toursData = [
         price: 925, // 3700 / 4 persons
         duration: "1 วัน",
         location: "ราชบุรี",
-        images: ["https://placehold.co/800x600/e9c46a/ffffff?text=Ratchaburi+Mutelu"],
+        images: [
+            "https://images.unsplash.com/photo-1563492065599-3520f775eeed",
+            "https://images.unsplash.com/photo-1528181304800-259b08848526",
+            "https://images.unsplash.com/photo-1510414842594-a61c69b5ae57"
+        ],
         highlights: ["ศาลหลักเมืองราชบุรี", "ศาลเจ้าพ่อกวนอู", "วัดหนองหอย", "ศาลเจ้าแม่บ้านโป่ง", "ศาลเจ้าพ่อเสือ"],
         included: ["อาหารเช้าแบบ SNACK BOX", "รถตู้ 9 ที่นั่ง"],
         excluded: [],
@@ -45,7 +53,11 @@ const toursData = [
         price: 880,
         duration: "7 ชั่วโมง",
         location: "พระนครศรีอยุธยา",
-        images: ["https://placehold.co/800x600/e76f51/ffffff?text=Ayutthaya+Temple"],
+        images: [
+            "https://images.unsplash.com/photo-1561710959-1e3c8bc2c730",
+            "https://images.unsplash.com/photo-1524249826372-e5c8e3ca364e",
+            "https://images.unsplash.com/photo-1558223637-299f2e7c4f1c"
+        ],
         highlights: ["วัดไชยวัฒนาราม", "วัดโลกยาสุทา", "วัดพระศรีสันเพชร", "วัดมหาธาตุ"],
         included: ["อาหารกลางวัน", "ไกด์นำเที่ยวสด"],
         excluded: [],
@@ -60,7 +72,11 @@ const toursData = [
         price: 2152,
         duration: "45 นาที",
         location: "พระนครศรีอยุธยา",
-        images: ["https://placehold.co/800x600/264653/ffffff?text=Ayutthaya+Hacker+Craft"],
+        images: [
+            "https://images.unsplash.com/photo-1553531384-cc64ac80f931",
+            "https://images.unsplash.com/photo-1519046904884-53103b34b206",
+            "https://images.unsplash.com/photo-1561710959-1e3c8bc2c730"
+        ],
         highlights: ["ล่องเรือ Hacker Craft", "วัดธรรมาราม", "เจดีย์ศรีสุริโยทัย", "วัดไชยวัฒนาราม"],
         included: ["ท่องเที่ยวด้วยเรือ 45 นาที", "อาหารและเครื่องดื่ม", "บริการรับส่งไป-กลับ", "บรรยายสดบนเรือ"],
         excluded: [],
@@ -75,7 +91,11 @@ const toursData = [
         price: 1954,
         duration: "1 วัน",
         location: "พระนครศรีอยุธยา",
-        images: ["https://placehold.co/800x600/f4a261/ffffff?text=Ayutthaya+Cycling"],
+        images: [
+            "https://images.unsplash.com/photo-1553531589-73fbba91af53",
+            "https://images.unsplash.com/photo-1549448873-1f1966a3ea0d",
+            "https://images.unsplash.com/photo-1528181304800-259b08848526"
+        ],
         highlights: ["พระพุทธไสยาสน์หลวงพ่อโลกาสุทธา", "ทางที่สวยงามริมฝั่งตะวันตกของแม่น้ำเจ้าพระยา", "วัดไชยวัฒนาราม"],
         included: ["จักรยานและหมวกกันน็อก", "การข้ามเรือ", "ค่าเข้าชมวัดมหาธาตุ วัดพระศรีสรรเพชญ์ และวัดไชยวัฒนาราม", "อาหารกลางวันแบบไทย", "ประกันภัย"],
         excluded: ["ค่าทิปสำหรับไกด์", "บริการรับส่งไป-กลับ (ซื้อหน้างาน)"],
@@ -90,7 +110,11 @@ const toursData = [
         price: 3900,
         duration: "2 วัน 1 คืน",
         location: "กาญจนบุรี",
-        images: ["https://placehold.co/800x600/2a9d8f/ffffff?text=Kanchanaburi+Trip"],
+        images: [
+            "https://images.unsplash.com/photo-1598460517592-80dc48e77868",
+            "https://images.unsplash.com/photo-1547348983-500eccc2b1ec",
+            "https://images.unsplash.com/photo-1610996884635-43a9c7b8c7fc"
+        ],
         highlights: ["วัดถ้ำเสือ", "ต้นจามจุรียักษ์", "ถ้ำกระแซ", "สะพานข้ามแม่น้ำแคว", "ที่พักแพริมน้ำ"],
         included: ["อาหาร 5 มื้อ"],
         excluded: [],
@@ -105,7 +129,11 @@ const toursData = [
         price: 3900,
         duration: "2 วัน 1 คืน",
         location: "กาญจนบุรี",
-        images: ["https://placehold.co/800x600/e9c46a/ffffff?text=Kanchanaburi+Muang+Sing"],
+        images: [
+            "https://images.unsplash.com/photo-1610996884635-43a9c7b8c7fc",
+            "https://images.unsplash.com/photo-1598460517592-80dc48e77868",
+            "https://images.unsplash.com/photo-1528181304800-259b08848526"
+        ],
         highlights: ["วอน-แด-ซอง เกาหลีทิพย์", "อุทยานประวัติศาสตร์เมืองสิงห์", "ถ้ำพุหว้า", "Banana Farm", "U&ME Cafe"],
         included: ["Set box อาหารเช้า", "อาหาร 3 มื้อ"],
         excluded: [],
@@ -120,7 +148,11 @@ const toursData = [
         price: 4990,
         duration: "3 วัน 2 คืน",
         location: "อีต่อง, สังขละบุรี",
-        images: ["https://placehold.co/800x600/e76f51/ffffff?text=E-tong+Sangkhlaburi"],
+        images: [
+            "https://images.unsplash.com/photo-1589308078059-be1415eab4c3",
+            "https://images.unsplash.com/photo-1542640244-7e672d6cb466",
+            "https://images.unsplash.com/photo-1547348983-500eccc2b1ec"
+        ],
         highlights: ["สะพานมอญ", "เหมืองแร่สมศักดิ์", "น้ำตกจ๊อกกระดิ่น", "เขาช้างเผือก"],
         included: [],
         excluded: [],
@@ -135,7 +167,11 @@ const toursData = [
         price: 1550, // ใช้ราคา 1550 เป็นค่าเบื้องต้น
         duration: "2 วัน 1 คืน",
         location: "กาญจนบุรี",
-        images: ["https://placehold.co/800x600/264653/ffffff?text=Kanchanaburi+Rafting"],
+        images: [
+            "https://images.unsplash.com/photo-1589308078059-be1415eab4c3",
+            "https://images.unsplash.com/photo-1598460517592-80dc48e77868",
+            "https://images.unsplash.com/photo-1558223637-299f2e7c4f1c"
+        ],
         highlights: ["ล่องแพ", "ทะเลเผาบุฟเฟต์หมูกระทะ", "ถ้ำกระแซ", "ขี่ช้างแอดเวนเจอร์"],
         included: ["อาหาร 3 มื้อ"],
         excluded: ["ค่าบัตรชม แม่ชีลอยน้ำ", "ค่ารถสองแถว"],
@@ -154,7 +190,11 @@ const toursData = [
         price: 4900,
         duration: "3 วัน 1 คืน",
         location: "ลำปาง",
-        images: ["https://placehold.co/800x600/2a9d8f/ffffff?text=Lampang+Kad+Kong+Ta"],
+        images: [
+            "https://images.unsplash.com/photo-1522851608674-8d96b997c65c",
+            "https://images.unsplash.com/photo-1551206127-187515fc66cd",
+            "https://images.unsplash.com/photo-1510414842594-a61c69b5ae57"
+        ],
         highlights: ["วัดเฉลิมพระเกียรติพระจอมเกล้าราชานุสรณ์", "อุทยานแห่งชาติแจ้ซ้อน", "กาดกองต้า", "พระธาตุลำปางหลวง"],
         included: ["อาหาร 3 มื้อ"],
         excluded: ["ค่าอาบน้ำแร่ที่อุทยานแห่งชาติแจ้ซ้อน"],
@@ -169,7 +209,11 @@ const toursData = [
         price: 1500,
         duration: "1 วัน",
         location: "ลำปาง, ลำพูน",
-        images: ["https://placehold.co/800x600/e9c46a/ffffff?text=Lampang+Lamphun"],
+        images: [
+            "https://images.unsplash.com/photo-1551206127-187515fc66cd",
+            "https://images.unsplash.com/photo-1522851608674-8d96b997c65c",
+            "https://images.unsplash.com/photo-1563492065599-3520f775eeed"
+        ],
         highlights: ["วัดพระแก้วดอนเต้า", "วัดพระธาตุลำปางหลวง", "วัดพระธาตุหริภุญชัย", "วัดจามเทวี"],
         included: [],
         excluded: [],
@@ -184,7 +228,11 @@ const toursData = [
         price: 5350,
         duration: "1 วัน",
         location: "แจ้ห่ม, ลำปาง",
-        images: ["https://placehold.co/800x600/f4a261/ffffff?text=Lampang+Unseen"],
+        images: [
+            "https://images.unsplash.com/photo-1528181304800-259b08848526",
+            "https://images.unsplash.com/photo-1558223637-299f2e7c4f1c",
+            "https://images.unsplash.com/photo-1522851608674-8d96b997c65c"
+        ],
         highlights: ["เจดีย์ลอยฟ้า วัดพระบาทปู่ผาแดง", "ลวกไข่ออนเซ็น บ่อน้ำพุร้อนแจ้ซ้อน", "กาดทุ่งเกวียน"],
         included: ["อาหารกลางวัน", "รถรับส่งจากเชียงใหม่หรือลำปาง"],
         excluded: [],
@@ -200,7 +248,11 @@ const toursData = [
         price: 1200,
         duration: "1 วัน",
         location: "ดอยอินทนนท์, เชียงใหม่",
-        images: ["https://placehold.co/800x600/264653/ffffff?text=Doi+Inthanon"],
+        images: [
+            "https://images.unsplash.com/photo-1552084117-56a98a9ecadd",
+            "https://images.unsplash.com/photo-1584286595398-a59f21d313f5",
+            "https://images.unsplash.com/photo-1528181304800-259b08848526"
+        ],
         highlights: ["จุดสูงสุดของประเทศไทย ความสูง 2,565 เมตร", "เดินศึกษาธรรมชาติเส้นทางอ่างกา", "หมู่บ้านแม่กลางหลวง", "น้ำตกวชิรธาร"],
         included: ["รถรับ-ส่ง", "ค่าเข้าอุทยานฯ", "มัคคุเทศก์ดูแล", "อาหารกลางวัน"],
         excluded: [],
@@ -217,7 +269,11 @@ const toursData = [
         price: 1300,
         duration: "1 วัน",
         location: "ม่อนแจ่ม, เชียงใหม่",
-        images: ["https://placehold.co/800x600/e76f51/ffffff?text=Mon+Jam"],
+        images: [
+            "https://images.unsplash.com/photo-1589308078059-be1415eab4c3",
+            "https://images.unsplash.com/photo-1510414842594-a61c69b5ae57",
+            "https://images.unsplash.com/photo-1565018939202-27fd39538685"
+        ],
         highlights: ["ทุ่งดอกไม้สวนยิ่งยง", "ม่อนแจ่มสไลเดอร์", "โป่งแยง จังเกิ้ล โคสเตอร์", "เดินสะพานลอยฟ้า Canopy Walkway"],
         included: ["รถรับ-ส่ง", "ค่าธรรมเนียมสถานที่"],
         excluded: [],
@@ -234,7 +290,11 @@ const toursData = [
         price: 800,
         duration: "1 วัน",
         location: "ตัวเมือง, เชียงใหม่",
-        images: ["https://placehold.co/800x600/2a9d8f/ffffff?text=Chiang+Mai+Temple"],
+        images: [
+            "https://images.unsplash.com/photo-1584286595398-a59f21d313f5",
+            "https://images.unsplash.com/photo-1565018939202-27fd39538685",
+            "https://images.unsplash.com/photo-1522851608674-8d96b997c65c"
+        ],
         highlights: ["วัดพระธาตุดอยสุเทพ", "วัดอุโมงค์ 700 ปี", "วัดเจดีย์หลวง", "อนุสาวรีย์สามกษัตริย์"],
         included: ["รถรับ-ส่ง", "ค่าเข้าชมสถานที่สำหรับคนไทย", "มัคคุเทศก์ดูแล"],
         excluded: [],
@@ -251,7 +311,11 @@ const toursData = [
         price: 4500,
         duration: "3 วัน 2 คืน",
         location: "เชียงใหม่",
-        images: ["https://placehold.co/800x600/e9c46a/ffffff?text=Chiang+Mai+Classic"],
+        images: [
+            "https://images.unsplash.com/photo-1510414842594-a61c69b5ae57",
+            "https://images.unsplash.com/photo-1589308078059-be1415eab4c3",
+            "https://images.unsplash.com/photo-1528181304800-259b08848526"
+        ],
         highlights: ["เชียงใหม่ไนท์ซาฟารี", "พิชิตยอดดอยอินทนนท์", "สวนดอกไม้เมืองหนาว", "วัดพระธาตุดอยสุเทพ"],
         included: ["ที่พัก 2 คืน", "รถรับส่งสนามบิน", "ทัวร์นำเที่ยว", "อาหารตามโปรแกรม"],
         excluded: [],
@@ -266,7 +330,11 @@ const toursData = [
         price: 5500,
         duration: "3 วัน 2 คืน",
         location: "แม่กำปอง, เชียงใหม่",
-        images: ["https://placehold.co/800x600/f4a261/ffffff?text=Mae+Kampong"],
+        images: [
+            "https://images.unsplash.com/photo-1552084117-56a98a9ecadd",
+            "https://images.unsplash.com/photo-1565018939202-27fd39538685",
+            "https://images.unsplash.com/photo-1584286595398-a59f21d313f5"
+        ],
         highlights: ["หมู่บ้านและน้ำตกแม่กำปอง", "The Giant Chiang Mai คาเฟ่บนต้นไม้ยักษ์", "ย่านนิมมานเหมินท์", "วัดอุโมงค์"],
         included: ["ที่พักแม่กำปอง 1 คืน", "ที่พักเชียงใหม่ 1 คืน", "รถรับส่งส่วนตัว", "อาหารตามโปรแกรม"],
         excluded: [],
@@ -283,7 +351,11 @@ const toursData = [
         price: 1100,
         duration: "1 วัน",
         location: "กระบี่",
-        images: ["https://placehold.co/800x600/264653/ffffff?text=Krabi+4+Islands"],
+        images: [
+            "https://images.unsplash.com/photo-1549448873-1f1966a3ea0d",
+            "https://images.unsplash.com/photo-1553531589-73fbba91af53",
+            "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a"
+        ],
         highlights: ["ปรากฏการณ์ทรายเชื่อม 3 เกาะ", "เกาะไก่", "เกาะปอดะ", "ถ้ำพระนาง"],
         included: ["รถรับส่งจากโรงแรม", "อาหารมื้อเที่ยง"],
         excluded: [],
@@ -300,7 +372,11 @@ const toursData = [
         price: 1200,
         duration: "1 วัน",
         location: "คลองท่อม, กระบี่",
-        images: ["https://placehold.co/800x600/2a9d8f/ffffff?text=Emerald+Pool+Krabi"],
+        images: [
+            "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a",
+            "https://images.unsplash.com/photo-1549448873-1f1966a3ea0d",
+            "https://images.unsplash.com/photo-1553531589-73fbba91af53"
+        ],
         highlights: ["น้ำตกร้อน", "สระมรกต สระน้ำสีเขียว", "วัดถ้ำเสือ จุดชมวิว 360 องศา"],
         included: ["รถตู้ปรับอากาศรับส่ง", "อาหารกลางวันแบบเซตเมนู"],
         excluded: [],
@@ -317,7 +393,11 @@ const toursData = [
         price: 1000,
         duration: "1 วัน",
         location: "เกาะห้อง, กระบี่",
-        images: ["https://placehold.co/800x600/e9c46a/ffffff?text=Hong+Island"],
+        images: [
+            "https://images.unsplash.com/photo-1553531589-73fbba91af53",
+            "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a",
+            "https://images.unsplash.com/photo-1549448873-1f1966a3ea0d"
+        ],
         highlights: ["เกาะลาดิง", "ห้องลากูน ทะเลใน", "เกาะห้อง จุดชมวิว 360 องศา"],
         included: ["รับคณะจากที่พัก", "อาหารกลางวันแบบปิกนิก"],
         excluded: [],
@@ -334,7 +414,11 @@ const toursData = [
         price: 3500,
         duration: "3 วัน 2 คืน",
         location: "กระบี่",
-        images: ["https://placehold.co/800x600/e76f51/ffffff?text=Classic+Krabi"],
+        images: [
+            "https://images.unsplash.com/photo-1542640244-7e672d6cb466",
+            "https://images.unsplash.com/photo-1589308078059-be1415eab4c3",
+            "https://images.unsplash.com/photo-1547348983-500eccc2b1ec"
+        ],
         highlights: ["หาดอ่าวนาง", "ทัวร์ 4 เกาะทะเลแหวก", "เกาะปอดะ"],
         included: ["รถรับส่ง", "ที่พัก 2 คืน", "ทัวร์ 4 เกาะอาหารบุฟเฟต์เที่ยง"],
         excluded: [],
@@ -349,7 +433,11 @@ const toursData = [
         price: 4800,
         duration: "3 วัน 2 คืน",
         location: "กระบี่",
-        images: ["https://placehold.co/800x600/f4a261/ffffff?text=Krabi+Sea+Jungle"],
+        images: [
+            "https://images.unsplash.com/photo-1547348983-500eccc2b1ec",
+            "https://images.unsplash.com/photo-1542640244-7e672d6cb466",
+            "https://images.unsplash.com/photo-1589308078059-be1415eab4c3"
+        ],
         highlights: ["วัดถ้ำเสือ", "ลานปูดำ ทะเลพีพี", "อ่าวมาหยา", "สระมรกต น้ำตกร้อน"],
         included: ["ที่พัก 2 คืน", "ทัวร์หมู่เกาะพีพี", "ทัวร์สระมรกต", "รถรับส่งสนามบิน"],
         excluded: [],
@@ -364,7 +452,11 @@ const toursData = [
         price: 1190,
         duration: "1 วัน",
         location: "ภูเก็ต, เกาะพีพี",
-        images: ["https://placehold.co/800x600/264653/ffffff?text=Phi+Phi+Khai"],
+        images: [
+            "https://images.unsplash.com/photo-1542640244-7e672d6cb466",
+            "https://images.unsplash.com/photo-1589308078059-be1415eab4c3",
+            "https://images.unsplash.com/photo-1547348983-500eccc2b1ec"
+        ],
         highlights: ["อ่าวมาหยา", "อ่าวปิเละลากูน", "ถ้ำไวกิ้ง", "เกาะไข่"],
         included: ["อาหาร 3 มื้อ", "เรือสปีดโบ๊ท", "รถรับส่ง", "ฟรี Paddle board"],
         excluded: [],
@@ -381,7 +473,11 @@ const toursData = [
         price: 950,
         duration: "1 วัน",
         location: "เกาะเฮ, ภูเก็ต",
-        images: ["https://placehold.co/800x600/2a9d8f/ffffff?text=Coral+Sunset+Yacht"],
+        images: [
+            "https://images.unsplash.com/photo-1561710959-1e3c8bc2c730",
+            "https://images.unsplash.com/photo-1519046904884-53103b34b206",
+            "https://images.unsplash.com/photo-1553531384-cc64ac80f931"
+        ],
         highlights: ["เรือยอร์ช คาตามารัน", "เกาะเฮ (Coral Island)", "พระอาทิตย์ตกกลางทะเล"],
         included: ["รถรับส่ง", "อาหารเย็นบนเรือ"],
         excluded: ["กิจกรรมทางน้ำ เล่นกล้วย พาราเซลลิ่ง"],
@@ -398,7 +494,11 @@ const toursData = [
         price: 1500,
         duration: "4 ชั่วโมง",
         location: "ภูเก็ต",
-        images: ["https://placehold.co/800x600/e9c46a/ffffff?text=Carnival+Magic"],
+        images: [
+            "https://images.unsplash.com/photo-1549448873-1f1966a3ea0d",
+            "https://images.unsplash.com/photo-1553531589-73fbba91af53",
+            "https://images.unsplash.com/photo-1561710959-1e3c8bc2c730"
+        ],
         highlights: ["โชว์พาเหรดที่ยาวที่สุด", "โครงสร้างไฟ LED ใหญ่ที่สุด", "ปาร์คแสงสีเสียงระดับโลก"],
         included: ["บัตรเข้าชมโชว์"],
         excluded: ["อาหารบุฟเฟ่ต์ เพิ่มเงินหากต้องการ"],
@@ -415,7 +515,11 @@ const toursData = [
         price: 4249, // 8499 / 2
         duration: "3 วัน 2 คืน",
         location: "ภูเก็ต",
-        images: ["https://placehold.co/800x600/e76f51/ffffff?text=Phuket+Package"],
+        images: [
+            "https://images.unsplash.com/photo-1589308078059-be1415eab4c3",
+            "https://images.unsplash.com/photo-1547348983-500eccc2b1ec",
+            "https://images.unsplash.com/photo-1542640244-7e672d6cb466"
+        ],
         highlights: ["ที่พัก 2 คืนภูเก็ตทาวน์", "ทัวร์เกาะสิมิลัน หรือ เกาะสุรินทร์"],
         included: ["โรงแรม 2 คืน", "รถรับส่งท่าเรือ", "อุปกรณ์ดำน้ำ อาหารกลางวันบนเกาะ"],
         excluded: ["อาหารเช้าที่โรงแรม"],
@@ -430,7 +534,11 @@ const toursData = [
         price: 3900,
         duration: "1 วัน",
         location: "เกาะราชา, ภูเก็ต",
-        images: ["https://placehold.co/800x600/f4a261/ffffff?text=Phuket+Fishing"],
+        images: [
+            "https://images.unsplash.com/photo-1522851608674-8d96b997c65c",
+            "https://images.unsplash.com/photo-1551206127-187515fc66cd",
+            "https://images.unsplash.com/photo-1510414842594-a61c69b5ae57"
+        ],
         highlights: ["ลากปลาตกปลาบนเรือ", "เกาะราชาใหญ่", "ดำน้ำดูปะการัง"],
         included: ["อุปกรณ์ตกปลา", "อาหารกลางวัน", "รถรับส่งโรงแรมเฉพาะโซน"],
         excluded: [],
@@ -449,7 +557,11 @@ const toursData = [
         price: 1800,
         duration: "1 วัน",
         location: "อุดรธานี",
-        images: ["https://placehold.co/800x600/264653/ffffff?text=Udon+Thani+Lotus"],
+        images: [
+            "https://images.unsplash.com/photo-1598460517592-80dc48e77868",
+            "https://images.unsplash.com/photo-1610996884635-43a9c7b8c7fc",
+            "https://images.unsplash.com/photo-1547348983-500eccc2b1ec"
+        ],
         highlights: ["ทะเลบัวแดงหนองหาน", "วังนาคินทร์คำชะโนด", "วัดป่าภูก้อน พระพุทธไสยาสน์หินอ่อน"],
         included: ["รถรับ-ส่ง", "ค่าล่องเรือ", "อาหารกลางวัน"],
         excluded: [],
@@ -466,7 +578,11 @@ const toursData = [
         price: 1200,
         duration: "1 วัน",
         location: "เชียงคาน, เลย",
-        images: ["https://placehold.co/800x600/2a9d8f/ffffff?text=Chiang+Khan"],
+        images: [
+            "https://images.unsplash.com/photo-1610996884635-43a9c7b8c7fc",
+            "https://images.unsplash.com/photo-1598460517592-80dc48e77868",
+            "https://images.unsplash.com/photo-1528181304800-259b08848526"
+        ],
         highlights: ["สกายวอล์คเชียงคาน (ภูคกงิ้ว)", "แก่งคุดคู้ แม่น้ำโขง", "วัดศรีคุณเมือง", "ถนนคนเดินเชียงคาน"],
         included: ["รถรับ-ส่ง", "ประกันอุบัติเหตุ", "ค่าเข้าชมสถานที่"],
         excluded: [],
@@ -483,7 +599,11 @@ const toursData = [
         price: 5500,
         duration: "3 วัน 2 คืน",
         location: "บึงกาฬ",
-        images: ["https://placehold.co/800x600/e9c46a/ffffff?text=Bueng+Kan+Naka"],
+        images: [
+            "https://images.unsplash.com/photo-1558223637-299f2e7c4f1c",
+            "https://images.unsplash.com/photo-1598460517592-80dc48e77868",
+            "https://images.unsplash.com/photo-1589308078059-be1415eab4c3"
+        ],
         highlights: ["หินสามวาฬ ยอดภูสิงห์", "ถ้ำนาคา อุทยานแห่งชาติภูลังกา", "เกาะดอนโพธิ์ บึงโขงหลง", "วัดเจติยาคีรีวิหาร (ภูทอก)"],
         included: ["รถตู้รับส่งสนามบิน", "ที่พัก 2 คืน", "ทัวร์นำเที่ยว", "อาหารตามรายละเอียด"],
         excluded: [],
@@ -498,7 +618,11 @@ const toursData = [
         price: 4500,
         duration: "3 วัน 2 คืน",
         location: "อุบลราชธานี",
-        images: ["https://placehold.co/800x600/e76f51/ffffff?text=Ubon+Ratchathani"],
+        images: [
+            "https://images.unsplash.com/photo-1547348983-500eccc2b1ec",
+            "https://images.unsplash.com/photo-1542640244-7e672d6cb466",
+            "https://images.unsplash.com/photo-1589308078059-be1415eab4c3"
+        ],
         highlights: ["วัดพระธาตุหนองบัว", "วัดสิรินธรวราราม (วัดเรืองแสง)", "สามพันโบก แม่น้ำโขง", "เนินทรายหาดหงส์"],
         included: ["ที่พัก 2 คืน", "รถตู้ VIP รับส่ง", "ทัวร์ล่องเรือและอุทยาน"],
         excluded: [],

@@ -87,7 +87,7 @@ export default function ToursPage() {
   } = useQuery<Tour[]>({
     queryKey: ["tours", "all"],
     queryFn: async () => {
-      const res = await api.get("/tours");
+      const res = await api.get("/tours", { params: { all: true } });
       return (res.data?.data || res.data) as Tour[];
     },
     staleTime: 60_000,

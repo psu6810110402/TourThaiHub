@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import PaymentUpload from "@/components/features/booking/PaymentUpload";
+import PaymentUpload from "../../../../components/features/booking/PaymentUpload";
 import { Loader2 } from "lucide-react";
 import api from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";

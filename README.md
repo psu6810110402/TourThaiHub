@@ -531,3 +531,7 @@ git commit -m "asdfasdf"
 - [x] **About Us:** Hero Section & Company Story
 - [x] **Contact Us:** Contact Form & Information Panel
 - [x] **Layout:** Shared Navbar & Footer for public routes
+
+Seed
+
+npx ts-node prisma/seed-bookings-attendees.ts && npx ts-node prisma/seed-phuket-schedules.ts && npx ts-node prisma/seed-regional-tours.ts && npx ts-node prisma/seed.ts

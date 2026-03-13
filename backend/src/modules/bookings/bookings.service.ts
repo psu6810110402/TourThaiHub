@@ -27,6 +27,7 @@ export class BookingsService {
   constructor(
     private prisma: PrismaService,
     @InjectQueue('auto-cancel-queue') private readonly autoCancelQueue: Queue,
+    @InjectQueue('telegram-queue') private readonly telegramQueue: Queue,
     private readonly uploadService: UploadService,
     private redis: RedisService,
     private readonly paymentVerificationService: PaymentVerificationService,
@@ -283,6 +284,33 @@ export class BookingsService {
       );
 
       // ── After Transaction Success (non-critical async) ──
+
+      // 📢 Telegram Notification
+      try {
+        if (booking) {
+          const netPriceNum = typeof booking.netPrice === 'number' 
+            ? booking.netPrice 
+            : (booking.netPrice as any).toNumber ? (booking.netPrice as any).toNumber() : Number(booking.netPrice);
+
+          this.telegramQueue.add('send-notification', {
+            type: 'BOOKING_CREATED',
+            entityId: booking.id,
+            entityType: 'BOOKING',
+            data: {
+              bookingCode: booking.bookingCode,
+              tourName: booking.tourNameSnapshot,
+              contactName: contactName,
+              contactPhone: contactPhone,
+              totalPeople: totalPeople,
+              netPrice: netPriceNum,
+              scheduleDate: booking.scheduleDateSnapshot,
+            },
+            triggerSource: 'API',
+          }).catch(err => this.logger.error(`[TELEGRAM] Failed to queue notification for ${booking.id}`, err));
+        }
+      } catch (notifyErr) {
+        this.logger.error(`[TELEGRAM_PRE_QUEUE_ERROR] ${notifyErr.message}`, notifyErr.stack);
+      }
 
       // FT2: Schedule Auto-Cancel (15 min timeout)
       try {
@@ -714,6 +742,22 @@ export class BookingsService {
       },
     });
 
+    // 📢 Telegram Notification
+    this.telegramQueue.add('send-notification', {
+      type: 'PAYMENT_UPLOADED',
+      entityId: bookingId,
+      entityType: 'BOOKING',
+      data: {
+        bookingCode: booking.bookingCode,
+        contactName: booking.contactName,
+        contactPhone: booking.contactPhone,
+        netPrice: booking.netPrice.toNumber(),
+        autoApproved: autoApprove,
+        confidence: verification?.confidence || null,
+      },
+      triggerSource: 'API',
+    }).catch(err => this.logger.error(`[TELEGRAM] Failed to queue notification for payment ${bookingId}`, err));
+
     // 6. Invalidate KPI Cache
     await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidation Failed', err));
 
@@ -843,6 +887,31 @@ export class BookingsService {
       },
     );
 
+    // 📢 Telegram Notification
+    try {
+      const booking = await this.prisma.booking.findUnique({
+        where: { id },
+        select: { bookingCode: true, contactName: true, contactPhone: true },
+      });
+      if (booking) {
+        this.telegramQueue.add('send-notification', {
+          type: 'BOOKING_REJECTED',
+          entityId: id,
+          entityType: 'BOOKING',
+          data: {
+            bookingCode: booking.bookingCode,
+            contactName: booking.contactName,
+            contactPhone: booking.contactPhone,
+            actionBy: `Admin (ID: ${adminId})`,
+            reason,
+          },
+          triggerSource: 'ADMIN',
+        });
+      }
+    } catch (err) {
+      this.logger.error(`[TELEGRAM] Failed to queue notification for rejection ${id}`, err);
+    }
+
     // Invalidate KPI Cache
     await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidation Failed', err));
   }
@@ -902,6 +971,30 @@ export class BookingsService {
       },
     );
 
+    // 📢 Telegram Notification
+    try {
+      const booking = await this.prisma.booking.findUnique({
+        where: { id },
+        select: { bookingCode: true, contactName: true, contactPhone: true },
+      });
+      if (booking) {
+        this.telegramQueue.add('send-notification', {
+          type: 'BOOKING_APPROVED',
+          entityId: id,
+          entityType: 'BOOKING',
+          data: {
+            bookingCode: booking.bookingCode,
+            contactName: booking.contactName,
+            contactPhone: booking.contactPhone,
+            actionBy: `Admin (ID: ${adminId})`,
+          },
+          triggerSource: 'ADMIN',
+        });
+      }
+    } catch (err) {
+      this.logger.error(`[TELEGRAM] Failed to queue notification for approval ${id}`, err);
+    }
+
     // Invalidate KPI Cache
     await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidation Failed', err));
   }
@@ -913,14 +1006,27 @@ export class BookingsService {
     paymentStatus?: PaymentStatus;
     search?: string;
     tourId?: string;
+    todayOnly?: boolean;
   }) {
-    const { page, limit, status, paymentStatus, search, tourId } = params;
+    const { page, limit, status, paymentStatus, search, tourId, todayOnly } = params;
     const skip = (page - 1) * limit;
+
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const todayEnd = new Date();
+    todayEnd.setHours(23, 59, 59, 999);
 
     const where: Prisma.BookingWhereInput = {
       ...(status && { status }),
       ...(paymentStatus && { paymentStatus }),
       ...(tourId && { schedule: { tourId } }),
+      ...(todayOnly && {
+        createdAt: {
+          gte: todayStart,
+          lte: todayEnd,
+        },
+      }),
       ...(search && {
         OR: [
           { bookingCode: { contains: search } },

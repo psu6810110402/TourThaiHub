@@ -35,7 +35,17 @@ interface TourCardProps {
 }
 
 export function TourCard({ tour }: TourCardProps) {
-  const [imgSrc, setImgSrc] = useState<string>(() => getImageUrl(tour.images));
+  const [imgSrc, setImgSrc] = useState<string>(() => {
+    const defaultUrl =
+      "https://images.unsplash.com/photo-1537953391147-f459c0ec2ad1";
+    const parsed = getImageUrl(tour.images);
+    // If getImageUrl somehow returns a broken or empty string, force default
+    return parsed &&
+      parsed !== "" &&
+      parsed !== "https://images.unsplash.com/photo-1501179691627-eeaa65ea017c"
+      ? parsed
+      : defaultUrl;
+  });
 
   const formattedPrice = new Intl.NumberFormat("th-TH", {
     style: "currency",
@@ -118,7 +128,7 @@ export function TourCard({ tour }: TourCardProps) {
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
             onError={() =>
               setImgSrc(
-                "https://images.unsplash.com/photo-1501179691627-eeaa65ea017c",
+                "https://images.unsplash.com/photo-1537953391147-f459c0ec2ad1",
               )
             }
           />

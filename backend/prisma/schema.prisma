@@ -495,3 +495,45 @@ model Wishlist {
   @@index([userId])
   @@index([tourId])
 }
+
+model NotificationLog {
+  id              String   @id @default(uuid()) @db.VarChar(36)
+  type            String   @db.VarChar(50) // BOOKING_CREATED, etc.
+  entityId        String   @db.VarChar(36)
+  entityType      String   @db.VarChar(50) // BOOKING, PAYMENT, CONTACT
+  idempotencyKey  String   @unique @db.VarChar(100) // SHA256(entityId:type)
+  
+  recipient       String   @db.VarChar(100)
+  payload         Json
+  message         String?  @db.LongText
+  telegramMsgId   String?  @db.VarChar(50)
+  
+  status          String   @default("PENDING") // PENDING, SENT, FAILED, PARTIAL
+  attempts        Int      @default(0)
+  maxAttempts     Int      @default(5)
+  errorCode       String?  @db.VarChar(20)
+  errorMessage    String?  @db.Text
+  errorTrace      String?  @db.LongText 
+  
+  processingTimeMs Int?
+  triggerSource   String?  @db.VarChar(50) // API, WEBHOOK, SYSTEM
+  
+  sentAt          DateTime?
+  failedAt        DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([entityId, entityType, type])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model NotificationLogDLQ {
+  id                 String   @id @default(uuid())
+  notificationLogId  String?
+  originalJobData    Json
+  error              String   @db.Text
+  attempts           Int
+  failedAt           DateTime @default(now())
+  @@index([failedAt])
+}
