@@ -121,6 +121,9 @@ export default function AdminBookingsPage() {
     },
     onError: (error: any) => {
       alert(error.response?.data?.message || "การยกเลิกล้มเหลว");
+      if (error.response?.status === 409) {
+        queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+      }
       closeModals();
     },
   });
