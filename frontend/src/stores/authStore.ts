@@ -5,8 +5,9 @@ interface User {
   id: string;
   email: string;
   firstName: string;
-  lastName: string;
+  lastName: string | null;
   role: 'CUSTOMER' | 'ADMIN';
+  status: 'INCOMPLETE' | 'ACTIVE' | 'BANNED';
 }
 
 interface AuthState {
