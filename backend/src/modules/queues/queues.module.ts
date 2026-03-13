@@ -4,6 +4,8 @@ import { BookingProcessor } from './processors/booking.processor';
 import { MassCancelProcessor } from './processors/mass_cancel.processor';
 import { BookingsModule } from '../bookings/bookings.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TelegramProcessor } from './processors/telegram.processor';
+import { TelegramModule } from '../../shared/telegram/telegram.module';
 
 @Module({
   imports: [
@@ -27,11 +29,13 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
     }),
     BullModule.registerQueue(
       { name: 'auto-cancel-queue' },
-      { name: 'mass-cancel-queue' }
+      { name: 'mass-cancel-queue' },
+      { name: 'telegram-queue' }
     ),
     forwardRef(() => BookingsModule),
+    TelegramModule,
   ],
-  providers: [BookingProcessor, MassCancelProcessor],
+  providers: [BookingProcessor, MassCancelProcessor, TelegramProcessor],
   exports: [BullModule],
 })
 export class QueuesModule { }
