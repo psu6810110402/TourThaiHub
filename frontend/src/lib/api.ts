@@ -51,6 +51,14 @@ export const authApi = {
     const response = await api.post('/auth/forgot-password', { email });
     return response.data;
   },
+  completeProfile: async (data: { firstName: string; lastName: string; phone: string }, token: string) => {
+    const response = await api.post('/auth/complete-profile', data, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    return response.data;
+  },
 };
 
 // ── Users API ──
@@ -101,6 +109,31 @@ export const bookingsApi = {
 
   cancelBooking: async (bookingId: string) => {
     const response = await api.post(`/bookings/${bookingId}/cancel`);
+    return response.data;
+  },
+};
+
+// ── Contact API ──
+export const contactApi = {
+  submitMessage: async (data: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone?: string;
+    subject: string;
+    message: string;
+  }) => {
+    const response = await api.post('/contact', data);
+    return response.data;
+  },
+
+  getAdminMessages: async (status?: string, subject?: string, startDate?: string, endDate?: string) => {
+    const response = await api.get('/contact/admin', { params: { status, subject, startDate, endDate } });
+    return response.data;
+  },
+
+  updateStatus: async (id: string, status: string) => {
+    const response = await api.patch(`/contact/admin/${id}/status`, { status });
     return response.data;
   },
 };

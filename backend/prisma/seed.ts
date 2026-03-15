@@ -1,5 +1,6 @@
 import * as bcrypt from 'bcrypt';
-import { PrismaClient, TourType, ThaiProvince, ThaiRegion, TourCategory, ScheduleStatus, BookingStatus, PaymentStatus } from '@prisma/client';
+import { PrismaClient, TourType, ThaiProvince, ThaiRegion, TourCategory, ScheduleStatus, BookingStatus, PaymentStatus, ContactStatus } from '@prisma/client';
+import { Queue } from 'bullmq';
 
 const prisma = new PrismaClient();
 
@@ -10,12 +11,24 @@ const SALT_ROUNDS = 12;
 async function main() {
   console.log('🌱 Starting enhanced seed...');
 
+  const telegramQueue = new Queue('telegram-queue', {
+    connection: {
+      host: process.env.REDIS_HOST || 'localhost',
+      port: parseInt(process.env.REDIS_PORT || '6379'),
+    },
+  });
+
   await prisma.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `AuditLog`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Review`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Refund`;');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Review`;');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Wishlist`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `BookingStatusHistory`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `BookingAttendee`;');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE `PromotionEvent`;');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Promotion`;');
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Payment`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Booking`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `TourSchedule`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Tour`;');
@@ -36,12 +49,37 @@ async function main() {
     },
   });
 
-  const customers = await Promise.all([
+  const firstNames = ['ปิติ', 'ชูใจ', 'วีระ', 'ธนา', 'ณัฐพล', 'พลอย', 'ศิริพร', 'สุดา', 'พัชทรี', 'กิตติ', 'วารี', 'ณกานต์', 'อารียา', 'สุรชัย', 'พิมพ์จันทร์', 'จิรายุ', 'ชลธร', 'สุพรรณษา', 'เกรียงไกร', 'วรรณา'];
+  const lastNames = ['เดชอุดม', 'สิริวรรณ', 'วงศ์สว่าง', 'พิทักษ์', 'เจริญรุ่ง', 'อัศวิน', 'รักเรียน', 'เพียรทำ', 'นำชัย', 'วิไลวรรณ', 'ทองประเสริฐ', 'สุขเกษม', 'ยอดเยี่ยม', 'คงกระพัน', 'บุญรักษา'];
+  
+  const customerPromises = [
     prisma.user.create({ data: { email: 'somchai@gmail.com', password: userHash, firstName: 'สมชาย', lastName: 'ใจดี', role: 'CUSTOMER', phone: '0891234567' } }),
     prisma.user.create({ data: { email: 'somying@gmail.com', password: userHash, firstName: 'สมหญิง', lastName: 'รักไทย', role: 'CUSTOMER', phone: '0867654321' } }),
     prisma.user.create({ data: { email: 'wichai@gmail.com', password: userHash, firstName: 'วิชัย', lastName: 'สุขใจ', role: 'CUSTOMER', phone: '0934567890' } }),
     prisma.user.create({ data: { email: 'manee@gmail.com', password: userHash, firstName: 'มานี', lastName: 'มีสุข', role: 'CUSTOMER', phone: '0956789012' } }),
-  ]);
+  ];
+
+  for (let i = 1; i <= 50; i++) {
+    const fName = firstNames[Math.floor(Math.random() * firstNames.length)];
+    const lName = lastNames[Math.floor(Math.random() * lastNames.length)];
+    const phone = `08${Math.floor(10000000 + Math.random() * 90000000)}`;
+    
+    customerPromises.push(
+      prisma.user.create({
+        data: {
+          email: `customer${i}@gmail.com`,
+          password: userHash,
+          firstName: fName,
+          lastName: lName,
+          role: 'CUSTOMER',
+          phone: phone
+        }
+      })
+    );
+  }
+
+  const customers = await Promise.all(customerPromises);
+  console.log(`👤 Seeded ${customers.length} customers.`);
 
   const toursData = [
     {
@@ -344,7 +382,285 @@ async function main() {
     console.log(`🏝️ Created tour: ${tour.name}`);
   }
 
+  // ─── Query newly created tours and schedules ───
+  const allTours = await prisma.tour.findMany();
+  const allSchedules = await prisma.tourSchedule.findMany();
+
+  const tour1 = allTours.find(t => t.name.includes('ภูเก็ต - พีพี'))!;
+  const tour2 = allTours.find(t => t.name.includes('พัทยา ผจญภัยเกาะล้าน'))!;
+  const tour3 = allTours.find(t => t.name.includes('ญี่ปุ่น')) || allTours.find(t => t.name.includes('กระบี่ ปีนผาอ่าวไร่เลย์'))!; // Use Krabi as fallback for Japan
+  const tour4 = allTours.find(t => t.name.includes('อัมพวา')) || allTours.find(t => t.name.includes('ตะลุยสตรีทฟู้ดเยาวราช'))!; // Use Yaowarat as fallback
+  const tour5 = allTours.find(t => t.name.includes('เชียงราย')) || allTours.find(t => t.name.includes('เชียงใหม่ ยอดดอยอินทนนท์'))!; // Use Chiang Mai as fallback
+
+  const schedule1 = allSchedules.find(s => s.tourId === tour1?.id)!;
+  const schedule2_morning = allSchedules.find(s => s.tourId === tour2?.id && s.timeSlotName === 'รอบเช้า') || allSchedules.find(s => s.tourId === tour2?.id)!;
+  const schedule3 = allSchedules.find(s => s.tourId === tour3?.id)!;
+  const schedule4 = allSchedules.find(s => s.tourId === tour4?.id)!;
+  const schedule5 = allSchedules.find(s => s.tourId === tour5?.id)!;
+
+  const nextWeek = (days: number) => new Date(now.getTime() + days * 86400000);
+
+  console.log('📅 Schedules processed from previously bulk created records.');
+
+  // ─── 5. Bookings ───────────────────────────────────────────
+  const bookingCode = (n: number) => `BK-${String(n).padStart(6, '0')}`;
+  const idemKey = (n: number) => `seed-idem-key-${n}`;
+
+  // booking 1: สมชาย — ภูเก็ต — ยืนยันแล้ว
+  await prisma.booking.create({
+    data: {
+      bookingCode: bookingCode(1),
+      idempotencyKey: idemKey(1),
+      userId: customers[0].id,
+      scheduleId: schedule1.id,
+      tourNameSnapshot: tour1.name,
+      pricePerPersonSnapshot: 25800.00,
+      scheduleDateSnapshot: nextWeek(7),
+      contactName: 'สมชาย ใจดี',
+      contactPhone: '0891234567',
+      contactEmail: 'somchai@gmail.com',
+      totalPeople: 2,
+      totalPrice: 51600.00,
+      discountAmount: 0,
+      netPrice: 51600.00,
+      status: 'CONFIRMED',
+      paymentStatus: 'PAID',
+      version: 1,
+    },
+  });
+
+  // booking 2: สมหญิง — เกาะล้าน — รอชำระเงิน
+  await prisma.booking.create({
+    data: {
+      bookingCode: bookingCode(2),
+      idempotencyKey: idemKey(2),
+      userId: customers[1].id,
+      scheduleId: schedule2_morning.id,
+      tourNameSnapshot: tour2.name,
+      pricePerPersonSnapshot: 2990.00,
+      scheduleDateSnapshot: nextWeek(3),
+      contactName: 'สมหญิง รักไทย',
+      contactPhone: '0867654321',
+      contactEmail: 'somying@gmail.com',
+      totalPeople: 2,
+      totalPrice: 5980.00,
+      discountAmount: 0,
+      netPrice: 5980.00,
+      status: 'PENDING',
+      paymentStatus: 'PENDING_VERIFICATION',
+      version: 1,
+    },
+  });
+
+  // booking 3: วิชัย — ทัวร์ที่ 3 — ยืนยันแล้ว
+  await prisma.booking.create({
+    data: {
+      bookingCode: bookingCode(3),
+      idempotencyKey: idemKey(3),
+      userId: customers[2].id,
+      scheduleId: schedule3.id,
+      tourNameSnapshot: tour3.name,
+      pricePerPersonSnapshot: 39900.00,
+      scheduleDateSnapshot: nextWeek(14),
+      contactName: 'วิชัย สุขใจ',
+      contactPhone: '0934567890',
+      contactEmail: 'wichai@gmail.com',
+      totalPeople: 1,
+      totalPrice: 39900.00,
+      discountAmount: 0,
+      netPrice: 39900.00,
+      status: 'CONFIRMED',
+      paymentStatus: 'PAID',
+      version: 1,
+    },
+  });
+
+  // booking 4: มานี — ทัวร์ที่ 4 — ยืนยันแล้ว
+  await prisma.booking.create({
+    data: {
+      bookingCode: bookingCode(4),
+      idempotencyKey: idemKey(4),
+      userId: customers[3].id,
+      scheduleId: schedule4.id,
+      tourNameSnapshot: tour4.name,
+      pricePerPersonSnapshot: 899.00,
+      scheduleDateSnapshot: nextWeek(1),
+      contactName: 'มานี มีสุข',
+      contactPhone: '0956789012',
+      contactEmail: 'manee@gmail.com',
+      totalPeople: 3,
+      totalPrice: 2697.00,
+      discountAmount: 0,
+      netPrice: 2697.00,
+      status: 'CONFIRMED',
+      paymentStatus: 'PAID',
+      version: 1,
+    },
+  });
+
+  // booking 5: ประยุทธ์ — ภูเก็ต — รอชำระเงิน
+  await prisma.booking.create({
+    data: {
+      bookingCode: bookingCode(5),
+      idempotencyKey: idemKey(5),
+      userId: customers[0].id, // Note: customers length is 4 (0 to 3). customers[4] would be undefined.
+      scheduleId: schedule1.id,
+      tourNameSnapshot: tour1.name,
+      pricePerPersonSnapshot: 25800.00,
+      scheduleDateSnapshot: nextWeek(7),
+      contactName: 'ประยุทธ์ รักษ์ธรรม',
+      contactPhone: '0978901234',
+      contactEmail: 'prayuth@gmail.com',
+      totalPeople: 2,
+      totalPrice: 51600.00,
+      discountAmount: 25800.00,
+      netPrice: 25800.00,
+      status: 'PENDING',
+      paymentStatus: 'PENDING_VERIFICATION',
+      version: 1,
+    },
+  });
+
+  // booking 6: สมชาย — เชียงราย — ยืนยันแล้ว
+  await prisma.booking.create({
+    data: {
+      bookingCode: bookingCode(6),
+      idempotencyKey: idemKey(6),
+      userId: customers[0].id,
+      scheduleId: schedule5.id,
+      tourNameSnapshot: tour5.name,
+      pricePerPersonSnapshot: 6500.00,
+      scheduleDateSnapshot: nextWeek(10),
+      contactName: 'สมชาย ใจดี',
+      contactPhone: '0891234567',
+      contactEmail: 'somchai@gmail.com',
+      totalPeople: 3,
+      totalPrice: 19500.00,
+      discountAmount: 0,
+      netPrice: 19500.00,
+      status: 'CONFIRMED',
+      paymentStatus: 'PAID',
+      version: 1,
+    },
+  });
+
+  console.log('📝 Bookings created: 6 (4 ยืนยัน, 2 รอตรวจสอบ)');
+
+  // ── 🌿 Telegram Notifications for Bookings ──
+  const seedBookings = await prisma.booking.findMany({
+    take: 6,
+    orderBy: { createdAt: 'desc' },
+  });
+
+  for (const b of seedBookings) {
+    await telegramQueue.add('send-notification', {
+      type: b.status === 'CONFIRMED' ? 'BOOKING_APPROVED' : 'BOOKING_CREATED',
+      entityId: b.id,
+      entityType: 'BOOKING',
+      data: {
+        bookingCode: b.bookingCode,
+        tourName: b.tourNameSnapshot,
+        contactName: b.contactName,
+        contactPhone: b.contactPhone,
+        totalPeople: b.totalPeople,
+        netPrice: b.netPrice.toNumber(),
+        scheduleDate: b.scheduleDateSnapshot,
+      },
+      triggerSource: 'SEED',
+    });
+  }
+  console.log('📢 Telegram notifications queued for seeded bookings.');
+
+  // ─── 6. Promotions ─────────────────────────────────────────
+  await prisma.promotion.create({
+    data: {
+      code: 'WELCOME500',
+      discountType: 'FIXED_AMOUNT',
+      discountValue: 500.00,
+      minSpend: 2000.00,
+      startDate: new Date('2026-01-01'),
+      endDate: new Date('2026-12-31'),
+      maxUses: 100,
+      usedCount: 12,
+      isActive: true,
+    },
+  });
+
+  await prisma.promotion.create({
+    data: {
+      code: 'SUMMER20',
+      discountType: 'PERCENTAGE',
+      discountValue: 20.00,
+      maxDiscount: 3000.00,
+      minSpend: 5000.00,
+      startDate: new Date('2026-03-01'),
+      endDate: new Date('2026-05-31'),
+      maxUses: 50,
+      usedCount: 5,
+      isActive: true,
+    },
+  });
+
+  console.log('🎫 Promotions created: 2');
+
+  // ─── 7. Reviews (Mock คะแนนรีวิว) ───────────────────────────
+  const mockReviews = [
+    // ภูเก็ต - พีพี - กระบี่
+    { userId: customers[0].id, tourId: tour1.id, rating: 5, message: 'ทริปสุดยอดมาก! ทะเลสวย น้ำใส ไกด์ดูแลดีเยี่ยม แนะนำเลยครับ' },
+    { userId: customers[2].id, tourId: tour1.id, rating: 4, message: 'สนุกมากค่ะ อาหารอร่อย แต่เรือค่อนข้างแน่น' },
+    { userId: customers[3].id, tourId: tour1.id, rating: 5, message: 'คุ้มค่ามากกก วิวสวยทุกจุด ได้ภาพสวยเยอะเลย' },
+    // เกาะล้าน
+    { userId: customers[1].id, tourId: tour2.id, rating: 4, message: 'เที่ยวสนุก กิจกรรมเยอะ แต่คนเยอะไปหน่อย' },
+    { userId: customers[0].id, tourId: tour2.id, rating: 5, message: 'พาราเซลมันส์สุดๆ! ต้องมาอีกแน่นอน 🪂' },
+    // ญี่ปุ่น / กระบี่
+    { userId: customers[2].id, tourId: tour3.id, rating: 5, message: 'วิวสวยมาก ไกด์ดูแลเป็นกันเอง ทริปคุ้มค่าเกินราคา' },
+    { userId: customers[0].id, tourId: tour3.id, rating: 4, message: 'ทริปโอเคมาก แนะนำเลยสำหรับคนชอบความท้าทาย' },
+    // ตลาดน้ำ / เยาวราช
+    { userId: customers[3].id, tourId: tour4.id, rating: 5, message: 'บรรยากาศดี ของกินอร่อยจนพุงกาง' },
+    { userId: customers[1].id, tourId: tour4.id, rating: 3, message: 'ก็โอเคค่ะ แต่ช่วงที่ไปคนเยอะไปนิด' },
+    // เชียงราย / เชียงใหม่
+    { userId: customers[1].id, tourId: tour5.id, rating: 5, message: 'สวยมาก ไม่ผิดหวัง อากาศดี คนไม่เยอะ ❤️' },
+    { userId: customers[0].id, tourId: tour5.id, rating: 4, message: 'น่ารักมาก สถานที่สวยงาม อาหารเหนืออร่อย' },
+  ];
+
+  for (const r of mockReviews) {
+    await prisma.review.create({ data: r });
+  }
+  console.log(`⭐ Extra manual Reviews created: ${mockReviews.length}`);
+
+  // ── 📞 Seed Contact Inquiry ──
+  const contact = await prisma.contactMessage.create({
+    data: {
+      firstName: 'อรรถพล',
+      lastName: 'ใจสู้',
+      email: 'attapol@example.com',
+      subject: 'สนใจทัวร์ส่วนตัว สำหรับ 20 ท่าน',
+      message: 'รบกวนขอรายละเอียดทัวร์ภูเก็ตแบบเหมาลำ สำหรับกรุ๊ปบริษัท 20 ท่าน ช่วงเดือนหน้าด้วยครับ',
+      status: ContactStatus.PENDING,
+    },
+  });
+  console.log('📩 Seeded 1 contact inquiry.');
+
+  await telegramQueue.add('send-notification', {
+    type: 'CONTACT_INQUIRY',
+    entityId: contact.id,
+    entityType: 'CONTACT',
+    data: {
+      name: `${contact.firstName} ${contact.lastName}`,
+      email: contact.email,
+      phone: contact.phone || undefined,
+      subject: contact.subject,
+      message: contact.message,
+    },
+    triggerSource: 'SEED',
+  });
+  console.log('📢 Telegram notification queued for seeded contact inquiry.');
+
+  await telegramQueue.close();
+
   console.log('\n✅ Enhanced seed completed successfully!');
+  console.log('📧 Admin: admin@tourthaihub.com / Admin@1234');
+  console.log('📧 Customer: somchai@gmail.com / User@1234');
 }
 
 main()

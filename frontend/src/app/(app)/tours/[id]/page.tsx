@@ -1,34 +1,47 @@
 import { TourDetails } from "@/components/features/tours/TourDetails";
-import { adminApi } from "@/lib/admin.api"; // นำเข้า API สำหรับดึงข้อมูลทัวร์
+import { toursApi } from "@/lib/api";
 import { notFound } from "next/navigation";
 
-export default async function TourDetailPage({ params }: { params: Promise<{ id: string }> }) {
-    // 1. รอรับ ID จาก params
-    const resolvedParams = await params;
-    const tourId = resolvedParams.id;
+export default async function TourDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const resolvedParams = await params;
 
-    try {
-        // 2. ดึงข้อมูลทัวร์จริงจาก Backend (Task 3.1)
-        const tour = await adminApi.getTourById(tourId);
+  try {
+    const tourData = await toursApi.getTourById(resolvedParams.id);
 
-        // 3. ถ้าไม่มีข้อมูลทัวร์นี้ ให้แสดงหน้า 404
-        if (!tour) {
-            return notFound();
-        }
-
-        return (
-            <main className="min-h-screen bg-slate-50/50">
-                {/* 4. ส่งข้อมูลทัวร์จริงไปยัง Component แสดงผล */}
-                <TourDetails tour={tour} />
-            </main>
-        );
-    } catch (error: any) {
-        console.warn("Error fetching tour:", error.message || error);
-        return (
-            <div className="flex flex-col items-center justify-center min-h-screen">
-                <h2 className="text-xl font-semibold text-slate-800">เกิดข้อผิดพลาดในการโหลดข้อมูล</h2>
-                <p className="text-slate-500">กรุณาลองใหม่อีกครั้งภายหลัง</p>
-            </div>
-        );
+    if (!tourData) {
+      return notFound();
     }
+
+    // Map backend data to the interface expected by TourDetails
+    // Parse JSON strings from Prisma
+    const tour = {
+      ...tourData,
+      title: tourData.name,
+      price: parseFloat(tourData.price),
+      image: tourData.images ? JSON.parse(tourData.images)[0] : null,
+      images: tourData.images ? JSON.parse(tourData.images) : [],
+      highlights: tourData.highlights ? JSON.parse(tourData.highlights) : [],
+      included: tourData.included ? JSON.parse(tourData.included) : [],
+      excluded: tourData.excluded ? JSON.parse(tourData.excluded) : [],
+      schedules:
+        tourData.schedules?.map((s: any) => ({
+          ...s,
+          price: parseFloat(s.price || tourData.price),
+          availableSeats: s.maxSeats - s.bookedSeats,
+        })) || [],
+    };
+
+    return (
+      <main className="min-h-screen bg-slate-50/50">
+        <TourDetails tour={tour} />
+      </main>
+    );
+  } catch (error) {
+    console.error("Failed to fetch tour details:", error);
+    return notFound();
+  }
 }

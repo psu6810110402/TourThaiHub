@@ -1,3 +1,8 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuthStore } from "@/stores/authStore";
 import { AdminSidebar } from "@/components/layout/AdminSidebar";
 
 export default function AdminLayout({
@@ -5,6 +10,20 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const { isAuthenticated, user } = useAuthStore();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push("/login");
+    } else if (user?.role !== "ADMIN") {
+      router.push("/");
+    } else if (user?.status === "INCOMPLETE") {
+      router.push("/complete-profile");
+    }
+  }, [isAuthenticated, user, router]);
+
+  if (!isAuthenticated || user?.role !== "ADMIN" || user?.status === "INCOMPLETE") return null;
   return (
     <div className="flex min-h-screen bg-slate-50 font-sans">
       <AdminSidebar />

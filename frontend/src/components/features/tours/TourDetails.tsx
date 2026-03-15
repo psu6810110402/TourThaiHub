@@ -1,5 +1,5 @@
 "use client";
-
+import { useState, useMemo } from "react";
 import {
   MapPin,
   Clock,
@@ -12,7 +12,8 @@ import {
   ChevronRight,
   Heart,
   Share2,
-  Star
+  Star,
+  Filter, // added
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -54,13 +55,62 @@ interface TourDetailsProps {
 export function TourDetails({ tour }: TourDetailsProps) {
   const router = useRouter();
   const initBooking = useBookingStore((state) => state.initBooking);
+  const [selectedMonth, setSelectedMonth] = useState<string>("all");
+
+  const availableMonths = useMemo(() => {
+    if (!tour.schedules) return [];
+    const months = new Set<string>();
+    tour.schedules.forEach((s: any) => {
+      const d = new Date(s.startDate);
+      months.add(
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
+      );
+    });
+    return Array.from(months).sort();
+  }, [tour.schedules]);
+
+  const formatMonth = (yyyyMm: string) => {
+    const [y, m] = yyyyMm.split("-");
+    const date = new Date(parseInt(y), parseInt(m) - 1, 1);
+    return date.toLocaleDateString("th-TH", { month: "long", year: "numeric" });
+  };
+
+  const filteredSchedules = useMemo(() => {
+    if (!tour.schedules) return [];
+    const withSeats = tour.schedules.map((s: any) => ({
+      ...s,
+      availableSeats:
+        s.availableSeats !== undefined
+          ? s.availableSeats
+          : s.maxSeats - (s.bookedSeats || 0),
+    }));
+
+    if (selectedMonth === "all") return withSeats;
+    return withSeats.filter((s: any) => {
+      const d = new Date(s.startDate);
+      const m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      return m === selectedMonth;
+    });
+  }, [tour.schedules, selectedMonth]);
 
   // Mock itinerary if not provided for visual consistency in demo
   const displayItinerary = tour.itinerary || [
-    { time: "08:00 น.", activity: "รวมพลและออกเดินทางจากท่าเรือแหลมบาลีฮาย พัทยา" },
-    { time: "09:00 น.", activity: "เดินทางถึงเกาะล้าน พักผ่อนบนหาดตาแหวน หรือเล่นน้ำ" },
-    { time: "11:00 น.", activity: "ดำน้ำตื้นชมปะการังที่หาดนวล หรือจุดดำน้ำใกล้เคียง" },
-    { time: "13:00 น.", activity: "รับประทานอาหารกลางวัน ณ ร้านอาหารริมหาด (ไม่รวมในแพ็กเกจ)" },
+    {
+      time: "08:00 น.",
+      activity: "รวมพลและออกเดินทางจากท่าเรือแหลมบาลีฮาย พัทยา",
+    },
+    {
+      time: "09:00 น.",
+      activity: "เดินทางถึงเกาะล้าน พักผ่อนบนหาดตาแหวน หรือเล่นน้ำ",
+    },
+    {
+      time: "11:00 น.",
+      activity: "ดำน้ำตื้นชมปะการังที่หาดนวล หรือจุดดำน้ำใกล้เคียง",
+    },
+    {
+      time: "13:00 น.",
+      activity: "รับประทานอาหารกลางวัน ณ ร้านอาหารริมหาด (ไม่รวมในแพ็กเกจ)",
+    },
     { time: "14:30 น.", activity: "อิสระพักผ่อน หรือทำกิจกรรมทางน้ำอื่นๆ" },
     { time: "16:00 น.", activity: "เตรียมตัวเดินทางกลับท่าเรือแหลมบาลีฮาย" },
     { time: "17:00 น.", activity: "เดินทางถึงพัทยาโดยสวัสดิภาพ" },
@@ -71,10 +121,15 @@ export function TourDetails({ tour }: TourDetailsProps) {
       // 🛠️ Task 3.1: Calculate available seats if not present
       const schedulesWithSeats = tour.schedules.map((s: any) => ({
         ...s,
-        availableSeats: s.availableSeats !== undefined ? s.availableSeats : (s.maxSeats - (s.bookedSeats || 0))
+        availableSeats:
+          s.availableSeats !== undefined
+            ? s.availableSeats
+            : s.maxSeats - (s.bookedSeats || 0),
       }));
 
-      const availableSchedule = schedulesWithSeats.find((s: any) => s.availableSeats > 0) || schedulesWithSeats[0];
+      const availableSchedule =
+        schedulesWithSeats.find((s: any) => s.availableSeats > 0) ||
+        schedulesWithSeats[0];
       initBooking(availableSchedule.id, availableSchedule);
       router.push(`/tours/${tour.id}/book`);
     } else {
@@ -86,10 +141,13 @@ export function TourDetails({ tour }: TourDetailsProps) {
 
   // Robust image gallery parsing
   const getParsedGallery = () => {
-    if (!tour.images) return tour.image ? [getImageUrl(tour.image)] : Array(8).fill("https://placehold.co/800x600/e9c46a/ffffff?text=Tour");
+    if (!tour.images)
+      return tour.image
+        ? [getImageUrl(tour.image)]
+        : Array(8).fill("https://placehold.co/800x600/e9c46a/ffffff?text=Tour");
 
     let imageList = [];
-    if (typeof tour.images === 'string') {
+    if (typeof tour.images === "string") {
       try {
         const parsed = JSON.parse(tour.images);
         imageList = Array.isArray(parsed) ? parsed : [parsed];
@@ -113,7 +171,7 @@ export function TourDetails({ tour }: TourDetailsProps) {
   const parseArray = (data: any, defaultArray: string[]) => {
     if (!data) return defaultArray;
     if (Array.isArray(data)) return data;
-    if (typeof data === 'string') {
+    if (typeof data === "string") {
       try {
         const parsed = JSON.parse(data);
         return Array.isArray(parsed) ? parsed : [parsed];
@@ -129,9 +187,19 @@ export function TourDetails({ tour }: TourDetailsProps) {
     <div className="max-w-7xl mx-auto px-4 pt-24 pb-12 animate-fade-in bg-white">
       {/* Breadcrumbs */}
       <nav className="flex items-center gap-2 text-sm text-muted-foreground mb-6">
-        <span className="hover:text-emerald-600 cursor-pointer transition-colors" onClick={() => router.push("/")}>หน้าหลัก</span>
+        <span
+          className="hover:text-emerald-600 cursor-pointer transition-colors"
+          onClick={() => router.push("/")}
+        >
+          หน้าหลัก
+        </span>
         <ChevronRight className="w-4 h-4" />
-        <span className="hover:text-emerald-600 cursor-pointer transition-colors" onClick={() => router.push("/tours")}>ทัวร์ทั้งหมด</span>
+        <span
+          className="hover:text-emerald-600 cursor-pointer transition-colors"
+          onClick={() => router.push("/tours")}
+        >
+          ทัวร์ทั้งหมด
+        </span>
         <ChevronRight className="w-4 h-4" />
         <span className="text-foreground font-medium truncate">{tourName}</span>
       </nav>
@@ -187,8 +255,12 @@ export function TourDetails({ tour }: TourDetailsProps) {
               {/* Rating Summary next to Title */}
               <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl border border-slate-100 shadow-sm self-start">
                 <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
-                <span className="text-xl font-black text-slate-900">{(tour as any).averageRating?.toFixed(1) || "0.0"}</span>
-                <span className="text-sm text-slate-400 font-bold">({(tour as any).reviewCount || 0} รีวิว)</span>
+                <span className="text-xl font-black text-slate-900">
+                  {(tour as any).averageRating?.toFixed(1) || "0.0"}
+                </span>
+                <span className="text-sm text-slate-400 font-bold">
+                  ({(tour as any).reviewCount || 0} รีวิว)
+                </span>
               </div>
             </div>
 
@@ -196,7 +268,8 @@ export function TourDetails({ tour }: TourDetailsProps) {
               <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg">
                 <MapPin className="w-4 h-4 text-emerald-600" />
                 <span className="font-medium">
-                  {tour.province || tour.location} {tour.region ? `(${tour.region})` : ""}
+                  {tour.province || tour.location}{" "}
+                  {tour.region ? `(${tour.region})` : ""}
                 </span>
               </div>
               <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg">
@@ -232,8 +305,15 @@ export function TourDetails({ tour }: TourDetailsProps) {
                   จุดเด่นของทัวร์
                 </h3>
                 <ul className="space-y-3">
-                  {parseArray(tour.highlights, ["บรรยากาศสุดประทับใจ", "บริการอาหารพื้นเมือง", "จุดชมวิวพาโนรามา"]).map((item: string, idx: number) => (
-                    <li key={idx} className="flex items-start gap-3 text-slate-700 text-sm">
+                  {parseArray(tour.highlights, [
+                    "บรรยากาศสุดประทับใจ",
+                    "บริการอาหารพื้นเมือง",
+                    "จุดชมวิวพาโนรามา",
+                  ]).map((item: string, idx: number) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-3 text-slate-700 text-sm"
+                    >
                       <div className="mt-1 w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
                       {item}
                     </li>
@@ -248,8 +328,15 @@ export function TourDetails({ tour }: TourDetailsProps) {
                   สิ่งที่รวมในแพ็กเกจ
                 </h3>
                 <ul className="space-y-3">
-                  {parseArray(tour.included, ["ค่าเรือไป-กลับ", "ประกันภัยการเดินทาง", "อุปกรณ์ดำน้ำ"]).map((item: string, idx: number) => (
-                    <li key={idx} className="flex items-start gap-3 text-slate-700 text-sm">
+                  {parseArray(tour.included, [
+                    "ค่าเรือไป-กลับ",
+                    "ประกันภัยการเดินทาง",
+                    "อุปกรณ์ดำน้ำ",
+                  ]).map((item: string, idx: number) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-3 text-slate-700 text-sm"
+                    >
                       <div className="mt-1 w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
                       {item}
                     </li>
@@ -264,8 +351,14 @@ export function TourDetails({ tour }: TourDetailsProps) {
                   สิ่งที่ไม่รวมในแพ็กเกจ
                 </h3>
                 <ul className="space-y-3">
-                  {parseArray(tour.excluded, ["อาหารและเครื่องดื่ม", "ค่าใช้จ่ายส่วนตัว"]).map((item: string, idx: number) => (
-                    <li key={idx} className="flex items-start gap-3 text-slate-700 text-sm">
+                  {parseArray(tour.excluded, [
+                    "อาหารและเครื่องดื่ม",
+                    "ค่าใช้จ่ายส่วนตัว",
+                  ]).map((item: string, idx: number) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-3 text-slate-700 text-sm"
+                    >
                       <div className="mt-1 w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0" />
                       {item}
                     </li>
@@ -277,10 +370,15 @@ export function TourDetails({ tour }: TourDetailsProps) {
 
           {/* Gallery */}
           <section className="space-y-6">
-            <h2 className="text-2xl font-bold text-slate-900 border-t pt-8">แกลเลอรีรูปภาพ</h2>
+            <h2 className="text-2xl font-bold text-slate-900 border-t pt-8">
+              แกลเลอรีรูปภาพ
+            </h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {galleryImages.map((src: string, idx: number) => (
-                <div key={idx} className="aspect-square relative rounded-xl overflow-hidden group cursor-pointer shadow-md hover:shadow-xl transition-all">
+                <div
+                  key={idx}
+                  className="aspect-square relative rounded-xl overflow-hidden group cursor-pointer shadow-md hover:shadow-xl transition-all"
+                >
                   <Image
                     src={src}
                     alt={`Gallery ${idx + 1}`}
@@ -308,48 +406,93 @@ export function TourDetails({ tour }: TourDetailsProps) {
                       <Clock className="w-5 h-5 text-emerald-500" />
                       <span className="text-sm font-medium">ระยะเวลา</span>
                     </div>
-                    <span className="text-sm text-slate-900 font-semibold">{tour.duration || "1 วัน"}</span>
+                    <span className="text-sm text-slate-900 font-semibold">
+                      {tour.duration || "1 วัน"}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div className="flex items-center gap-3">
                       <MapPin className="w-5 h-5 text-emerald-500" />
                       <span className="text-sm font-medium">จุดหมาย</span>
                     </div>
-                    <span className="text-sm text-slate-900 font-semibold truncate max-w-[120px]">{tour.location}</span>
+                    <span className="text-sm text-slate-900 font-semibold truncate max-w-[120px]">
+                      {tour.location}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div className="flex items-center gap-3">
                       <Utensils className="w-5 h-5 text-emerald-500" />
                       <span className="text-sm font-medium">มื้ออาหาร</span>
                     </div>
-                    <span className="text-sm text-slate-900 font-semibold">{tour.foodDetail || "ไม่รวมอาหาร"}</span>
+                    <span className="text-sm text-slate-900 font-semibold">
+                      {tour.foodDetail || "ไม่รวมอาหาร"}
+                    </span>
                   </div>
                 </div>
 
                 <div className="space-y-3">
-                  <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                    <Calendar className="w-3 h-3" /> รอบเดินทางที่เปิด
-                  </h4>
-                  <div className="space-y-2">
-                    {tour.schedules && tour.schedules.length > 0 ? (
-                      tour.schedules.map((s: any, idx: number) => {
-                        const availableSeats = s.availableSeats !== undefined ? s.availableSeats : (s.maxSeats - (s.bookedSeats || 0));
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                      <Calendar className="w-3 h-3" /> รอบเดินทางที่เปิด
+                    </h4>
+                    {availableMonths.length > 0 && (
+                      <div className="flex items-center gap-1">
+                        <Filter className="w-3 h-3 text-slate-400" />
+                        <select
+                          value={selectedMonth}
+                          onChange={(e) => setSelectedMonth(e.target.value)}
+                          className="text-[10px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 outline-none focus:ring-1 focus:ring-emerald-500"
+                        >
+                          <option value="all">ทุุกเดือน</option>
+                          {availableMonths.map((m) => (
+                            <option key={m} value={m}>
+                              {formatMonth(m)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                  <div className="space-y-2 max-h-60 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-slate-200">
+                    {filteredSchedules && filteredSchedules.length > 0 ? (
+                      filteredSchedules.map((s: any, idx: number) => {
+                        const availableSeats =
+                          s.availableSeats !== undefined
+                            ? s.availableSeats
+                            : s.maxSeats - (s.bookedSeats || 0);
                         return (
-                          <div key={idx} className="flex items-center justify-between text-xs p-2.5 bg-slate-50 rounded-lg hover:bg-emerald-50 transition-colors group cursor-pointer" onClick={() => {
-                            initBooking(s.id, { ...s, availableSeats });
-                            router.push(`/tours/${tour.id}/book`);
-                          }}>
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between text-xs p-2.5 bg-slate-50 rounded-lg hover:bg-emerald-50 transition-colors group cursor-pointer"
+                            onClick={() => {
+                              initBooking(s.id, { ...s, availableSeats });
+                              router.push(`/tours/${tour.id}/book`);
+                            }}
+                          >
                             <span className="font-medium text-slate-700">
-                              {new Date(s.startDate).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })}
+                              {new Date(s.startDate).toLocaleDateString(
+                                "th-TH",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                },
+                              )}
                             </span>
-                            <span className={`${availableSeats > 0 ? 'text-emerald-600' : 'text-rose-500'} font-bold bg-white px-2 py-0.5 rounded-full border border-emerald-100`}>
-                              {availableSeats > 0 ? `ว่าง ${availableSeats}` : 'เต็ม'}
+                            <span
+                              className={`${availableSeats > 0 ? "text-emerald-600" : "text-rose-500"} font-bold bg-white px-2 py-0.5 rounded-full border border-emerald-100`}
+                            >
+                              {availableSeats > 0
+                                ? `ว่าง ${availableSeats}`
+                                : "เต็ม"}
                             </span>
                           </div>
                         );
                       })
                     ) : (
-                      <p className="text-xs text-slate-400 italic">ไม่มีรอบเดินทางที่ระบุ</p>
+                      <p className="text-xs text-slate-400 italic">
+                        ไม่มีรอบเดินทางที่ระบุในเดือนนี้
+                      </p>
                     )}
                   </div>
                 </div>
@@ -357,11 +500,16 @@ export function TourDetails({ tour }: TourDetailsProps) {
                 <div className="pt-6 border-t border-slate-100 space-y-4">
                   <div className="flex items-baseline justify-between">
                     <div>
-                      <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">รหัส: {tour.id.substring(0, 8).toUpperCase()}</p>
+                      <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+                        รหัส: {tour.id.substring(0, 8).toUpperCase()}
+                      </p>
                     </div>
                     <div className="text-right">
                       <p className="text-3xl font-extrabold text-blue-600 tracking-tight">
-                        {tour.price.toLocaleString()} <span className="text-sm font-medium text-slate-400 ml-1">บาท / ท่าน</span>
+                        {tour.price.toLocaleString()}{" "}
+                        <span className="text-sm font-medium text-slate-400 ml-1">
+                          บาท / ท่าน
+                        </span>
                       </p>
                     </div>
                   </div>
@@ -375,8 +523,12 @@ export function TourDetails({ tour }: TourDetailsProps) {
                   </button>
 
                   <div className="text-center">
-                    <p className="text-[12px] font-medium text-slate-400">สอบถามเพิ่มเติม</p>
-                    <p className="text-sm font-bold text-slate-700 hover:text-emerald-600 cursor-pointer transition-colors">061-XXX-XXXX</p>
+                    <p className="text-[12px] font-medium text-slate-400">
+                      สอบถามเพิ่มเติม
+                    </p>
+                    <p className="text-sm font-bold text-slate-700 hover:text-emerald-600 cursor-pointer transition-colors">
+                      061-XXX-XXXX
+                    </p>
                   </div>
                 </div>
               </div>
@@ -389,7 +541,8 @@ export function TourDetails({ tour }: TourDetailsProps) {
                   การันตีความพึงพอใจ
                 </h4>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  เราคัดเลือกทัวร์คุณภาพดีที่สุด เพื่อให้คุณได้รับประสบการณ์ที่ยอดเยี่ยมที่สุดในทุกการเดินทาง
+                  เราคัดเลือกทัวร์คุณภาพดีที่สุด
+                  เพื่อให้คุณได้รับประสบการณ์ที่ยอดเยี่ยมที่สุดในทุกการเดินทาง
                 </p>
               </div>
               <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl" />

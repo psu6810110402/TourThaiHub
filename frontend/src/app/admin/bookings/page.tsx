@@ -28,7 +28,9 @@ export default function AdminBookingsPage() {
 
   // States for Modals
   const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
-  const [modalType, setModalType] = useState<"VERIFY" | "REJECT" | "CANCEL" | "DETAILS" | "HARD_DELETE" | null>(null);
+  const [modalType, setModalType] = useState<
+    "VERIFY" | "REJECT" | "CANCEL" | "DETAILS" | "HARD_DELETE" | null
+  >(null);
   const [reason, setReason] = useState("");
   const [deleteCode, setDeleteCode] = useState("");
   const [deleteInput, setDeleteInput] = useState("");
@@ -44,7 +46,14 @@ export default function AdminBookingsPage() {
     queryKey: [
       "admin",
       "bookings",
-      { page, search, statusFilter, paymentStatusFilter, tourFilter },
+      {
+        page,
+        search,
+        statusFilter,
+        paymentStatusFilter,
+        tourFilter,
+        todayOnly: true,
+      },
     ],
     queryFn: () =>
       adminApi.getBookings({
@@ -54,6 +63,7 @@ export default function AdminBookingsPage() {
         status: statusFilter || undefined,
         paymentStatus: paymentStatusFilter || undefined,
         tourId: tourFilter || undefined,
+        todayOnly: true, // As requested, sort by latest today. Can separate into toggle later.
       }),
     refetchInterval: 30_000,
   });
@@ -77,8 +87,15 @@ export default function AdminBookingsPage() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: ({ id, version, reason }: { id: string; version: number; reason: string }) =>
-      adminApi.rejectBooking(id, { version, reason }),
+    mutationFn: ({
+      id,
+      version,
+      reason,
+    }: {
+      id: string;
+      version: number;
+      reason: string;
+    }) => adminApi.rejectBooking(id, { version, reason }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "kpis"] });
@@ -95,8 +112,15 @@ export default function AdminBookingsPage() {
   });
 
   const cancelMutation = useMutation({
-    mutationFn: ({ id, version, reason }: { id: string; version: number; reason: string }) =>
-      adminApi.cancelBooking(id, { version, reason }),
+    mutationFn: ({
+      id,
+      version,
+      reason,
+    }: {
+      id: string;
+      version: number;
+      reason: string;
+    }) => adminApi.cancelBooking(id, { version, reason }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
       queryClient.invalidateQueries({ queryKey: ["admin", "kpis"] });
@@ -105,8 +129,11 @@ export default function AdminBookingsPage() {
     },
     onError: (error: any) => {
       alert(error.response?.data?.message || "การยกเลิกล้มเหลว");
+      if (error.response?.status === 409) {
+        queryClient.invalidateQueries({ queryKey: ["admin", "bookings"] });
+      }
       closeModals();
-    }
+    },
   });
 
   const deleteMutation = useMutation({
@@ -119,7 +146,7 @@ export default function AdminBookingsPage() {
     },
     onError: (error: any) => {
       alert(error.response?.data?.message || "การลบล้มเหลว");
-    }
+    },
   });
 
   const closeModals = () => {
@@ -271,11 +298,15 @@ export default function AdminBookingsPage() {
             <thead className="bg-slate-50/50 text-slate-500 font-bold uppercase text-[10px] tracking-widest border-b border-slate-100">
               <tr>
                 <th className="px-6 py-5 text-center w-32">สถานะ</th>
-                <th className="px-6 py-5 border-l border-slate-200/60">ลูกค้า</th>
+                <th className="px-6 py-5 border-l border-slate-200/60">
+                  ลูกค้า
+                </th>
                 <th className="px-6 py-5">ข้อมูลทัวร์</th>
                 <th className="px-6 py-5 text-center">ราคารวม</th>
                 <th className="px-6 py-5">ตรวจสอบ</th>
-                <th className="px-6 py-5 text-right border-l border-slate-200/60">การจัดการ</th>
+                <th className="px-6 py-5 text-right border-l border-slate-200/60">
+                  การจัดการ
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -287,16 +318,25 @@ export default function AdminBookingsPage() {
                 </tr>
               ) : data?.data?.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-20 text-center text-slate-400 font-medium">
+                  <td
+                    colSpan={6}
+                    className="px-6 py-20 text-center text-slate-400 font-medium"
+                  >
                     ไม่พบข้อมูลการจอง
                   </td>
                 </tr>
               ) : (
                 data?.data?.map((booking: any) => (
-                  <tr key={booking.id} className="group hover:bg-slate-50 transition-colors">
+                  <tr
+                    key={booking.id}
+                    className="group hover:bg-slate-50 transition-colors"
+                  >
                     <td className="px-6 py-5 text-center">
                       <button
-                        onClick={() => { setSelectedBooking(booking); setModalType("DETAILS"); }}
+                        onClick={() => {
+                          setSelectedBooking(booking);
+                          setModalType("DETAILS");
+                        }}
                         className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all active:scale-95 shadow-sm hover:shadow-md border border-white/20 ${statusColors[booking.status]}`}
                       >
                         {statusLabels[booking.status]}
@@ -305,7 +345,9 @@ export default function AdminBookingsPage() {
                     <td className="px-6 py-5 border-l border-slate-100/50">
                       <div className="flex flex-col">
                         <span className="font-bold text-slate-900 leading-tight">
-                          {booking.contactName || "ไม่ระบุชื่อ"}
+                          {booking.user?.firstName && booking.user?.lastName
+                            ? `${booking.user.firstName} ${booking.user.lastName}`
+                            : booking.contactName || "ไม่ระบุชื่อ"}
                         </span>
                         <span className="text-xs text-slate-400 mt-0.5">
                           {booking.user.email}
@@ -321,7 +363,10 @@ export default function AdminBookingsPage() {
                           {booking.schedule.tour.name}
                         </span>
                         <span className="text-xs text-slate-400 mt-0.5">
-                          🗓️ {new Date(booking.schedule.startDate).toLocaleDateString("th-TH", {
+                          🗓️{" "}
+                          {new Date(
+                            booking.schedule.startDate,
+                          ).toLocaleDateString("th-TH", {
                             day: "numeric",
                             month: "short",
                             year: "numeric",
@@ -341,7 +386,10 @@ export default function AdminBookingsPage() {
                     </td>
                     <td className="px-6 py-5">
                       <button
-                        onClick={() => { setSelectedBooking(booking); setModalType("VERIFY"); }}
+                        onClick={() => {
+                          setSelectedBooking(booking);
+                          setModalType("VERIFY");
+                        }}
                         className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all active:scale-95 shadow-sm hover:shadow-md border border-white/10 ${paymentColors[booking.paymentStatus]}`}
                       >
                         {paymentLabels[booking.paymentStatus]}
@@ -351,8 +399,14 @@ export default function AdminBookingsPage() {
                       <div className="flex justify-end gap-1">
                         {/* 1. Approve Button */}
                         <button
-                          disabled={booking.paymentStatus !== "PENDING_VERIFICATION" && booking.paymentStatus !== "UNPAID"}
-                          onClick={() => { setSelectedBooking(booking); setModalType("VERIFY"); }}
+                          disabled={
+                            booking.paymentStatus !== "PENDING_VERIFICATION" &&
+                            booking.paymentStatus !== "UNPAID"
+                          }
+                          onClick={() => {
+                            setSelectedBooking(booking);
+                            setModalType("VERIFY");
+                          }}
                           className="w-10 h-10 flex items-center justify-center rounded-xl bg-teal-50 text-teal-600 hover:bg-teal-500 hover:text-white transition-all disabled:opacity-30 disabled:grayscale disabled:pointer-events-none"
                           title="ตรวจสอบและอนุมัติ"
                         >
@@ -361,8 +415,14 @@ export default function AdminBookingsPage() {
 
                         {/* 2. Reject Button */}
                         <button
-                          disabled={booking.paymentStatus !== "PENDING_VERIFICATION" && booking.paymentStatus !== "UNPAID"}
-                          onClick={() => { setSelectedBooking(booking); setModalType("REJECT"); }}
+                          disabled={
+                            booking.paymentStatus !== "PENDING_VERIFICATION" &&
+                            booking.paymentStatus !== "UNPAID"
+                          }
+                          onClick={() => {
+                            setSelectedBooking(booking);
+                            setModalType("REJECT");
+                          }}
                           className="w-10 h-10 flex items-center justify-center rounded-xl bg-orange-50 text-orange-600 hover:bg-orange-500 hover:text-white transition-all disabled:opacity-30 disabled:grayscale disabled:pointer-events-none"
                           title="สลิปไม่ถูกต้อง"
                         >
@@ -374,7 +434,10 @@ export default function AdminBookingsPage() {
                         {/* 3. Cancel Button */}
                         <button
                           disabled={booking.status === "CANCELLED"}
-                          onClick={() => { setSelectedBooking(booking); setModalType("CANCEL"); }}
+                          onClick={() => {
+                            setSelectedBooking(booking);
+                            setModalType("CANCEL");
+                          }}
                           className="w-10 h-10 flex items-center justify-center rounded-xl bg-slate-50 text-slate-400 hover:bg-red-500 hover:text-white transition-all disabled:opacity-30 disabled:grayscale disabled:pointer-events-none"
                           title="ยกเลิกการจอง"
                         >
@@ -392,7 +455,7 @@ export default function AdminBookingsPage() {
         {/* Pagination */}
         <div className="bg-slate-50/50 px-6 py-4 border-t border-slate-100 flex items-center justify-between">
           <span className="text-xs font-bold text-slate-500 uppercase tracking-widest">
-            Page {data?.meta?.page || 1} of {data?.meta?.totalPages || 1}
+            หน้า {data?.meta?.page || 1} จาก {data?.meta?.totalPages || 1}
           </span>
           <div className="flex gap-2">
             <button
@@ -400,14 +463,14 @@ export default function AdminBookingsPage() {
               onClick={() => setPage(page - 1)}
               className="px-4 py-2 bg-white border border-slate-200 text-slate-600 font-bold rounded-xl text-xs hover:bg-slate-50 transition-all disabled:opacity-40"
             >
-              Back
+              ก่อนหน้า
             </button>
             <button
               disabled={page >= (data?.meta?.totalPages || 1)}
               onClick={() => setPage(page + 1)}
               className="px-4 py-2 bg-white border border-slate-200 text-slate-600 font-bold rounded-xl text-xs hover:bg-slate-50 transition-all disabled:opacity-40"
             >
-              Next
+              ถัดไป
             </button>
           </div>
         </div>
@@ -442,12 +505,17 @@ export default function AdminBookingsPage() {
                           {selectedBooking.bookingCode}
                         </span>
                         <div className="w-1 h-1 rounded-full bg-slate-300" />
-                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${statusColors[selectedBooking.status]}`}>
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${statusColors[selectedBooking.status]}`}
+                        >
                           {statusLabels[selectedBooking.status]}
                         </span>
                       </div>
                     </div>
-                    <button onClick={closeModals} className="w-10 h-10 flex items-center justify-center hover:bg-white rounded-full transition-colors text-slate-400 hover:text-red-500 shadow-sm border border-transparent hover:border-slate-100">
+                    <button
+                      onClick={closeModals}
+                      className="w-10 h-10 flex items-center justify-center hover:bg-white rounded-full transition-colors text-slate-400 hover:text-red-500 shadow-sm border border-transparent hover:border-slate-100"
+                    >
                       <X size={20} />
                     </button>
                   </div>
@@ -457,27 +525,49 @@ export default function AdminBookingsPage() {
                       {/* Left Side: Basic Info */}
                       <div className="space-y-6">
                         <section>
-                          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">ข้อมูลทัวร์</h4>
+                          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                            ข้อมูลทัวร์
+                          </h4>
                           <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                            <p className="font-bold text-slate-900 mb-1">{selectedBooking.schedule.tour.name}</p>
+                            <p className="font-bold text-slate-900 mb-1">
+                              {selectedBooking.schedule.tour.name}
+                            </p>
                             <p className="text-sm text-slate-500 flex items-center gap-2">
-                              🗓️ {new Date(selectedBooking.schedule.startDate).toLocaleDateString("th-TH", { dateStyle: 'long' })}
+                              🗓️{" "}
+                              {new Date(
+                                selectedBooking.schedule.startDate,
+                              ).toLocaleDateString("th-TH", {
+                                dateStyle: "long",
+                              })}
                             </p>
                           </div>
                         </section>
 
                         <section>
-                          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">ผู้ติดต่อ</h4>
+                          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                            ผู้ติดต่อ
+                          </h4>
                           <div className="space-y-1 ml-1">
-                            <p className="font-bold text-slate-900">{selectedBooking.contactName}</p>
-                            <p className="text-sm text-slate-500">{selectedBooking.contactEmail}</p>
-                            <p className="text-sm text-slate-500">{selectedBooking.contactPhone}</p>
+                            <p className="font-bold text-slate-900">
+                              {selectedBooking.user?.firstName &&
+                              selectedBooking.user?.lastName
+                                ? `${selectedBooking.user.firstName} ${selectedBooking.user.lastName}`
+                                : selectedBooking.contactName}
+                            </p>
+                            <p className="text-sm text-slate-500">
+                              {selectedBooking.contactEmail}
+                            </p>
+                            <p className="text-sm text-slate-500">
+                              {selectedBooking.contactPhone}
+                            </p>
                           </div>
                         </section>
 
                         {selectedBooking.specialRequest && (
                           <section>
-                            <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">คำขอพิเศษ</h4>
+                            <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                              คำขอพิเศษ
+                            </h4>
                             <p className="text-sm text-slate-600 bg-orange-50 p-4 rounded-2xl border border-orange-100 italic">
                               "{selectedBooking.specialRequest}"
                             </p>
@@ -488,11 +578,18 @@ export default function AdminBookingsPage() {
                       {/* Right Side: Pricing & Status */}
                       <div className="space-y-6">
                         <section>
-                          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">สรุปค่าใช้จ่าย</h4>
+                          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                            สรุปค่าใช้จ่าย
+                          </h4>
                           <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-xl shadow-slate-900/10">
                             <div className="flex justify-between text-slate-400 text-xs mb-2">
                               <span>ราคาต่อท่าน</span>
-                              <span>฿{Number(selectedBooking.pricePerPersonSnapshot).toLocaleString()}</span>
+                              <span>
+                                ฿
+                                {Number(
+                                  selectedBooking.pricePerPersonSnapshot,
+                                ).toLocaleString()}
+                              </span>
                             </div>
                             <div className="flex justify-between text-slate-400 text-xs mb-4">
                               <span>จำนวน</span>
@@ -500,15 +597,23 @@ export default function AdminBookingsPage() {
                             </div>
                             <div className="h-px bg-slate-800 mb-4" />
                             <div className="flex justify-between items-end">
-                              <span className="text-xs font-bold text-slate-300">ยอดรวมทั้งหมด</span>
-                              <span className="text-3xl font-black text-teal-400">฿{selectedBooking.totalPrice.toLocaleString()}</span>
+                              <span className="text-xs font-bold text-slate-300">
+                                ยอดรวมทั้งหมด
+                              </span>
+                              <span className="text-3xl font-black text-teal-400">
+                                ฿{selectedBooking.totalPrice.toLocaleString()}
+                              </span>
                             </div>
                           </div>
                         </section>
 
                         <section>
-                          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">การชำระเงิน</h4>
-                          <div className={`p-4 rounded-2xl border flex flex-col items-center gap-3 ${selectedBooking.paymentStatus === 'PAID' ? 'bg-teal-50 border-teal-100 text-teal-700' : 'bg-orange-50 border-orange-100 text-orange-700'}`}>
+                          <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                            การชำระเงิน
+                          </h4>
+                          <div
+                            className={`p-4 rounded-2xl border flex flex-col items-center gap-3 ${selectedBooking.paymentStatus === "PAID" ? "bg-teal-50 border-teal-100 text-teal-700" : "bg-orange-50 border-orange-100 text-orange-700"}`}
+                          >
                             <span className="text-xs font-black uppercase tracking-widest">
                               {paymentLabels[selectedBooking.paymentStatus]}
                             </span>
@@ -533,7 +638,7 @@ export default function AdminBookingsPage() {
                     >
                       ปิดหน้าต่าง
                     </button>
-                    {selectedBooking.status === 'PENDING' && (
+                    {selectedBooking.status === "PENDING" && (
                       <button
                         onClick={() => setModalType("CANCEL")}
                         className="flex-1 py-4 bg-red-50 text-red-600 font-bold rounded-2xl hover:bg-red-100 transition-colors uppercase tracking-widest text-xs"
@@ -541,13 +646,19 @@ export default function AdminBookingsPage() {
                         ยกเลิกรายการนี้
                       </button>
                     )}
-                    {selectedBooking.status === 'CANCELLED' && (
+                    {selectedBooking.status === "CANCELLED" && (
                       <button
                         onClick={handleHardDelete}
                         disabled={deleteMutation.isPending}
                         className="flex-1 py-4 bg-rose-600 text-white font-bold rounded-2xl hover:bg-rose-700 transition-all shadow-xl shadow-rose-600/20 active:scale-95 disabled:opacity-50 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
                       >
-                        {deleteMutation.isPending ? <Loader2 className="animate-spin" /> : <><Trash2 size={16} /> ลบข้อมูลถาวร</>}
+                        {deleteMutation.isPending ? (
+                          <Loader2 className="animate-spin" />
+                        ) : (
+                          <>
+                            <Trash2 size={16} /> ลบข้อมูลถาวร
+                          </>
+                        )}
                       </button>
                     )}
                   </div>
@@ -565,7 +676,10 @@ export default function AdminBookingsPage() {
                         {selectedBooking.bookingCode}
                       </p>
                     </div>
-                    <button onClick={closeModals} className="p-2 hover:bg-white rounded-full transition-colors text-slate-400 hover:text-red-500 border border-transparent hover:border-slate-100 shadow-sm">
+                    <button
+                      onClick={closeModals}
+                      className="p-2 hover:bg-white rounded-full transition-colors text-slate-400 hover:text-red-500 border border-transparent hover:border-slate-100 shadow-sm"
+                    >
                       <X size={20} />
                     </button>
                   </div>
@@ -577,8 +691,13 @@ export default function AdminBookingsPage() {
                           <AlertCircle size={20} />
                         </div>
                         <div>
-                          <p className="text-sm font-black text-red-900">⚠️ ยังไม่มีการส่งสลิป</p>
-                          <p className="text-xs text-red-600">ลูกค้ายืนยันการจองแล้ว แต่ยังไม่ได้อัปโหลดหลักฐานการโอนเงิน</p>
+                          <p className="text-sm font-black text-red-900">
+                            ⚠️ ยังไม่มีการส่งสลิป
+                          </p>
+                          <p className="text-xs text-red-600">
+                            ลูกค้ายืนยันการจองแล้ว
+                            แต่ยังไม่ได้อัปโหลดหลักฐานการโอนเงิน
+                          </p>
                         </div>
                       </div>
                     )}
@@ -592,7 +711,12 @@ export default function AdminBookingsPage() {
                             className="w-full h-auto max-h-[480px] object-contain rounded-2xl shadow-sm"
                           />
                           <div className="absolute inset-0 bg-slate-900/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                            <a href={selectedBooking.paymentSlipUrl} target="_blank" rel="noreferrer" className="bg-white text-slate-900 px-8 py-3 rounded-2xl font-black shadow-2xl flex items-center gap-2 hover:scale-105 transition-transform text-xs uppercase tracking-widest">
+                            <a
+                              href={selectedBooking.paymentSlipUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="bg-white text-slate-900 px-8 py-3 rounded-2xl font-black shadow-2xl flex items-center gap-2 hover:scale-105 transition-transform text-xs uppercase tracking-widest"
+                            >
                               <ExternalLink size={18} /> ขยายรูป
                             </a>
                           </div>
@@ -600,38 +724,59 @@ export default function AdminBookingsPage() {
                       ) : (
                         <div className="py-24 flex flex-col items-center justify-center text-slate-300">
                           <FileImage size={80} strokeWidth={0.5} />
-                          <p className="mt-4 font-black text-[10px] uppercase tracking-[0.2em]">CUSTOMER HAS NOT UPLOADED SLIP</p>
+                          <p className="mt-4 font-black text-[10px] uppercase tracking-[0.2em]">
+                            ลูกค้ายังไม่ได้อัปโหลดสลิป
+                          </p>
                         </div>
                       )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="bg-slate-50 p-6 rounded-3xl border border-slate-100">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">ยอดเงินที่ต้องตรงกัน</p>
-                        <p className="text-3xl font-black text-slate-900">฿{selectedBooking.totalPrice.toLocaleString()}</p>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">
+                          ยอดเงินที่ต้องตรงกัน
+                        </p>
+                        <p className="text-3xl font-black text-slate-900">
+                          ฿{selectedBooking.totalPrice.toLocaleString()}
+                        </p>
                       </div>
                       <div className="bg-teal-50/50 p-6 rounded-3xl border border-teal-100 flex flex-col justify-center">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-teal-600 mb-1">สถานะปัจจุบัน</p>
-                        <p className={`font-black uppercase text-sm ${paymentColors[selectedBooking.paymentStatus]}`}>{paymentLabels[selectedBooking.paymentStatus]}</p>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-teal-600 mb-1">
+                          สถานะปัจจุบัน
+                        </p>
+                        <p
+                          className={`font-black uppercase text-sm ${paymentColors[selectedBooking.paymentStatus]}`}
+                        >
+                          {paymentLabels[selectedBooking.paymentStatus]}
+                        </p>
                       </div>
                     </div>
                   </div>
 
                   <div className="p-8 bg-white border-t border-slate-100 flex gap-4">
-                    {(selectedBooking.paymentStatus === "PENDING_VERIFICATION" || selectedBooking.paymentStatus === "UNPAID") ? (
+                    {selectedBooking.paymentStatus === "PENDING_VERIFICATION" ||
+                    selectedBooking.paymentStatus === "UNPAID" ? (
                       <div className="flex w-full gap-4">
                         <button
                           onClick={() => setModalType("REJECT")}
                           className="flex-1 py-4 bg-orange-50 text-orange-600 font-bold rounded-2xl hover:bg-orange-100 transition-colors uppercase tracking-widest text-xs"
                         >
-                          {selectedBooking.paymentStatus === "UNPAID" ? "ปิดเคส (ไม่ชำระ)" : "สลิปไม่ถูกต้อง"}
+                          {selectedBooking.paymentStatus === "UNPAID"
+                            ? "ปิดเคส (ไม่ชำระ)"
+                            : "สลิปไม่ถูกต้อง"}
                         </button>
                         <button
                           onClick={handleApprove}
                           disabled={approveMutation.isPending}
                           className="flex-[2] py-4 bg-teal-600 text-white font-bold rounded-2xl hover:bg-teal-700 transition-all shadow-xl shadow-teal-600/20 active:scale-95 disabled:opacity-50 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
                         >
-                          {approveMutation.isPending ? <Loader2 className="animate-spin" /> : <><CheckCircle size={18} /> ยืนยันการชำระเงิน</>}
+                          {approveMutation.isPending ? (
+                            <Loader2 className="animate-spin" />
+                          ) : (
+                            <>
+                              <CheckCircle size={18} /> ยืนยันการชำระเงิน
+                            </>
+                          )}
                         </button>
                       </div>
                     ) : (
@@ -657,12 +802,20 @@ export default function AdminBookingsPage() {
               {(modalType === "REJECT" || modalType === "CANCEL") && (
                 <div className="p-10">
                   <div className="flex items-center gap-5 mb-10">
-                    <div className={`w-14 h-14 rounded-3xl flex items-center justify-center shadow-lg ${modalType === "REJECT" ? "bg-orange-100 text-orange-600" : "bg-red-100 text-red-600"}`}>
-                      {modalType === "REJECT" ? <XCircle size={32} /> : <AlertCircle size={32} />}
+                    <div
+                      className={`w-14 h-14 rounded-3xl flex items-center justify-center shadow-lg ${modalType === "REJECT" ? "bg-orange-100 text-orange-600" : "bg-red-100 text-red-600"}`}
+                    >
+                      {modalType === "REJECT" ? (
+                        <XCircle size={32} />
+                      ) : (
+                        <AlertCircle size={32} />
+                      )}
                     </div>
                     <div>
                       <h3 className="text-2xl font-black text-slate-900 leading-tight">
-                        {modalType === "REJECT" ? "ปฏิเสธการชำระเงิน" : "ยกเลิกการจอง"}
+                        {modalType === "REJECT"
+                          ? "ปฏิเสธการชำระเงิน"
+                          : "ยกเลิกการจอง"}
                       </h3>
                       <p className="text-slate-500 text-sm font-medium mt-1">
                         โปรดระบุเหตุผลที่ชัดเจนเพื่อให้ลูกค้าทราบ
@@ -673,14 +826,20 @@ export default function AdminBookingsPage() {
                   <div className="space-y-8">
                     <div>
                       <label className="block text-[10px] font-black text-slate-400 border-l-4 border-teal-500 pl-3 uppercase tracking-[0.2em] mb-3">
-                        {modalType === "REJECT" ? "REASON FOR REJECTION" : "REASON FOR CANCELLATION"}
+                        {modalType === "REJECT"
+                          ? "เหตุผลที่ปฏิเสธ"
+                          : "เหตุผลที่ยกเลิก"}
                       </label>
                       <textarea
                         rows={4}
                         autoFocus
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
-                        placeholder={modalType === "REJECT" ? "เช่น ยอดเงินไม่ถูกต้อง กรุณาโอนใหม่ให้ครบ ฿..." : "เช่น ทัวร์รอบนี้ถูกยกเลิกเนื่องจากอากาศไม่เอื้ออำนวย..."}
+                        placeholder={
+                          modalType === "REJECT"
+                            ? "เช่น ยอดเงินไม่ถูกต้อง กรุณาโอนใหม่ให้ครบ ฿..."
+                            : "เช่น ทัวร์รอบนี้ถูกยกเลิกเนื่องจากอากาศไม่เอื้ออำนวย..."
+                        }
                         className="w-full bg-slate-50 border border-slate-200 rounded-[32px] p-6 text-slate-900 font-bold focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-500/10 placeholder:text-slate-300 transition-all resize-none shadow-inner"
                       />
                     </div>
@@ -699,11 +858,20 @@ export default function AdminBookingsPage() {
                         ย้อนกลับ
                       </button>
                       <button
-                        onClick={modalType === "REJECT" ? handleReject : handleCancel}
-                        disabled={rejectMutation.isPending || cancelMutation.isPending}
+                        onClick={
+                          modalType === "REJECT" ? handleReject : handleCancel
+                        }
+                        disabled={
+                          rejectMutation.isPending || cancelMutation.isPending
+                        }
                         className={`flex-[2] py-5 text-white font-black rounded-[24px] transition-all shadow-2xl active:scale-95 disabled:opacity-50 uppercase tracking-widest text-xs flex items-center justify-center gap-2 ${modalType === "REJECT" ? "bg-orange-600 shadow-orange-600/20 hover:bg-orange-700" : "bg-red-600 shadow-red-600/20 hover:bg-red-700"}`}
                       >
-                        {(rejectMutation.isPending || cancelMutation.isPending) ? <Loader2 className="animate-spin" /> : "ยืนยันดำเนินการ"}
+                        {rejectMutation.isPending ||
+                        cancelMutation.isPending ? (
+                          <Loader2 className="animate-spin" />
+                        ) : (
+                          "ยืนยันดำเนินการ"
+                        )}
                       </button>
                     </div>
                   </div>
@@ -728,8 +896,12 @@ export default function AdminBookingsPage() {
 
                   <div className="space-y-6">
                     <div className="bg-rose-50 border border-rose-200 p-6 rounded-2xl text-center">
-                      <p className="text-slate-600 mb-2">เพื่อยืนยันการลบ กรุณาพิมพ์รหัสต่อไปนี้ให้ถูกต้อง</p>
-                      <p className="text-3xl font-black text-rose-600 tracking-widest bg-white inline-block px-6 py-2 rounded-xl shadow-sm border border-rose-100">{deleteCode}</p>
+                      <p className="text-slate-600 mb-2">
+                        เพื่อยืนยันการลบ กรุณาพิมพ์รหัสต่อไปนี้ให้ถูกต้อง
+                      </p>
+                      <p className="text-3xl font-black text-rose-600 tracking-widest bg-white inline-block px-6 py-2 rounded-xl shadow-sm border border-rose-100">
+                        {deleteCode}
+                      </p>
                     </div>
 
                     <div>
@@ -737,7 +909,9 @@ export default function AdminBookingsPage() {
                         type="text"
                         autoFocus
                         value={deleteInput}
-                        onChange={(e) => setDeleteInput(e.target.value.toUpperCase())}
+                        onChange={(e) =>
+                          setDeleteInput(e.target.value.toUpperCase())
+                        }
                         placeholder="พิมพ์รหัส 5 หลักที่นี่"
                         maxLength={5}
                         className="w-full bg-slate-50 border border-slate-200 rounded-[32px] px-6 py-4 text-center text-xl text-slate-900 font-black focus:bg-white focus:outline-none focus:ring-4 focus:ring-rose-500/10 placeholder:text-slate-300 transition-all shadow-inner uppercase tracking-widest uppercase"
@@ -753,10 +927,16 @@ export default function AdminBookingsPage() {
                       </button>
                       <button
                         onClick={executeHardDelete}
-                        disabled={deleteMutation.isPending || deleteInput !== deleteCode}
+                        disabled={
+                          deleteMutation.isPending || deleteInput !== deleteCode
+                        }
                         className="flex-[2] py-5 bg-rose-600 text-white font-black rounded-[24px] hover:bg-rose-700 transition-all shadow-2xl shadow-rose-600/20 active:scale-95 disabled:opacity-50 disabled:active:scale-100 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
                       >
-                        {deleteMutation.isPending ? <Loader2 className="animate-spin" /> : "ลบข้อมูลอย่างถาวร"}
+                        {deleteMutation.isPending ? (
+                          <Loader2 className="animate-spin" />
+                        ) : (
+                          "ลบข้อมูลอย่างถาวร"
+                        )}
                       </button>
                     </div>
                   </div>
@@ -769,5 +949,3 @@ export default function AdminBookingsPage() {
     </div>
   );
 }
-
-

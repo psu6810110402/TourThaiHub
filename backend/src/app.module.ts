@@ -17,6 +17,7 @@ import { ReviewsModule } from './modules/reviews/reviews.module';
 import { WishlistModule } from './modules/wishlist/wishlist.module';
 import { UsersModule } from './modules/users/users.module';
 import { validateConfig } from './config/configuration';
+import { ContactModule } from './modules/contact/contact.module';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { validateConfig } from './config/configuration';
     ReviewsModule,
     WishlistModule,
     UsersModule,
+    ContactModule,
   ],
   controllers: [],
   providers: [

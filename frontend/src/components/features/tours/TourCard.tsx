@@ -35,7 +35,17 @@ interface TourCardProps {
 }
 
 export function TourCard({ tour }: TourCardProps) {
-  const [imgSrc, setImgSrc] = useState<string>(() => getImageUrl(tour.images));
+  const [imgSrc, setImgSrc] = useState<string>(() => {
+    const defaultUrl =
+      "https://images.unsplash.com/photo-1537953391147-f459c0ec2ad1";
+    const parsed = getImageUrl(tour.images);
+    // If getImageUrl somehow returns a broken or empty string, force default
+    return parsed &&
+      parsed !== "" &&
+      parsed !== "https://images.unsplash.com/photo-1501179691627-eeaa65ea017c"
+      ? parsed
+      : defaultUrl;
+  });
 
   const formattedPrice = new Intl.NumberFormat("th-TH", {
     style: "currency",
@@ -50,7 +60,9 @@ export function TourCard({ tour }: TourCardProps) {
     NORTHEAST: "ภาคอีสาน",
   };
 
-  const regionLabel = tour.region ? regionMap[tour.region] || tour.region : null;
+  const regionLabel = tour.region
+    ? regionMap[tour.region] || tour.region
+    : null;
 
   // Calculate available seats from schedules (sum of all future schedules)
   const totalAvailable = (tour.schedules || []).reduce((sum, sch) => {
@@ -58,16 +70,42 @@ export function TourCard({ tour }: TourCardProps) {
     return sum + available;
   }, 0);
 
-  const totalMax = (tour.schedules || []).reduce((sum, sch) => sum + sch.maxSeats, 0);
+  const totalMax = (tour.schedules || []).reduce(
+    (sum, sch) => sum + sch.maxSeats,
+    0,
+  );
   const hasSchedules = (tour.schedules || []).length > 0;
   const seatPercentage = totalMax > 0 ? (totalAvailable / totalMax) * 100 : 100;
 
   // Color coding for seats
   const getSeatColor = () => {
-    if (totalAvailable === 0) return { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200', label: 'เต็มแล้ว' };
-    if (seatPercentage <= 20) return { text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200', label: `เหลือ ${totalAvailable} ที่` };
-    if (seatPercentage <= 50) return { text: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200', label: `เหลือ ${totalAvailable} ที่` };
-    return { text: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200', label: `เหลือ ${totalAvailable} ที่` };
+    if (totalAvailable === 0)
+      return {
+        text: "text-rose-600",
+        bg: "bg-rose-50",
+        border: "border-rose-200",
+        label: "เต็มแล้ว",
+      };
+    if (seatPercentage <= 20)
+      return {
+        text: "text-rose-600",
+        bg: "bg-rose-50",
+        border: "border-rose-200",
+        label: `เหลือ ${totalAvailable} ที่`,
+      };
+    if (seatPercentage <= 50)
+      return {
+        text: "text-amber-600",
+        bg: "bg-amber-50",
+        border: "border-amber-200",
+        label: `เหลือ ${totalAvailable} ที่`,
+      };
+    return {
+      text: "text-emerald-600",
+      bg: "bg-emerald-50",
+      border: "border-emerald-200",
+      label: `เหลือ ${totalAvailable} ที่`,
+    };
   };
 
   const seatInfo = getSeatColor();
@@ -75,57 +113,74 @@ export function TourCard({ tour }: TourCardProps) {
   const reviewCount = tour.reviewCount || 0;
 
   return (
-    <Link href={`/tours/${tour.id}`} className="block h-full">
-      <Card className="group overflow-hidden border-0 shadow-md transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 bg-white flex flex-col h-full rounded-2xl">
+    <Link
+      href={`/tours/${tour.id}`}
+      className="block h-full cursor-pointer h-[400px]"
+    >
+      <Card className="group overflow-hidden border border-slate-100 shadow-sm transition-all duration-300 hover:shadow-xl hover:-translate-y-1 bg-white flex flex-col h-full rounded-2xl">
         {/* Image Section */}
-        <div className="relative h-60 w-full overflow-hidden">
+        <div className="relative h-56 w-full overflow-hidden flex-shrink-0">
           <Image
             src={imgSrc}
             alt={tour.name}
             fill
-            className="object-cover transition-transform duration-700 group-hover:scale-110"
+            className="object-cover transition-transform duration-700 group-hover:scale-105"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            onError={() => setImgSrc("https://images.unsplash.com/photo-1501179691627-eeaa65ea017c")}
+            onError={() =>
+              setImgSrc(
+                "https://images.unsplash.com/photo-1537953391147-f459c0ec2ad1",
+              )
+            }
           />
 
-          <div className="absolute top-4 left-4 z-10">
-            <div className="bg-white/90 backdrop-blur-md text-emerald-700 text-xs font-bold px-3 py-1.5 rounded-lg shadow-sm flex items-center gap-1">
-              <Star size={14} className="fill-emerald-500 text-emerald-500" />
-              <span>{Number(rating).toFixed(1)} ({reviewCount})</span>
+          {/* Rating Badge - Top Left */}
+          {reviewCount > 0 && (
+            <div className="absolute top-4 left-4 z-10">
+              <div className="bg-white/95 backdrop-blur-md text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-lg shadow-sm flex items-center gap-1 border border-white/20">
+                <Star size={12} className="fill-emerald-500 text-emerald-500" />
+                <span>
+                  {Number(rating).toFixed(1)}{" "}
+                  <span className="text-slate-400 font-medium">
+                    ({reviewCount})
+                  </span>
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
-          <div className="absolute top-4 right-4 flex flex-col items-end gap-2 z-10">
-            <div className="bg-emerald-600 text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-lg uppercase tracking-wider">
-              {tour.type.replace("_", " ")}
+          {/* Type & Region Badges - Top Right */}
+          <div className="absolute top-4 right-4 flex flex-col items-end gap-1.5 z-10">
+            <div className="bg-emerald-600/95 backdrop-blur-sm text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wide">
+              {tour.type === "ONE_DAY" ? "ทัวร์วันเดียว" : "แพ็คเกจ"}
             </div>
             {regionLabel && (
-              <div className="bg-orange-500 text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-lg uppercase tracking-wider">
+              <div className="bg-orange-500/95 backdrop-blur-sm text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-md uppercase tracking-wide">
                 {regionLabel}
               </div>
             )}
           </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-60" />
         </div>
 
         {/* Content Section */}
-        <div className="flex flex-col flex-grow p-6">
-          <div className="flex items-center text-xs text-emerald-600 font-semibold mb-3 gap-1.5 uppercase tracking-wide">
-            <MapPin size={14} strokeWidth={2.5} />
+        <div className="flex flex-col flex-grow p-5 bg-white">
+          <div className="flex items-center text-[11px] text-emerald-600 font-bold mb-2 gap-1.5 uppercase tracking-wide line-clamp-1">
+            <MapPin size={12} strokeWidth={2.5} />
             <span>{tour.province || tour.location}</span>
           </div>
 
-          <h3 className="text-lg font-extrabold text-gray-900 line-clamp-2 mb-3 leading-snug group-hover:text-emerald-600 transition-colors">
+          <h3 className="text-[17px] font-black text-slate-900 line-clamp-2 mb-3 leading-snug group-hover:text-emerald-700 transition-colors">
             {tour.name}
           </h3>
 
-          <div className="flex items-center gap-4 mb-6">
-            <div className="flex items-center gap-1.5 text-sm text-gray-500">
-              <Clock size={16} className="text-gray-400" />
+          <div className="flex items-center gap-4 mt-auto mb-4">
+            <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium bg-slate-50 px-2 py-1 rounded-md">
+              <Clock size={12} className="text-slate-400" />
               <span>{tour.duration}</span>
             </div>
             {hasSchedules && (
-              <div className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-bold ${seatInfo.bg} ${seatInfo.border} ${seatInfo.text}`}>
+              <div
+                className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[10px] font-bold ${seatInfo.bg} ${seatInfo.text}`}
+              >
                 <Users size={12} />
                 <span>{seatInfo.label}</span>
               </div>
@@ -133,18 +188,19 @@ export function TourCard({ tour }: TourCardProps) {
           </div>
 
           {/* Footer Section - Price & Action */}
-          <div className="pt-5 border-t border-gray-100 flex items-end justify-between mt-auto">
+          <div className="pt-4 border-t border-slate-100 flex items-center justify-between mt-auto">
             <div>
-              <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest block mb-1">
+              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest block mb-0.5">
                 ราคาเริ่มต้น
               </span>
-              <span className="text-2xl font-black text-emerald-700">
+              <span className="text-xl font-black text-slate-900">
                 {formattedPrice}
               </span>
             </div>
             <Button
               size="sm"
-              className="bg-emerald-600 hover:bg-emerald-700 text-white px-5 h-10 rounded-xl shadow-lg shadow-emerald-200 font-bold transition-all group-hover:px-7"
+              variant="default"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-200 font-bold transition-all"
             >
               ดูรายละเอียด
             </Button>

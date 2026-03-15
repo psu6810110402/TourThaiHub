@@ -13,15 +13,24 @@ export default function ProtectedLayout({
 }) {
   // ✅ ใช้ isAuthenticated แทน token (token อยู่ใน httpOnly cookie)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const hydrate = useAuthStore((state) => state.hydrate);
+  const user = useAuthStore((state) => state.user);
   const router = useRouter();
+
+  // ── Auth Hydration — ตรวจสอบ cookie ตอนเปิดแอป ──
+  useEffect(() => {
+    hydrate();
+  }, [hydrate]);
 
   useEffect(() => {
     if (!isAuthenticated) {
       router.push("/login");
+    } else if (user?.status === "INCOMPLETE") {
+      router.push("/complete-profile");
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, user, router]);
 
-  if (!isAuthenticated) return null;
+  if (!isAuthenticated || user?.status === "INCOMPLETE") return null;
 
   return (
     <>

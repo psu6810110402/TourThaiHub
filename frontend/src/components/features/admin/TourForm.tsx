@@ -14,7 +14,17 @@ import {
 } from "@/components/ui/card";
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
-import { Plus, Trash2, ImageIcon, Loader2, X, ChevronLeft, Lightbulb, CheckCircle2, ShieldAlert } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  ImageIcon,
+  Loader2,
+  X,
+  ChevronLeft,
+  Lightbulb,
+  CheckCircle2,
+  ShieldAlert,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { adminApi } from "@/lib/admin.api";
 import {
@@ -121,7 +131,6 @@ export default function TourForm({
   } | null>(null);
   const [modalInput, setModalInput] = useState("");
   const router = useRouter();
-
 
   const {
     register,
@@ -266,7 +275,8 @@ export default function TourForm({
       if (isEdit) {
         // Prepare update payload
         const { province, ...restData } = data;
-        const finalProvince = provinceEnum || (province && province !== "" ? province : undefined);
+        const finalProvince =
+          provinceEnum || (province && province !== "" ? province : undefined);
 
         const updatePayload = {
           ...restData,
@@ -485,7 +495,10 @@ export default function TourForm({
                 <label className="text-sm font-semibold text-slate-700">
                   ระยะเวลาทริป (เช่น 3 วัน 2 คืน)
                 </label>
-                <Input {...register("duration")} placeholder="เช่น 3 วัน 2 คืน" />
+                <Input
+                  {...register("duration")}
+                  placeholder="เช่น 3 วัน 2 คืน"
+                />
                 {errors.duration && (
                   <p className="text-red-500 text-xs mt-1">
                     {errors.duration.message}
@@ -662,7 +675,11 @@ export default function TourForm({
                       {existingImages.map((url, idx) => (
                         <div key={idx} className="relative group">
                           <img
-                            src={url.startsWith('http') ? url : `${process.env.NEXT_PUBLIC_S3_URL || 'http://localhost:4566/tourthaihub-uploads'}/${url}`}
+                            src={
+                              url.startsWith("http")
+                                ? url
+                                : `${process.env.NEXT_PUBLIC_S3_URL || "http://localhost:4566/tourthaihub-uploads"}/${url}`
+                            }
                             alt={`Tour image ${idx + 1}`}
                             className="w-full h-24 object-cover rounded-lg border border-slate-200"
                           />
@@ -740,7 +757,12 @@ export default function TourForm({
                     size="sm"
                     className="h-8 py-0 border-teal-600 text-teal-600 hover:bg-teal-50"
                     onClick={() =>
-                      openListModal("HIGHLIGHTS", "จุดเด่น", setHighlights, highlights)
+                      openListModal(
+                        "HIGHLIGHTS",
+                        "จุดเด่น",
+                        setHighlights,
+                        highlights,
+                      )
                     }
                   >
                     <Plus className="h-3 w-3 mr-1" /> เพิ่ม
@@ -784,7 +806,12 @@ export default function TourForm({
                     size="sm"
                     className="h-8 py-0 border-teal-600 text-teal-600 hover:bg-teal-50"
                     onClick={() =>
-                      openListModal("INCLUDED", "สิ่งที่รวม", setIncluded, included)
+                      openListModal(
+                        "INCLUDED",
+                        "สิ่งที่รวม",
+                        setIncluded,
+                        included,
+                      )
                     }
                   >
                     <Plus className="h-3 w-3 mr-1" /> เพิ่ม
@@ -828,7 +855,12 @@ export default function TourForm({
                     size="sm"
                     className="h-8 py-0 border-teal-600 text-teal-600 hover:bg-teal-50"
                     onClick={() =>
-                      openListModal("EXCLUDED", "สิ่งที่ไม่รวม", setExcluded, excluded)
+                      openListModal(
+                        "EXCLUDED",
+                        "สิ่งที่ไม่รวม",
+                        setExcluded,
+                        excluded,
+                      )
                     }
                   >
                     <Plus className="h-3 w-3 mr-1" /> เพิ่ม
@@ -853,7 +885,9 @@ export default function TourForm({
                     </div>
                   ))}
                   {excluded.length === 0 && (
-                    <p className="text-xs text-slate-400 italic">ยังไม่ได้ระบุ</p>
+                    <p className="text-xs text-slate-400 italic">
+                      ยังไม่ได้ระบุ
+                    </p>
                   )}
                 </div>
               </div>
@@ -890,9 +924,13 @@ export default function TourForm({
               <div>
                 <h3 className="text-xl font-black text-slate-900 flex items-center gap-2">
                   <div className="w-8 h-8 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center">
-                    {listModal.type === "HIGHLIGHTS" ? <Lightbulb className="w-5 h-5" /> :
-                      listModal.type === "INCLUDED" ? <CheckCircle2 className="w-5 h-5" /> :
-                        <ShieldAlert className="w-5 h-5" />}
+                    {listModal.type === "HIGHLIGHTS" ? (
+                      <Lightbulb className="w-5 h-5" />
+                    ) : listModal.type === "INCLUDED" ? (
+                      <CheckCircle2 className="w-5 h-5" />
+                    ) : (
+                      <ShieldAlert className="w-5 h-5" />
+                    )}
                   </div>
                   จัดการ{listModal.label}
                 </h3>
@@ -913,7 +951,9 @@ export default function TourForm({
                   placeholder={`กรอก${listModal.label}ที่นี่...`}
                   value={modalInput}
                   onChange={(e) => setModalInput(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleModalAdd())}
+                  onKeyDown={(e) =>
+                    e.key === "Enter" && (e.preventDefault(), handleModalAdd())
+                  }
                 />
                 <Button
                   type="button"
@@ -926,7 +966,9 @@ export default function TourForm({
 
               {/* Suggestions Section */}
               <div className="space-y-3">
-                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">คำแนะนำยอดนิยม</label>
+                <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                  คำแนะนำยอดนิยม
+                </label>
                 <div className="flex flex-wrap gap-2">
                   {QUICK_SUGGESTIONS[listModal.type].map((suggest) => (
                     <button
@@ -943,7 +985,8 @@ export default function TourForm({
 
               <div className="pt-4 border-t border-slate-100">
                 <p className="text-[10px] text-slate-400 font-medium italic">
-                  * ข้อมูลที่เพิ่มจะปรากฏในหน้ารายละเอียดทัวร์เพื่อให้ลูกค้าตัดสินใจได้ง่ายขึ้น
+                  *
+                  ข้อมูลที่เพิ่มจะปรากฏในหน้ารายละเอียดทัวร์เพื่อให้ลูกค้าตัดสินใจได้ง่ายขึ้น
                 </p>
               </div>
             </div>

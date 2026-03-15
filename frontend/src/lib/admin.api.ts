@@ -15,7 +15,7 @@ export const adminApi = {
   },
 
   // Bookings Methods
-  getBookings: async (params?: { page?: number; limit?: number; status?: string; paymentStatus?: string; search?: string; tourId?: string }) => {
+  getBookings: async (params?: { page?: number; limit?: number; status?: string; paymentStatus?: string; search?: string; tourId?: string; todayOnly?: boolean }) => {
     const response = await api.get('/bookings/admin', { params });
     return response.data;
   },
@@ -112,6 +112,18 @@ export const adminApi = {
   // Audit Log Methods
   getAuditLogs: async (params?: { page?: number; limit?: number }) => {
     const response = await api.get('/admin/audit-logs', { params });
+    return response.data;
+  },
+
+  // Schedule Attendees (Paginated — กัน N+1)
+  getScheduleAttendees: async (scheduleId: string, params?: { page?: number; limit?: number }) => {
+    const response = await api.get(`/admin/schedules/${scheduleId}/attendees`, { params });
+    return response.data;
+  },
+
+  // Update Attendee (Admin Edit)
+  updateAttendee: async (attendeeId: string, data: { firstName?: string; lastName?: string; gender?: string; dateOfBirth?: string; allergyId?: string | null }) => {
+    const response = await api.patch(`/admin/attendees/${attendeeId}`, data);
     return response.data;
   },
 

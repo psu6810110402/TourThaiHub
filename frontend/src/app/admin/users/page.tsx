@@ -46,7 +46,6 @@ export default function AdminUsersPage() {
     onError: () => toast.error("ไม่สามารถอัปเดตสิทธิ์ได้"),
   });
 
-   
   const handleToggleStatus = (user: any) => {
     const action = user.isActive ? "ระงับการใช้งาน" : "เปิดการใช้งาน";
     if (confirm(`คุณต้องการ ${action} ผู้ใช้: ${user.email} ใช่หรือไม่?`)) {
@@ -127,7 +126,6 @@ export default function AdminUsersPage() {
                   </td>
                 </tr>
               ) : (
-                 
                 data?.data?.map((user: any) => (
                   <tr
                     key={user.id}
@@ -171,7 +169,7 @@ export default function AdminUsersPage() {
                     <td className="px-6 py-4">
                       {user.isActive ? (
                         <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
-                          ปกติ (Active)
+                          ปกติ
                         </span>
                       ) : (
                         <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
@@ -190,10 +188,11 @@ export default function AdminUsersPage() {
                         </button>
                         <button
                           onClick={() => handleToggleStatus(user)}
-                          className={`p-2 rounded-lg transition-colors ${user.isActive
+                          className={`p-2 rounded-lg transition-colors ${
+                            user.isActive
                               ? "hover:bg-red-50 text-red-500"
                               : "hover:bg-green-50 text-green-600"
-                            }`}
+                          }`}
                           title={
                             user.isActive ? "ระงับการใช้งาน" : "เปิดการใช้งาน"
                           }

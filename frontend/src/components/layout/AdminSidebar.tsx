@@ -12,6 +12,7 @@ import {
   ScrollText,
   LogOut,
   ChevronLeft,
+  MessageSquare,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { authApi } from "@/lib/api";
@@ -23,11 +24,11 @@ const adminRoutes = [
   { name: "ผู้ใช้งาน", href: "/admin/users", icon: Users },
   { name: "โปรโมชั่น", href: "/admin/promotions", icon: Ticket },
   { name: "บันทึกกิจกรรม", href: "/admin/settings", icon: ScrollText },
+  { name: "ข้อความติดต่อ", href: "/admin/contacts", icon: MessageSquare },
 ];
 
 export function AdminSidebar() {
   const pathname = usePathname();
-
 
   const logout = useAuthStore((state: any) => state.logout);
   const router = useRouter();
@@ -69,9 +70,10 @@ export function AdminSidebar() {
               href={route.href}
               className={`
                 flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 group
-                ${isActive
-                  ? "bg-teal-500/10 text-teal-400"
-                  : "hover:bg-slate-800 hover:text-white"
+                ${
+                  isActive
+                    ? "bg-teal-500/10 text-teal-400"
+                    : "hover:bg-slate-800 hover:text-white"
                 }
               `}
             >

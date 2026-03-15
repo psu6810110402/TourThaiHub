@@ -63,6 +63,26 @@ export class AdminController {
     return this.adminService.getAuditLogs(parseInt(page, 10), parseInt(limit, 10));
   }
 
+  @Get('schedules/:id/attendees')
+  @Roles(Role.ADMIN)
+  async getScheduleAttendees(
+    @Param('id') scheduleId: string,
+    @Query('page') page: string = '1',
+    @Query('limit') limit: string = '10',
+  ) {
+    return this.adminService.getScheduleAttendees(scheduleId, parseInt(page, 10), parseInt(limit, 10));
+  }
+
+  // ── Attendee Edit ─────────────────────────────────────────
+  @Patch('attendees/:id')
+  @Roles(Role.ADMIN)
+  async updateAttendee(
+    @Param('id') attendeeId: string,
+    @Body() body: { firstName?: string; lastName?: string; gender?: string; dateOfBirth?: string; allergyId?: string | null },
+  ) {
+    return this.adminService.updateAttendee(attendeeId, body);
+  }
+
   // ── Allergy Master Data ───────────────────────────────────
   @Get('allergies')
   @Roles(Role.ADMIN)

@@ -17,6 +17,8 @@ import { Queue } from 'bullmq';
 import { UploadService } from '../upload/upload.service';
 import { RedisService } from '../../shared/redis/redis.service';
 import { PaymentVerificationService, VerificationResult } from '../payments/payment-verification.service';
+import { Decimal } from '@prisma/client/runtime/library';
+import { calcPercentDiscount, calcNetPrice, toNumber } from '../../shared/utils/money.util';
 
 @Injectable()
 export class BookingsService {
@@ -25,6 +27,7 @@ export class BookingsService {
   constructor(
     private prisma: PrismaService,
     @InjectQueue('auto-cancel-queue') private readonly autoCancelQueue: Queue,
+    @InjectQueue('telegram-queue') private readonly telegramQueue: Queue,
     private readonly uploadService: UploadService,
     private redis: RedisService,
     private readonly paymentVerificationService: PaymentVerificationService,
@@ -137,15 +140,13 @@ export class BookingsService {
               );
             }
 
-            // ── S1: Server-side Price Calculation ──
+            // ── S1: Server-side Price Calculation (Decimal-safe) ──
             // Use schedule-specific price if available, otherwise fall back to tour price
-            const pricePerPerson = schedule.price
-              ? Number(schedule.price)
-              : Number(schedule.tour.price);
-            const totalPrice = pricePerPerson * totalPeople;
+            const pricePerPerson: Decimal = schedule.price ?? schedule.tour.price;
+            const totalPrice: Decimal = pricePerPerson.mul(totalPeople).toDecimalPlaces(2);
 
             // ── Apply Promotion (if provided) ──
-            let discountAmount = 0;
+            let discountAmount = new Decimal(0);
             let promotionId: string | null = null;
 
             if (promotionCode) {
@@ -168,15 +169,15 @@ export class BookingsService {
                 throw new ConflictException('โปรโมชันถูกใช้ครบจำนวนแล้ว');
               }
 
-              // Calculate discount
+              // Calculate discount (Decimal-safe)
               if (promotion.discountType === 'PERCENTAGE') {
-                discountAmount = (totalPrice * Number(promotion.discountValue)) / 100;
+                discountAmount = calcPercentDiscount(totalPrice, promotion.discountValue);
                 if (promotion.maxDiscount) {
-                  discountAmount = Math.min(discountAmount, Number(promotion.maxDiscount));
+                  discountAmount = Decimal.min(discountAmount, promotion.maxDiscount);
                 }
               } else {
                 // FIXED amount
-                discountAmount = Number(promotion.discountValue);
+                discountAmount = promotion.discountValue;
               }
 
               // Atomic promotion usage increment
@@ -195,7 +196,10 @@ export class BookingsService {
               promotionId = promotion.id;
             }
 
-            const netPrice = Math.max(totalPrice - discountAmount, 0);
+            const netPrice = calcNetPrice(totalPrice, discountAmount);
+
+            // ── Payment Expiration (15 min from now) ──
+            const paymentExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
 
             // ── Create Booking ──
             const newBooking = await tx.booking.create({
@@ -218,6 +222,7 @@ export class BookingsService {
                 specialRequest: specialRequest ?? null,
                 status: BookingStatus.PENDING,
                 paymentStatus: PaymentStatus.UNPAID,
+                paymentExpiresAt,
                 attendees: {
                   create: attendees.map((a) => ({
                     firstName: a.firstName,
@@ -280,6 +285,33 @@ export class BookingsService {
 
       // ── After Transaction Success (non-critical async) ──
 
+      // 📢 Telegram Notification
+      try {
+        if (booking) {
+          const netPriceNum = typeof booking.netPrice === 'number' 
+            ? booking.netPrice 
+            : (booking.netPrice as any).toNumber ? (booking.netPrice as any).toNumber() : Number(booking.netPrice);
+
+          this.telegramQueue.add('send-notification', {
+            type: 'BOOKING_CREATED',
+            entityId: booking.id,
+            entityType: 'BOOKING',
+            data: {
+              bookingCode: booking.bookingCode,
+              tourName: booking.tourNameSnapshot,
+              contactName: contactName,
+              contactPhone: contactPhone,
+              totalPeople: totalPeople,
+              netPrice: netPriceNum,
+              scheduleDate: booking.scheduleDateSnapshot,
+            },
+            triggerSource: 'API',
+          }).catch(err => this.logger.error(`[TELEGRAM] Failed to queue notification for ${booking.id}`, err));
+        }
+      } catch (notifyErr) {
+        this.logger.error(`[TELEGRAM_PRE_QUEUE_ERROR] ${notifyErr.message}`, notifyErr.stack);
+      }
+
       // FT2: Schedule Auto-Cancel (15 min timeout)
       try {
         await this.scheduleAutoCancel(booking.id);
@@ -319,12 +351,10 @@ export class BookingsService {
       throw new NotFoundException('ไม่พบข้อมูลรอบทัวร์');
     }
 
-    const pricePerPerson = schedule.price
-      ? Number(schedule.price)
-      : Number(schedule.tour.price);
-    const subtotal = pricePerPerson * totalPeople;
+    const pricePerPerson: Decimal = schedule.price ?? schedule.tour.price;
+    const subtotal: Decimal = pricePerPerson.mul(totalPeople).toDecimalPlaces(2);
 
-    let discount = 0;
+    let discount = new Decimal(0);
 
     if (promotionCode) {
       const promotion = await this.prisma.promotion.findFirst({
@@ -340,24 +370,24 @@ export class BookingsService {
       if (promotion) {
         if (!promotion.maxUses || promotion.usedCount < promotion.maxUses) {
           if (promotion.discountType === 'PERCENTAGE') {
-            discount = (subtotal * Number(promotion.discountValue)) / 100;
+            discount = calcPercentDiscount(subtotal, promotion.discountValue);
             if (promotion.maxDiscount) {
-              discount = Math.min(discount, Number(promotion.maxDiscount));
+              discount = Decimal.min(discount, promotion.maxDiscount);
             }
           } else {
-            discount = Number(promotion.discountValue);
+            discount = promotion.discountValue;
           }
         }
       }
     }
 
-    const totalPrice = Math.max(subtotal - discount, 0);
+    const totalPrice = calcNetPrice(subtotal, discount);
 
     return {
-      subtotal,
-      discount,
-      totalPrice,
-      pricePerPerson
+      subtotal: toNumber(subtotal),
+      discount: toNumber(discount),
+      totalPrice: toNumber(totalPrice),
+      pricePerPerson: toNumber(pricePerPerson),
     };
   }
 
@@ -688,7 +718,7 @@ export class BookingsService {
       verification = await this.paymentVerificationService.verifySlip(presignedUrl);
       autoApprove = this.paymentVerificationService.shouldAutoApprove(
         verification,
-        booking.netPrice.toNumber(),
+        booking.netPrice.toDecimalPlaces(2).toNumber(),
       );
     } catch (error) {
       this.logger.error('[Payment Upload] OCR verification failed, falling back to manual review:', error.message);
@@ -735,6 +765,22 @@ export class BookingsService {
           : 'Uploaded payment slip - Waiting for admin verification',
       },
     });
+
+    // 📢 Telegram Notification
+    this.telegramQueue.add('send-notification', {
+      type: 'PAYMENT_UPLOADED',
+      entityId: bookingId,
+      entityType: 'BOOKING',
+      data: {
+        bookingCode: booking.bookingCode,
+        contactName: booking.contactName,
+        contactPhone: booking.contactPhone,
+        netPrice: booking.netPrice.toNumber(),
+        autoApproved: autoApprove,
+        confidence: verification?.confidence || null,
+      },
+      triggerSource: 'API',
+    }).catch(err => this.logger.error(`[TELEGRAM] Failed to queue notification for payment ${bookingId}`, err));
 
     // 6. Invalidate KPI Cache
     await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidation Failed', err));
@@ -865,6 +911,31 @@ export class BookingsService {
       },
     );
 
+    // 📢 Telegram Notification
+    try {
+      const booking = await this.prisma.booking.findUnique({
+        where: { id },
+        select: { bookingCode: true, contactName: true, contactPhone: true },
+      });
+      if (booking) {
+        this.telegramQueue.add('send-notification', {
+          type: 'BOOKING_REJECTED',
+          entityId: id,
+          entityType: 'BOOKING',
+          data: {
+            bookingCode: booking.bookingCode,
+            contactName: booking.contactName,
+            contactPhone: booking.contactPhone,
+            actionBy: `Admin (ID: ${adminId})`,
+            reason,
+          },
+          triggerSource: 'ADMIN',
+        });
+      }
+    } catch (err) {
+      this.logger.error(`[TELEGRAM] Failed to queue notification for rejection ${id}`, err);
+    }
+
     // Invalidate KPI Cache
     await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidation Failed', err));
   }
@@ -924,6 +995,30 @@ export class BookingsService {
       },
     );
 
+    // 📢 Telegram Notification
+    try {
+      const booking = await this.prisma.booking.findUnique({
+        where: { id },
+        select: { bookingCode: true, contactName: true, contactPhone: true },
+      });
+      if (booking) {
+        this.telegramQueue.add('send-notification', {
+          type: 'BOOKING_APPROVED',
+          entityId: id,
+          entityType: 'BOOKING',
+          data: {
+            bookingCode: booking.bookingCode,
+            contactName: booking.contactName,
+            contactPhone: booking.contactPhone,
+            actionBy: `Admin (ID: ${adminId})`,
+          },
+          triggerSource: 'ADMIN',
+        });
+      }
+    } catch (err) {
+      this.logger.error(`[TELEGRAM] Failed to queue notification for approval ${id}`, err);
+    }
+
     // Invalidate KPI Cache
     await this.redis.del('admin:kpis').catch(err => this.logger.error('Redis Invalidation Failed', err));
   }
@@ -935,14 +1030,27 @@ export class BookingsService {
     paymentStatus?: PaymentStatus;
     search?: string;
     tourId?: string;
+    todayOnly?: boolean;
   }) {
-    const { page, limit, status, paymentStatus, search, tourId } = params;
+    const { page, limit, status, paymentStatus, search, tourId, todayOnly } = params;
     const skip = (page - 1) * limit;
+
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const todayEnd = new Date();
+    todayEnd.setHours(23, 59, 59, 999);
 
     const where: Prisma.BookingWhereInput = {
       ...(status && { status }),
       ...(paymentStatus && { paymentStatus }),
       ...(tourId && { schedule: { tourId } }),
+      ...(todayOnly && {
+        createdAt: {
+          gte: todayStart,
+          lte: todayEnd,
+        },
+      }),
       ...(search && {
         OR: [
           { bookingCode: { contains: search } },

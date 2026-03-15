@@ -8,8 +8,9 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { CompleteProfileDto } from './dto/complete-profile.dto';
 import * as bcrypt from 'bcrypt';
-import { User, Role } from '@prisma/client';
+import { User, Role, UserStatus } from '@prisma/client';
 
 /** Excludes password from user entity — Principle of Least Privilege */
 type SafeUser = Omit<User, 'password' | 'deletedAt'>;
@@ -26,8 +27,9 @@ interface AuthResponse {
     id: string;
     email: string;
     firstName: string;
-    lastName: string;
+    lastName: string | null;
     role: Role;
+    status: UserStatus;
   };
 }
 
@@ -110,6 +112,7 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
+        status: user.status,
       },
     };
   }
@@ -133,8 +136,9 @@ export class AuthService {
         password: hashedPassword,
         firstName: registerDto.firstName,
         lastName: registerDto.lastName,
-        // Fail-Safe Default: new users are always CUSTOMER
+        // Fail-Safe Default: new local users are always CUSTOMER and ACTIVE (since they fill all fields)
         role: Role.CUSTOMER,
+        status: UserStatus.ACTIVE,
       },
     });
 
@@ -152,6 +156,7 @@ export class AuthService {
         firstName: newUser.firstName,
         lastName: newUser.lastName,
         role: newUser.role,
+        status: newUser.status,
       },
     };
   }
@@ -172,7 +177,7 @@ export class AuthService {
     return { message: 'หากอีเมลนี้ลงทะเบียนอยู่ ลิงก์รีเซ็ตรหัสผ่านจะถูกส่งไปให้' };
   }
 
-  async googleLogin(reqUser: any): Promise<AuthResponse> {
+  async googleLogin(reqUser: any, registrationData?: CompleteProfileDto): Promise<AuthResponse> {
     if (!reqUser) {
       throw new UnauthorizedException('No user from google');
     }
@@ -183,7 +188,7 @@ export class AuthService {
     });
 
     if (!user) {
-      // User doesn't exist, create a new one using Google profile data
+      // ✅ Create new user as INCOMPLETE if they don't exist
       user = await this.prisma.user.create({
         data: {
           email: reqUser.email,
@@ -193,19 +198,19 @@ export class AuthService {
           provider: 'GOOGLE',
           googleId: reqUser.googleId,
           role: Role.CUSTOMER,
-          // Left password undefined/null
+          status: UserStatus.INCOMPLETE,
         },
       });
+      this.logger.log(`New Google User Created (INCOMPLETE): ${reqUser.email}`);
     } else {
       // If user exists but doesn't have a googleId (e.g., they registered locally first)
-      // we can link the accounts here by updating the googleId and provider.
       if (!user.googleId) {
         user = await this.prisma.user.update({
           where: { id: user.id },
           data: {
             googleId: reqUser.googleId,
             provider: 'GOOGLE',
-            avatar: user.avatar || reqUser.avatar, // keep existing avatar if present
+            avatar: user.avatar || reqUser.avatar,
           },
         });
       }
@@ -218,10 +223,46 @@ export class AuthService {
     }
 
     // Generate JWT token
-    const payload: JwtPayload = {
+    const isTemporary = user.status === UserStatus.INCOMPLETE;
+    const payload = {
       sub: user.id,
       email: user.email,
       role: user.role,
+      isTemporary,
+    };
+
+    // Registration Token (Temporary) stays for 15 mins, Real token stays for 24h (default in module)
+    const tokenOptions: any = isTemporary ? { expiresIn: '15m' } : {};
+
+    return {
+      access_token: this.jwtService.sign(payload, tokenOptions),
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        status: user.status,
+      },
+    };
+  }
+
+  async completeProfile(userId: string, data: CompleteProfileDto): Promise<AuthResponse> {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        firstName: data.firstName,
+        lastName: data.lastName,
+        phone: data.phone,
+        status: UserStatus.ACTIVE,
+      },
+    });
+
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      status: user.status,
     };
 
     return {
@@ -232,7 +273,7 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         role: user.role,
-        // Optional: cast avatar to the type if needed in the frontend, but we stick to the AuthResponse interface
+        status: user.status,
       },
     };
   }

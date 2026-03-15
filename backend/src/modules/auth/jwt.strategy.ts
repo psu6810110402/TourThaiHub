@@ -11,12 +11,14 @@ export interface JwtPayload {
   sub: string;
   email: string;
   role: Role;
+  isTemporary?: boolean;
 }
 
 export interface RequestUser {
   userId: string;
   email: string;
   role: Role;
+  isTemporary: boolean;
 }
 
 @Injectable()
@@ -81,6 +83,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       userId: user.id,
       email: user.email,
       role: user.role,
+      isTemporary: !!payload.isTemporary,
     };
   }
 }
