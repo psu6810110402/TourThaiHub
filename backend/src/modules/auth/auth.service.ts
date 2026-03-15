@@ -26,7 +26,7 @@ interface AuthResponse {
     id: string;
     email: string;
     firstName: string;
-    lastName: string;
+    lastName: string | null;
     role: Role;
   };
 }
