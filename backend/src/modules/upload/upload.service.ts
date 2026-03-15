@@ -1,8 +1,9 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { S3Client, PutObjectCommand, GetObjectCommand, CreateBucketCommand, HeadBucketCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, CreateBucketCommand, HeadBucketCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { ConfigService } from '@nestjs/config';
 import { v4 as uuidv4 } from 'uuid';
+import sharp from 'sharp';
 
 @Injectable()
 export class UploadService implements OnModuleInit {
@@ -57,16 +58,37 @@ export class UploadService implements OnModuleInit {
     this.logger.error(`S3 Service is unavailable after multiple retries. Bucket "${this.bucketName}" might not be ready.`);
   }
 
-  async uploadFile(file: Express.Multer.File): Promise<string> {
-    const fileKey = `tours/${uuidv4()}-${file.originalname}`;
+  async uploadFile(file: Express.Multer.File, folder: string = 'tours'): Promise<string> {
+    const isImage = file.mimetype.startsWith('image/');
+    let uploadBuffer = file.buffer;
+    let contentType = file.mimetype;
+    let fileName = file.originalname;
+
+    // Image Optimization: Convert to WebP and resize if it's an image
+    if (isImage) {
+      try {
+        uploadBuffer = await sharp(file.buffer)
+          .resize(1920, 1080, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 80 })
+          .toBuffer();
+        contentType = 'image/webp';
+        // Remove original extension and add .webp
+        const baseName = file.originalname.substring(0, file.originalname.lastIndexOf('.')) || file.originalname;
+        fileName = `${baseName}.webp`;
+      } catch (error) {
+        this.logger.error(`Sharp optimization failed: ${error.message}. Using original file.`);
+      }
+    }
+
+    const fileKey = `${folder}/${uuidv4()}-${fileName}`;
 
     try {
       await this.s3Client.send(
         new PutObjectCommand({
           Bucket: this.bucketName,
           Key: fileKey,
-          Body: file.buffer,
-          ContentType: file.mimetype,
+          Body: uploadBuffer,
+          ContentType: contentType,
         }),
       );
       this.logger.log(`File uploaded successfully: ${fileKey}`);
@@ -78,7 +100,17 @@ export class UploadService implements OnModuleInit {
   }
 
   async deleteFile(fileKey: string): Promise<void> {
-    // Implement delete logic if needed for rollback
+    try {
+      await this.s3Client.send(
+        new DeleteObjectCommand({
+          Bucket: this.bucketName,
+          Key: fileKey,
+        }),
+      );
+      this.logger.log(`File deleted successfully: ${fileKey}`);
+    } catch (error) {
+      this.logger.error(`Failed to delete file from S3: ${error.message}`, error.stack);
+    }
   }
 
   async getPresignedUrl(fileKey: string, expiresIn: number = 3600): Promise<string> {
