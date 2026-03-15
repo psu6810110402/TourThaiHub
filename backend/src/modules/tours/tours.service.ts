@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { CreateTourDto } from './dto/create-tour.dto';
 import { UpdateTourDto } from './dto/update-tour.dto';
 import { UploadService } from '../upload/upload.service';
+import { ConfigService } from '@nestjs/config';
 import { RedisService } from '../../shared/redis/redis.service';
 
 interface FindAllOptions {
@@ -29,6 +30,7 @@ export class ToursService {
     private prisma: PrismaService,
     private uploadService: UploadService,
     private redis: RedisService,
+    private configService: ConfigService,
   ) { }
 
   // ── P2: Redis Cached Tour List + P5: Pagination ──
@@ -138,7 +140,8 @@ export class ToursService {
           ? tour.reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
           : 0;
       const { reviews: _reviews, _count, ...rest } = tour;
-      return { ...rest, reviewCount, averageRating: Math.round(avgRating * 10) / 10 };
+      const images = (Array.isArray(rest.images) ? rest.images : []).map(img => this.uploadService.getPublicUrl(img as string));
+      return { ...rest, images, reviewCount, averageRating: Math.round(avgRating * 10) / 10 };
     });
 
     const result = {
@@ -195,8 +198,10 @@ export class ToursService {
         ? tour.reviews.reduce((sum, r) => sum + r.rating, 0) / reviewCount
         : 0;
       const { reviews: _reviews, _count, ...rest } = tour;
+      const images = (Array.isArray(rest.images) ? rest.images : []).map(img => this.uploadService.getPublicUrl(img as string));
       return {
         ...rest,
+        images,
         totalBookings,
         reviewCount,
         averageRating: Math.round(avgRating * 10) / 10,
@@ -250,8 +255,10 @@ export class ToursService {
       : 0;
 
     const { reviews: _reviews, _count, ...rest } = tour;
+    const images = (Array.isArray(rest.images) ? rest.images : []).map(img => this.uploadService.getPublicUrl(img as string));
     const result = {
       ...rest,
+      images,
       reviewCount,
       averageRating: Math.round(avgRating * 10) / 10
     };
@@ -396,7 +403,7 @@ export class ToursService {
 
     const result = await this.prisma.tour.update({
       where: { id: tourId },
-      data: { images: JSON.stringify(allImages) },
+      data: { images: allImages },
     });
 
     await this.invalidateTourCache(tourId);
@@ -414,12 +421,22 @@ export class ToursService {
       ? (typeof tour.images === 'string' ? JSON.parse(tour.images as string) : tour.images as string[])
       : [];
 
-    // Filter out removed images
+    // 1. Delete from S3
+    for (const url of imageUrls) {
+      const key = this.uploadService.extractKeyFromUrl(url);
+      if (key) {
+        await this.uploadService.deleteFile(key).catch(err => 
+          this.logger.warn(`Failed to delete S3 file ${key}: ${err.message}`)
+        );
+      }
+    }
+
+    // 2. Update DB
     const remainingImages = existingImages.filter((img) => !imageUrls.includes(img));
 
     const result = await this.prisma.tour.update({
       where: { id: tourId },
-      data: { images: JSON.stringify(remainingImages) },
+      data: { images: remainingImages },
     });
 
     await this.invalidateTourCache(tourId);

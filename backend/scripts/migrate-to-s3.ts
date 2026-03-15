@@ -56,7 +56,12 @@ async function migrate() {
 
   // 1. Migrate User Avatars
   const users = await prisma.user.findMany({
-    where: { avatar: { not: null, not: { contains: 'http' } } }
+    where: {
+      AND: [
+        { avatar: { not: null } },
+        { avatar: { not: { contains: 'http' } } }
+      ]
+    }
   });
 
   for (const user of users) {
@@ -104,7 +109,12 @@ async function migrate() {
 
   // 3. Migrate Booking Payment Slips
   const bookings = await prisma.booking.findMany({
-    where: { paymentSlipKey: { not: null, not: { startsWith: 'payments/' } } }
+    where: {
+      AND: [
+        { paymentSlipKey: { not: null } },
+        { paymentSlipKey: { not: { startsWith: 'payments/' } } }
+      ]
+    }
   });
 
   for (const booking of bookings) {

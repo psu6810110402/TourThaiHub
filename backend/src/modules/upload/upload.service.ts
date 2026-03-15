@@ -125,4 +125,48 @@ export class UploadService implements OnModuleInit {
       throw error;
     }
   }
+
+  getPublicUrl(fileKey: string): string {
+    if (!fileKey) return '';
+    if (fileKey.startsWith('http')) return fileKey;
+
+    const endpoint = this.configService.get('AWS_S3_ENDPOINT');
+    if (endpoint && (endpoint.includes('localhost') || endpoint.includes('127.0.0.1'))) {
+      // LocalStack/MinIO format: http://localhost:4566/bucket/key
+      return `${endpoint.replace(/\/$/, '')}/${this.bucketName}/${fileKey}`;
+    }
+
+    // Standard S3 format: https://bucket.s3.region.amazonaws.com/key
+    const region = this.configService.get('AWS_REGION') || 'ap-southeast-1';
+    return `https://${this.bucketName}.s3.${region}.amazonaws.com/${fileKey}`;
+  }
+
+  extractKeyFromUrl(url: string): string {
+    if (!url) return '';
+    if (!url.startsWith('http')) return url; // Already a key
+
+    try {
+      const urlObj = new URL(url);
+      let key = decodeURIComponent(urlObj.pathname);
+      
+      // Remove leading slash
+      if (key.startsWith('/')) {
+        key = key.substring(1);
+      }
+
+      // If it's a path-style URL (e.g. http://localhost:4566/bucket/key), remove bucket name
+      if (key.startsWith(`${this.bucketName}/`)) {
+        key = key.replace(`${this.bucketName}/`, '');
+      }
+
+      return key;
+    } catch (e) {
+      // Fallback for malformed URLs: take everything after the host
+      const parts = url.split('/');
+      if (parts.length > 3) {
+        return parts.slice(3).join('/');
+      }
+      return url;
+    }
+  }
 }

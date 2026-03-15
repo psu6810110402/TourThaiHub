@@ -383,7 +383,7 @@ export class BookingsService {
    * ดึงรายการ Booking สำหรับ User คนปัจจุบัน
    */
   async findMyBookings(userId: string) {
-    return this.prisma.booking.findMany({
+    const bookings = await this.prisma.booking.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
       include: {
@@ -396,6 +396,17 @@ export class BookingsService {
         },
       },
     });
+
+    return bookings.map(b => ({
+      ...b,
+      schedule: {
+        ...b.schedule,
+        tour: {
+          ...b.schedule.tour,
+          images: (Array.isArray(b.schedule.tour.images) ? b.schedule.tour.images : []).map(img => this.uploadService.getPublicUrl(img as string))
+        }
+      }
+    }));
   }
 
   /**
@@ -420,11 +431,24 @@ export class BookingsService {
       throw new ConflictException('ไม่พบข้อมูลการจองนี้');
     }
 
-    if (role !== 'ADMIN' && booking.userId !== userId) {
-      throw new ConflictException('คุณไม่มีสิทธิ์เข้าถึงข้อมูลการจองนี้');
+    const result = {
+      ...booking,
+      schedule: {
+        ...booking.schedule,
+        tour: {
+          ...booking.schedule.tour,
+          images: (Array.isArray(booking.schedule.tour.images) ? booking.schedule.tour.images : []).map(img => this.uploadService.getPublicUrl(img as string))
+        }
+      }
+    };
+
+    if (booking.paymentSlipKey) {
+      if (role === 'ADMIN' || booking.userId === userId) {
+        (result as any).paymentSlipUrl = await this.uploadService.getPresignedUrl(booking.paymentSlipKey);
+      }
     }
 
-    return booking;
+    return result;
   }
 
   // ─── Customer Cancel ───
