@@ -269,7 +269,7 @@ export class ToursService {
     const uploadedImages: string[] = [];
     if (files && files.length > 0) {
       for (const file of files) {
-        const key = await this.uploadService.uploadFile(file);
+        const key = await this.uploadService.uploadFile(file, 'tours');
         uploadedImages.push(key);
       }
     }
@@ -383,7 +383,7 @@ export class ToursService {
     // Upload new files
     const newUrls: string[] = [];
     for (const file of files) {
-      const url = await this.uploadService.uploadFile(file);
+      const url = await this.uploadService.uploadFile(file, 'tours');
       newUrls.push(url);
     }
 

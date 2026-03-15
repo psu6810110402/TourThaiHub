@@ -1,4 +1,5 @@
-import { Controller, Get, Param, Patch, Body, Delete, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Param, Patch, Body, Delete, UseGuards, Req, Post, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -36,6 +37,17 @@ export class UsersController {
   ) {
     await this.usersService.changePassword(req.user.userId, changePasswordDto);
     return { message: 'Password changed successfully' };
+  }
+
+  @Post('me/avatar')
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(FileInterceptor('avatar'))
+  async updateAvatar(
+    @Req() req: AuthenticatedRequest,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    const avatarUrl = await this.usersService.updateAvatar(req.user.userId, file);
+    return { message: 'Avatar updated successfully', url: avatarUrl };
   }
 
   @Get()

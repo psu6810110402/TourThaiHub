@@ -2,10 +2,14 @@ import { Injectable, BadRequestException, NotFoundException } from '@nestjs/comm
 import { UpdateUserDto, UpdateUserProfileDto, ChangePasswordDto, UpdateUserRoleDto } from './users.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
+import { UploadService } from '../upload/upload.service';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly uploadService: UploadService,
+  ) { }
 
   async findAll() {
     return this.prisma.user.findMany({
@@ -101,6 +105,30 @@ export class UsersService {
     });
 
     return { success: true };
+  }
+
+  async updateAvatar(id: string, file: Express.Multer.File) {
+    if (!file) throw new BadRequestException('No file uploaded');
+
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) throw new NotFoundException('User not found');
+
+    // 1. Upload to S3 in avatars folder
+    const avatarKey = await this.uploadService.uploadFile(file, 'avatars');
+
+    // 2. Delete old avatar if it exists in S3 (optional, depends if we store keys or URLs)
+    // For now we assume we store the key/URL in the 'avatar' field.
+    if (user.avatar && !user.avatar.includes('googleusercontent.com')) {
+      await this.uploadService.deleteFile(user.avatar);
+    }
+
+    // 3. Update DB
+    await this.prisma.user.update({
+      where: { id },
+      data: { avatar: avatarKey }
+    });
+
+    return avatarKey;
   }
 
   async remove(id: string) {

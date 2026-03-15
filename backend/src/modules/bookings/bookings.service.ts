@@ -636,7 +636,7 @@ export class BookingsService {
     file: Express.Multer.File,
   ) {
     // 1. Upload to S3
-    const slipKey = await this.uploadService.uploadFile(file);
+    const slipKey = await this.uploadService.uploadFile(file, 'payments');
 
     // 2. Get booking for net price (for OCR comparison)
     const booking = await this.prisma.booking.findFirst({
