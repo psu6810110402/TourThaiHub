@@ -17,6 +17,19 @@ export class PromotionsService {
     });
   }
 
+  async findActive() {
+    const now = new Date();
+    return this.prisma.promotion.findMany({
+      where: {
+        isActive: true,
+        deletedAt: null,
+        startDate: { lte: now },
+        endDate: { gte: now },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   async create(data: CreatePromotionDto) {
     // Check for duplicate code
     const existing = await this.prisma.promotion.findUnique({

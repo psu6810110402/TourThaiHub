@@ -105,4 +105,12 @@ export const bookingsApi = {
   },
 };
 
+// ── Promotions API ──
+export const promotionsApi = {
+  getActive: async () => {
+    const response = await api.get('/promotions/active');
+    return response.data;
+  },
+};
+
 export default api;

@@ -9,14 +9,19 @@ import { Roles } from '../auth/roles.decorator';
 import { Role } from '@prisma/client';
 
 @Controller('promotions')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.ADMIN)
 export class PromotionsController {
   constructor(private readonly promotionsService: PromotionsService) { }
 
   @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
   findAll() {
     return this.promotionsService.findAll();
+  }
+
+  @Get('active')
+  findActive() {
+    return this.promotionsService.findActive();
   }
   // เพิ่มโค้ดส่วนลดมาล่ะ
   @Get('validate/:code')
