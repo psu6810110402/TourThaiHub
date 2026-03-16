@@ -80,7 +80,7 @@ async function main() {
             tourNameSnapshot: tour.name,
             pricePerPersonSnapshot: pricePerPerson,
             scheduleDateSnapshot: schedule.startDate || future(7),
-            contactName: `${customer.firstName} ${customer.lastName}`,
+            contactName: `${customer.firstName} ${customer.lastName || ''}`.trim(),
             contactPhone: customer.phone || '0812345678',
             contactEmail: customer.email,
             totalPeople: totalPeople,
@@ -98,8 +98,8 @@ async function main() {
 
         // Add Attendees
         for (let j = 0; j < totalPeople; j++) {
-          let fName = customer.firstName;
-          let lName = customer.lastName;
+          let fName: string = (customer.firstName || 'Guest') as string;
+          let lName: string = (customer.lastName || '') as string;
 
           if (j > 0) {
             fName = firstNames[Math.floor(Math.random() * firstNames.length)];
