@@ -94,6 +94,7 @@ export class BookingsController {
     @Query('paymentStatus') paymentStatus?: PaymentStatus,
     @Query('search') search?: string,
     @Query('tourId') tourId?: string,
+    @Query('scheduleId') scheduleId?: string,
     @Query('todayOnly') todayOnly?: string,
   ) {
     return this.bookingsService.findAllAdmin({
@@ -103,6 +104,7 @@ export class BookingsController {
       paymentStatus,
       search,
       tourId,
+      scheduleId,
       todayOnly: todayOnly === 'true',
     });
   }
