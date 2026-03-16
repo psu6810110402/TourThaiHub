@@ -141,7 +141,7 @@ export class ToursService {
           : 0;
       const { reviews: _reviews, _count, ...rest } = tour;
       const images = (Array.isArray(rest.images) ? rest.images : []).map(img => this.uploadService.getPublicUrl(img as string));
-      return { ...rest, images, reviewCount, averageRating: Math.round(avgRating * 10) / 10 };
+      return { ...rest, images, reviewCount, averageRating: Math.min(5, Math.round(avgRating * 10) / 10) };
     });
 
     const result = {
@@ -204,7 +204,7 @@ export class ToursService {
         images,
         totalBookings,
         reviewCount,
-        averageRating: Math.round(avgRating * 10) / 10,
+        averageRating: Math.min(5, Math.round(avgRating * 10) / 10),
       };
     });
 
@@ -260,7 +260,7 @@ export class ToursService {
       ...rest,
       images,
       reviewCount,
-      averageRating: Math.round(avgRating * 10) / 10
+      averageRating: Math.min(5, Math.round(avgRating * 10) / 10)
     };
 
     // Cache (TTL 60s)

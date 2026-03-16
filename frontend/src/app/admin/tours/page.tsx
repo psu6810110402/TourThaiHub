@@ -33,6 +33,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { CATEGORIES } from "@/lib/thai-provinces";
+import ScheduleManager from "@/components/features/admin/ScheduleManager";
 
 export default function AdminToursPage() {
   const queryClient = useQueryClient();
@@ -63,8 +64,20 @@ export default function AdminToursPage() {
     type: "info",
   });
 
-  const [addScheduleFor, setAddScheduleFor] = useState<any | null>(null);
+  const toggleStatusMutation = useMutation({
+    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
+      return adminApi.updateTour(id, { isActive });
+    },
+    onSuccess: () => {
+      toast.success("อัปเดตสถานะสำเร็จ");
+      queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
+    },
+    onError: (err: any) => {
+      toast.error(err.response?.data?.message || "อัปเดตสถานะไม่สำเร็จ");
+    },
+  });
 
+  const [addScheduleFor, setAddScheduleFor] = useState<any | null>(null);
   const [customerListFor, setCustomerListFor] = useState<any | null>(null);
   const [expandedTour, setExpandedTour] = useState<string | null>(null);
   const [tourSearch, setTourSearch] = useState("");
@@ -232,20 +245,16 @@ export default function AdminToursPage() {
     }
   };
 
-  const fetchCustomerList = async (schedule: any, tourName: string) => {
+  const fetchCustomerList = async (sch: any, tourName: string) => {
     try {
-      const data = await adminApi.getScheduleAttendees(schedule.id, {
-        limit: 50,
-      });
+      const response = await adminApi.getScheduleAttendees(sch.id);
       setCustomerListFor({
-        ...schedule,
+        ...sch,
         tourName,
-        customers: data?.data || [],
+        customers: response.data || [],
       });
-      setExpandedBooking(null);
-      setEditingAttendee(null);
-    } catch {
-      toast.error("โหลดรายชื่อลูกค้าล้มเหลว");
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || "ไม่สามารถดึงข้อมูลลูกค้าได้");
     }
   };
 
@@ -254,12 +263,12 @@ export default function AdminToursPage() {
       await adminApi.updateAttendee(attendeeId, editForm);
       toast.success("บันทึกข้อมูลสำเร็จ");
       setEditingAttendee(null);
-      // Refresh the customer list
+      // Refresh the list
       if (customerListFor) {
         fetchCustomerList(customerListFor, customerListFor.tourName);
       }
     } catch (err: any) {
-      toast.error(err.response?.data?.message || "บันทึกไม่สำเร็จ");
+      toast.error(err.response?.data?.message || "ไม่สามารถบันทึกข้อมูลได้");
     }
   };
 
@@ -386,8 +395,30 @@ export default function AdminToursPage() {
                   </div>
 
                   {/* Action buttons */}
-                  <div className="flex items-center gap-1">
-                    <div className="flex items-center gap-2 px-8">
+                  <div className="flex items-center gap-3 px-8">
+                    {/* Status Toggle (Merged from main with premium style) */}
+                    <button
+                      onClick={() => toggleStatusMutation.mutate({ 
+                        id: tour.id, 
+                        isActive: !tour.isActive 
+                      })}
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-full transition-all border ${
+                        tour.isActive 
+                          ? 'bg-emerald-50 border-emerald-100 text-emerald-600 shadow-sm' 
+                          : 'bg-slate-50 border-slate-200 text-slate-400'
+                      }`}
+                      title={tour.isActive ? "ปิดการจำหน่าย" : "เปิดการจำหน่าย"}
+                    >
+                      <div className={`w-2 h-2 rounded-full ${tour.isActive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
+                      <span className="text-[10px] font-black uppercase tracking-widest">
+                        {tour.isActive ? "ONLINE" : "HIDDEN"}
+                      </span>
+                    </button>
+
+                    <div className="w-px h-6 bg-slate-100 mx-1" />
+
+                    <div className="flex items-center gap-2">
+                       {/* Action buttons from feat/admin-ux-rebuild */}
                       <button
                         onClick={() =>
                           setExpandedTour(
@@ -471,17 +502,23 @@ export default function AdminToursPage() {
                 </div>
 
                 {/* ── Expanded: Schedule List ──────────────── */}
-                {expandedTour === tour.id && (
-                  <div className="px-6 pb-6">
-                    <div className="bg-slate-50/80 backdrop-blur-sm rounded-[2rem] p-6 space-y-3 border border-slate-100">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="text-sm font-bold text-slate-700 flex items-center gap-2">
-                          <Calendar className="w-4 h-4" /> รอบการเดินทาง
-                        </h4>
+                <AnimatePresence>
+                  {expandedTour === tour.id && (
+                    <motion.div 
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="px-8 pb-10">
+                        <div className="bg-slate-50/50 backdrop-blur-xl rounded-[3rem] p-8 border border-slate-100 shadow-inner">
+                          <ScheduleManager tourId={tour.id} tourName={tour.name} />
+                        </div>
                       </div>
 
                       {tour.schedules?.length > 0 ? (
-                        tour.schedules.map((sch: any) => (
+                        <div className="px-8 pb-8 space-y-3">
+                        {tour.schedules.map((sch: any) => (
                           <div
                             key={sch.id}
                             className="flex justify-between items-center bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300"
@@ -613,16 +650,17 @@ export default function AdminToursPage() {
                               )}
                             </div>
                           </div>
-                        ))
+                        ))}
+                        </div>
                       ) : (
-                        <p className="text-sm text-slate-400 italic text-center py-4">
+                        <p className="text-sm text-slate-400 italic text-center py-10">
                           ยังไม่มีรอบ — คลิกปุ่ม{" "}
-                          <Calendar className="w-4 h-4 inline" /> เพื่อเพิ่ม
+                          <Calendar className="w-4 h-4 inline" /> ด้านบนเพื่อเพิ่มรอบใหม่
                         </p>
                       )}
-                    </div>
-                  </div>
-                )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             ))}
           </div>

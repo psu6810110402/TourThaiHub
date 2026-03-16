@@ -1030,9 +1030,10 @@ export class BookingsService {
     paymentStatus?: PaymentStatus;
     search?: string;
     tourId?: string;
+    scheduleId?: string;
     todayOnly?: boolean;
   }) {
-    const { page, limit, status, paymentStatus, search, tourId, todayOnly } = params;
+    const { page, limit, status, paymentStatus, search, tourId, scheduleId, todayOnly } = params;
     const skip = (page - 1) * limit;
 
     const todayStart = new Date();
@@ -1045,6 +1046,7 @@ export class BookingsService {
       ...(status && { status }),
       ...(paymentStatus && { paymentStatus }),
       ...(tourId && { schedule: { tourId } }),
+      ...(scheduleId && { scheduleId }),
       ...(todayOnly && {
         createdAt: {
           gte: todayStart,
