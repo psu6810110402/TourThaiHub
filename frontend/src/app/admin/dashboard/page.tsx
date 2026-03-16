@@ -39,6 +39,7 @@ import {
   AreaChart,
   Area,
 } from "recharts";
+import { PaymentSlipModal } from "@/components/ui/PaymentSlipModal";
 
 const COLORS = ["#0D9488", "#10B981", "#3B82F6", "#F59E0B", "#EF4444"];
 
@@ -107,6 +108,8 @@ export default function AdminDashboardPage() {
     refetchInterval: 15_000,
   });
 
+  const [selectedBooking, setSelectedBooking] = useState<any | null>(null);
+
   // Mutations
   const approveMutation = useMutation({
     mutationFn: ({ bookingId, version }: { bookingId: string; version: number }) =>
@@ -115,6 +118,7 @@ export default function AdminDashboardPage() {
       toast.success("อนุมัติสำเร็จ ✅");
       queryClient.invalidateQueries({ queryKey: ["admin"] });
       setModalState(prev => ({ ...prev, isOpen: false }));
+      setSelectedBooking(null);
     },
     onError: () => toast.error("เกิดข้อผิดพลาด กรุณารีเฟรช"),
   });
@@ -126,6 +130,7 @@ export default function AdminDashboardPage() {
       toast.success("ปฏิเสธสำเร็จ");
       queryClient.invalidateQueries({ queryKey: ["admin"] });
       setModalState(prev => ({ ...prev, isOpen: false }));
+      setSelectedBooking(null);
     },
     onError: () => toast.error("เกิดข้อผิดพลาด กรุณารีเฟรช"),
   });
@@ -212,7 +217,7 @@ export default function AdminDashboardPage() {
         </div>
         <div className="bg-white border border-slate-200 px-4 py-2 rounded-2xl shadow-sm flex items-center gap-3">
           <div className="w-2 h-2 bg-emerald-500 rounded-full animate-ping" />
-          <span className="text-sm font-bold text-slate-600 uppercase tracking-widest">
+          <span className="text-sm font-bold text-slate-600 uppercase tracking-wider">
             อัปเดตล่าสุด: {kpis?.lastUpdated ? new Date(kpis.lastUpdated).toLocaleTimeString("th-TH") : "ตอนนี้"}
           </span>
         </div>
@@ -232,12 +237,12 @@ export default function AdminDashboardPage() {
                 <div className="p-3 bg-white/20 backdrop-blur-md rounded-2xl">
                   <card.icon className="w-5 h-5 text-white" />
                 </div>
-                <div className="flex items-center gap-1 text-xs font-black bg-black/10 px-2 py-1 rounded-full uppercase tracking-widest backdrop-blur-sm">
+                <div className="flex items-center gap-1 text-[10px] font-bold bg-black/10 px-2 py-1 rounded-full uppercase tracking-wider backdrop-blur-sm">
                   <ArrowUpRight className="w-3 h-3" />
                   {card.trend}
                 </div>
               </div>
-              <p className="text-white/70 text-sm font-black uppercase tracking-[0.2em] mb-1">{card.title}</p>
+              <p className="text-white/70 text-[10px] font-bold uppercase tracking-wider mb-1">{card.title}</p>
               <h3 className="text-3xl font-black truncate tracking-tight">{card.value}</h3>
             </div>
           </motion.div>
@@ -252,11 +257,11 @@ export default function AdminDashboardPage() {
               <h3 className="text-2xl font-black text-slate-900 flex items-center gap-3">
                 <ShieldAlert className="w-8 h-8 text-rose-500 animate-pulse" />
                 รายการรอตรวจสอบสลิป
-                <span className="bg-rose-50 text-rose-600 text-sm uppercase font-black tracking-widest px-4 py-1.5 rounded-full ring-1 ring-rose-100">
+                <span className="bg-rose-50 text-rose-600 text-sm uppercase font-bold tracking-wider px-4 py-1.5 rounded-full ring-1 ring-rose-100">
                   {pendingBookings?.length || 0} รายการที่ต้องดำเนินการ
                 </span>
               </h3>
-              <p className="text-slate-400 text-sm mt-2 font-bold uppercase tracking-widest">คิวรอกดยืนยัน</p>
+              <p className="text-slate-400 text-sm mt-2 font-bold uppercase tracking-wider">คิวรอกดยืนยัน</p>
             </div>
             <Link
               href="/admin/bookings?paymentStatus=PENDING_VERIFICATION"
@@ -279,47 +284,82 @@ export default function AdminDashboardPage() {
                     exit={{ opacity: 0, scale: 0.95 }}
                     className="group p-6 bg-slate-50 border border-slate-100 rounded-[2rem] hover:bg-white hover:border-teal-200 hover:shadow-2xl hover:shadow-teal-500/10 transition-all"
                   >
-                    <div className="flex flex-col md:flex-row md:items-center gap-6">
-                      <div className="w-16 h-16 bg-white rounded-2xl shadow-sm flex items-center justify-center text-3xl border border-slate-100 shrink-0 group-hover:scale-105 transition-transform duration-500">
-                        {getAvatarEmoji(booking.user?.firstName || booking.contactName)}
+                    <div className="flex flex-col xl:flex-row xl:items-center gap-8">
+                      {/* Avatar & Slip Preview */}
+                      <div className="flex gap-4 shrink-0">
+                        <div className="w-20 h-20 bg-white rounded-3xl shadow-sm flex items-center justify-center text-4xl border border-slate-100 shrink-0 group-hover:scale-105 transition-transform duration-500">
+                          {getAvatarEmoji(booking.user?.firstName || booking.contactName)}
+                        </div>
+                        
+                        {booking.paymentSlipUrl ? (
+                          <div 
+                            className="relative w-20 h-20 rounded-3xl overflow-hidden border-2 border-white shadow-md group-hover:rotate-3 transition-transform cursor-zoom-in" 
+                            onClick={() => setSelectedBooking(booking)}
+                          >
+                            <img src={booking.paymentSlipUrl} className="w-full h-full object-cover" alt="Slip" />
+                            <div className="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                              <ArrowUpRight className="w-5 h-5 text-white" />
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="w-20 h-20 rounded-3xl border-2 border-dashed border-slate-200 flex flex-col items-center justify-center bg-slate-100/30">
+                            <CreditCard className="w-5 h-5 text-slate-300" />
+                            <span className="text-[8px] font-black text-slate-400 mt-1 uppercase tracking-tighter">รอสลิป</span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-3 mb-1">
-                          <p className="font-black text-lg text-slate-900 truncate">
-                            {booking.user?.firstName} {booking.user?.lastName || booking.contactName}
+                        <div className="flex items-center flex-wrap gap-3 mb-2">
+                          <p className="font-black text-xl text-slate-900 truncate">
+                            {booking.user?.firstName || booking.contactName} {booking.user?.lastName || ''}
                           </p>
-                          <span className="bg-slate-200/50 text-slate-500 text-[11px] font-black px-2 py-0.5 rounded uppercase tracking-tighter">
-                            #{booking.id.slice(-6)}
+                          <span className={`text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest ${
+                            booking.paymentStatus === 'PENDING_VERIFICATION' 
+                              ? 'bg-amber-100 text-amber-700' 
+                              : 'bg-slate-200 text-slate-600'
+                          }`}>
+                            {booking.paymentStatus === 'PENDING_VERIFICATION' ? 'ตรวจสอบสลิป' : 'รอแจ้งโอน'}
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 font-bold truncate mb-3 flex items-center gap-2">
-                          <Map className="w-3 h-3 text-teal-500" />
-                          {booking.schedule?.tour?.name || "ไม่ระบุชื่อทัวร์"}
-                        </p>
-                        <div className="flex items-center gap-4 text-xs font-black">
-                          <span className="text-slate-300 uppercase tracking-widest text-[10px]">ยอดชำระ</span>
-                          <span className="text-emerald-600 text-2xl font-black tracking-tight self-baseline">฿{(booking.totalPrice || 0).toLocaleString()}</span>
+                        
+                        <div className="space-y-1">
+                          <p className="text-sm text-slate-500 font-bold truncate flex items-center gap-2">
+                            <Map className="w-4 h-4 text-teal-500" />
+                            {booking.schedule?.tour?.name || "ไม่ระบุชื่อทัวร์"}
+                          </p>
+                          <p className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">
+                            รหัสการจอง: <span className="text-slate-900">#{booking.bookingCode}</span>
+                          </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 shrink-0">
-                        <motion.button
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
-                          onClick={() => handleApprove(booking.id, booking.version)}
-                          className="px-10 py-4 bg-slate-900 text-white text-xs font-black uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-slate-900/10 hover:bg-teal-600 transition-all"
-                        >
-                          อนุมัติ
-                        </motion.button>
-                        <motion.button
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
-                          onClick={() => handleReject(booking.id, booking.version)}
-                          className="px-8 py-4 bg-white border border-slate-200 text-slate-400 text-xs font-black uppercase tracking-[0.2em] rounded-2xl hover:border-rose-200 hover:text-rose-500 transition-all"
-                        >
-                          ปฏิเสธ
-                        </motion.button>
+                      <div className="flex items-center justify-between xl:justify-end gap-10">
+                        <div className="flex flex-col">
+                          <span className="text-slate-400 uppercase tracking-widest text-[10px] font-black mb-1 text-right xl:text-left">ยอดชำระ</span>
+                          <span className="text-emerald-600 text-3xl font-black tracking-tight leading-none">฿{(booking.netPrice || booking.totalPrice || 0).toLocaleString()}</span>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => handleApprove(booking.id, booking.version)}
+                            className="h-14 px-8 bg-slate-900 text-white text-[11px] font-black uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-slate-900/10 hover:bg-teal-600 transition-all flex items-center gap-2 group/btn"
+                          >
+                            <CheckCircle className="w-4 h-4 group-hover/btn:scale-125 transition-transform" />
+                            อนุมัติ
+                          </motion.button>
+                          <motion.button
+                            whileHover={{ scale: 1.05 }}
+                            whileTap={{ scale: 0.95 }}
+                            onClick={() => handleReject(booking.id, booking.version)}
+                            className="h-14 px-6 bg-white border border-slate-200 text-slate-400 hover:text-rose-500 hover:border-rose-200 rounded-2xl transition-all"
+                            title="ปฏิเสธ"
+                          >
+                            <XCircle className="w-5 h-5" />
+                          </motion.button>
+                        </div>
                       </div>
                     </div>
                   </motion.div>
@@ -346,8 +386,8 @@ export default function AdminDashboardPage() {
         <motion.div variants={itemVariants} className="bg-white border border-slate-200 rounded-[2.5rem] p-8 shadow-[0_2px_40px_rgba(0,0,0,0.02)]">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest">กราฟรายได้</h3>
-              <p className="text-xs text-slate-400 font-bold mt-1 uppercase tracking-tighter">ประสิทธิภาพย้อนหลัง 7 วัน</p>
+              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider">กราฟรายได้</h3>
+              <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase tracking-tight">ประสิทธิภาพย้อนหลัง 7 วัน</p>
             </div>
             <div className="p-2 bg-teal-50 rounded-xl text-teal-600">
               <Activity className="w-4 h-4" />
@@ -470,6 +510,22 @@ export default function AdminDashboardPage() {
         isRequired={true}
         inputPlaceholder="ระบุเหตุผลที่ปฏิเสธ (เช่น สลิปไม่ครบบางส่วน...)"
         isLoading={rejectMutation.isPending}
+      />
+      <PaymentSlipModal
+        isOpen={!!selectedBooking}
+        onClose={() => setSelectedBooking(null)}
+        booking={selectedBooking}
+        onApprove={() => {
+          if (selectedBooking) {
+            handleApprove(selectedBooking.id, selectedBooking.version);
+          }
+        }}
+        onReject={() => {
+          if (selectedBooking) {
+            handleReject(selectedBooking.id, selectedBooking.version);
+          }
+        }}
+        isLoading={approveMutation.isPending || rejectMutation.isPending}
       />
     </motion.div>
   );

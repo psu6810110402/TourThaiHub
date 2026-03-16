@@ -70,7 +70,7 @@ export function PremiumDatePicker({
   return (
     <div className={`relative flex flex-col gap-2 ${className}`} ref={containerRef}>
       {label && (
-        <label className="text-sm font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
+        <label className="text-sm font-bold text-slate-500 uppercase tracking-wider ml-1 flex items-center gap-2">
           <CalendarIcon className="w-3.5 h-3.5" />
           {label}
         </label>
@@ -118,7 +118,7 @@ export function PremiumDatePicker({
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <div className="font-black text-slate-700 text-[15px]">
+              <div className="font-bold text-slate-700 text-[15px]">
                 {thMonths[currentMonth.getMonth()]} {currentMonth.getFullYear() + 543}
               </div>
 
@@ -137,7 +137,7 @@ export function PremiumDatePicker({
             {/* Days Header */}
             <div className="grid grid-cols-7 gap-1 mb-2">
               {thDays.map(day => (
-                <div key={day} className="text-center text-[11px] font-black text-slate-300 uppercase py-1">
+                <div key={day} className="text-center text-[10px] font-bold text-slate-300 uppercase py-1">
                   {day}
                 </div>
               ))}

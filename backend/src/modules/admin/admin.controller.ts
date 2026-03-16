@@ -53,6 +53,12 @@ export class AdminController {
     return this.adminService.getPromotionFunnel();
   }
 
+  @Get('notifications')
+  @Roles(Role.ADMIN)
+  async getNotifications() {
+    return this.adminService.getNotifications();
+  }
+
   // ── Audit Logs ────────────────────────────────────────────
   @Get('audit-logs')
   @Roles(Role.ADMIN)

@@ -1,14 +1,25 @@
 // frontend/src/components/layout/NotificationBell.tsx
 'use client';
 
-import { Bell, ShieldCheck, ShoppingCart, MessageSquare, Clock, CheckCircle2 } from 'lucide-react';
+import { Bell, ShieldCheck, ShoppingCart, MessageSquare, Clock, CheckCircle2, Loader2 } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useQuery } from '@tanstack/react-query';
+import { adminApi } from '@/lib/admin.api';
+import { formatDistanceToNow } from 'date-fns';
+import { th } from 'date-fns/locale';
 
 export function NotificationBell() {
-    const [hasUnread, setHasUnread] = useState(true);
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
+
+    const { data: notifications = [], isLoading, refetch } = useQuery({
+        queryKey: ['admin', 'notifications'],
+        queryFn: () => adminApi.getNotifications(),
+        refetchInterval: 30000, // Refetch every 30 seconds
+    });
+
+    const hasUnread = notifications.length > 0;
 
     // Click outside handler
     useEffect(() => {
@@ -21,39 +32,23 @@ export function NotificationBell() {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Mock data for Admin Context
-    const notifications = [
-        { 
-            id: 1, 
-            type: 'BOOKING', 
-            title: 'จองใหม่: BK-9281', 
-            message: 'ลูกค้า คุณวิภาดา จองทัวร์หมู่เกาะสิมิลัน 4 ท่าน', 
-            time: '2 นาทีที่แล้ว',
-            unread: true,
-            icon: ShoppingCart,
-            color: 'bg-teal-500'
-        },
-        { 
-            id: 2, 
-            type: 'PAYMENT', 
-            title: 'แจ้งโอนเงิน', 
-            message: 'รหัสจอง BK-8820 ส่งหลักฐานการโอนเงินแล้ว กรุณาตรวจสอบ', 
-            time: '12 นาทีที่แล้ว',
-            unread: true,
-            icon: ShieldCheck,
-            color: 'bg-indigo-500'
-        },
-        { 
-            id: 3, 
-            type: 'MESSAGE', 
-            title: 'ข้อความใหม่', 
-            message: 'คุณสมศักดิ์ ถามเรื่องแพ็คเกจทัวร์เชียงใหม่ 3 วัน 2 คืน', 
-            time: '1 ชั่วโมงที่แล้ว',
-            unread: false,
-            icon: MessageSquare,
-            color: 'bg-amber-500'
-        },
-    ];
+    const getIcon = (type: string) => {
+        switch (type) {
+            case 'BOOKING': return ShoppingCart;
+            case 'PAYMENT': return ShieldCheck;
+            case 'MESSAGE': return MessageSquare;
+            default: return Bell;
+        }
+    };
+
+    const getColor = (type: string) => {
+        switch (type) {
+            case 'BOOKING': return 'bg-teal-500';
+            case 'PAYMENT': return 'bg-indigo-500';
+            case 'MESSAGE': return 'bg-amber-500';
+            default: return 'bg-slate-500';
+        }
+    };
 
     return (
         <div className="relative" ref={dropdownRef}>
@@ -62,7 +57,6 @@ export function NotificationBell() {
                 whileTap={{ scale: 0.95 }}
                 onClick={() => {
                     setIsOpen(!isOpen);
-                    if (hasUnread) setHasUnread(false);
                 }}
                 className={`p-2.5 rounded-2xl transition-all relative ${
                     isOpen 
@@ -89,52 +83,59 @@ export function NotificationBell() {
                             <div>
                                 <h3 className="text-lg font-black text-slate-900 tracking-tight">การแจ้งเตือน</h3>
                                 <p className="text-[10px] uppercase font-bold text-slate-400 tracking-widest mt-0.5">
-                                    คุณมี {notifications.filter(n => n.unread).length} รายการใหม่
+                                    คุณมี {notifications.length} รายการใหม่
                                 </p>
                             </div>
-                            <button className="text-[11px] font-black text-teal-600 hover:text-teal-700 bg-teal-50 px-3 py-1.5 rounded-full transition-colors uppercase tracking-tight">
-                                อ่านทั้งหมด
+                            <button 
+                                onClick={() => refetch()}
+                                className="p-2 hover:bg-slate-100 rounded-full transition-colors"
+                            >
+                                <Loader2 className={`w-4 h-4 text-slate-400 ${isLoading ? 'animate-spin' : ''}`} />
                             </button>
                         </div>
 
                         {/* List */}
                         <div className="max-h-[420px] overflow-y-auto custom-scrollbar px-2 py-2">
                             {notifications.length > 0 ? (
-                                notifications.map((notif) => (
-                                    <div 
-                                        key={notif.id} 
-                                        onClick={() => {
-                                            if (notif.type === 'BOOKING' || notif.type === 'PAYMENT') {
-                                                window.location.href = '/admin/bookings';
-                                            } else if (notif.type === 'MESSAGE') {
-                                                window.location.href = '/admin/contacts';
-                                            }
-                                            setIsOpen(false);
-                                        }}
-                                        className={`p-4 rounded-3xl mb-1 flex gap-4 transition-all cursor-pointer group hover:bg-slate-50 relative ${
-                                            notif.unread ? 'bg-teal-50/30' : ''
-                                        }`}
-                                    >
-                                        <div className={`w-12 h-12 shrink-0 rounded-2xl ${notif.color} flex items-center justify-center text-white shadow-lg shadow-${notif.color.split('-')[1]}-200/50 group-hover:scale-110 transition-transform`}>
-                                            <notif.icon className="w-6 h-6" />
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex justify-between items-start mb-1">
-                                                <h4 className={`text-sm font-black truncate pr-4 ${notif.unread ? 'text-slate-900' : 'text-slate-600'}`}>
-                                                    {notif.title}
-                                                </h4>
-                                                {notif.unread && <div className="w-2 h-2 rounded-full bg-teal-500 mt-1.5 shrink-0" />}
+                                notifications.map((notif: any) => {
+                                    const Icon = getIcon(notif.type);
+                                    const colorClass = getColor(notif.type);
+                                    return (
+                                        <div 
+                                            key={notif.id} 
+                                            onClick={() => {
+                                                if (notif.type === 'BOOKING' || notif.type === 'PAYMENT') {
+                                                    window.location.href = '/admin/bookings';
+                                                } else if (notif.type === 'MESSAGE') {
+                                                    window.location.href = '/admin/contacts';
+                                                }
+                                                setIsOpen(false);
+                                            }}
+                                            className={`p-4 rounded-3xl mb-1 flex gap-4 transition-all cursor-pointer group hover:bg-slate-50 relative ${
+                                                notif.unread ? 'bg-teal-50/30' : ''
+                                            }`}
+                                        >
+                                            <div className={`w-12 h-12 shrink-0 rounded-2xl ${colorClass} flex items-center justify-center text-white shadow-lg group-hover:scale-110 transition-transform`}>
+                                                <Icon className="w-6 h-6" />
                                             </div>
-                                            <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">
-                                                {notif.message}
-                                            </p>
-                                            <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-tight">
-                                                <Clock className="w-3 h-3" />
-                                                {notif.time}
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex justify-between items-start mb-1">
+                                                    <h4 className={`text-sm font-black truncate pr-4 ${notif.unread ? 'text-slate-900' : 'text-slate-600'}`}>
+                                                        {notif.title}
+                                                    </h4>
+                                                    {notif.unread && <div className="w-2 h-2 rounded-full bg-teal-500 mt-1.5 shrink-0" />}
+                                                </div>
+                                                <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">
+                                                    {notif.message}
+                                                </p>
+                                                <div className="flex items-center gap-1.5 mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-tight">
+                                                    <Clock className="w-3 h-3" />
+                                                    {formatDistanceToNow(new Date(notif.time), { addSuffix: true, locale: th })}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-                                ))
+                                    );
+                                })
                             ) : (
                                 <div className="py-20 flex flex-col items-center justify-center text-slate-300">
                                     <CheckCircle2 className="w-12 h-12 mb-3 opacity-20" />

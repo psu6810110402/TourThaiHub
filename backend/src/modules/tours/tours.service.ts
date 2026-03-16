@@ -19,6 +19,7 @@ interface FindAllOptions {
   startTime?: string;
   endDate?: string;
   all?: boolean;
+  type?: string;
 }
 
 @Injectable()
@@ -44,11 +45,12 @@ export class ToursService {
       search,
       maxPrice,
       sortBy = 'newest',
-      all = false
+      all = false,
+      type
     } = options;
 
     // Build cache key from query params
-    const cacheKey = `tours:list:${page}:${limit}:${category || ''}:${region || ''}:${province || ''}:${search || ''}:${maxPrice || ''}:${sortBy}:${all}`;
+    const cacheKey = `tours:list:${page}:${limit}:${category || ''}:${region || ''}:${province || ''}:${search || ''}:${maxPrice || ''}:${sortBy}:${all}:${type || ''}`;
 
     // Try Redis cache first
     const cached = await this.redis.get(cacheKey).catch(() => null);
@@ -86,6 +88,10 @@ export class ToursService {
         { description: { contains: search } },
         { location: { contains: search } },
       ];
+    }
+
+    if (type && type !== 'ทั้งหมด') {
+      where.type = type as any;
     }
 
     // Build orderBy
@@ -358,7 +364,11 @@ export class ToursService {
     if (highlights) updateData.highlights = highlights;
     if (included) updateData.included = included;
     if (excluded) updateData.excluded = excluded;
-    if (images) updateData.images = images;
+    
+    // Sanitize image list if provided: convert URLs back to keys to prevent DB pollution
+    if (images && Array.isArray(images)) {
+      updateData.images = images.map(img => this.uploadService.extractKeyFromUrl(img));
+    }
 
     // Handle Dates safely
     if (startDate !== undefined) {
@@ -432,7 +442,8 @@ export class ToursService {
     }
 
     // 2. Update DB
-    const remainingImages = existingImages.filter((img) => !imageUrls.includes(img));
+    const inputKeys = imageUrls.map(url => this.uploadService.extractKeyFromUrl(url));
+    const remainingImages = existingImages.filter((img) => !inputKeys.includes(img));
 
     const result = await this.prisma.tour.update({
       where: { id: tourId },

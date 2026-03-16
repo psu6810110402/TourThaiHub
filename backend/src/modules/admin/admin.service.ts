@@ -373,4 +373,72 @@ export class AdminService {
     // Hard delete if unused
     return this.prisma.allergy.delete({ where: { id } });
   }
+
+  async getNotifications() {
+    const limit = 5;
+    
+    // 1. Get New Bookings
+    const bookings = await this.prisma.booking.findMany({
+      where: { status: 'PENDING' },
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: { 
+        user: { select: { firstName: true, lastName: true } },
+        schedule: { include: { tour: { select: { name: true } } } }
+      }
+    });
+
+    // 2. Get Pending Payments
+    const payments = await this.prisma.booking.findMany({
+      where: { paymentStatus: 'PENDING_VERIFICATION' },
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        user: { select: { firstName: true, lastName: true } },
+      }
+    });
+
+    // 3. Get New Contact Messages
+    const contacts = await this.prisma.contactMessage.findMany({
+      where: { status: 'PENDING' },
+      take: limit,
+      orderBy: { createdAt: 'desc' },
+    });
+
+    // Consolidate into a unified notification format
+    const notifications = [
+      ...bookings.map(b => ({
+        id: `b-${b.id}`,
+        type: 'BOOKING',
+        title: `จองใหม่: ${b.bookingCode}`,
+        message: `ลูกค้า ${b.user?.firstName || 'ไม่ระบุ'} จองทัวร์ ${b.schedule?.tour?.name || ''} (${b.totalPeople} ท่าน)`,
+        time: b.createdAt,
+        unread: true,
+        entityId: b.id
+      })),
+      ...payments.map(p => ({
+        id: `p-${p.id}`,
+        type: 'PAYMENT',
+        title: 'แจ้งโอนเงิน',
+        message: `รหัสจอง ${p.bookingCode} ส่งหลักฐานการโอนเงินแล้ว กรุณาตรวจสอบ`,
+        time: p.createdAt,
+        unread: true,
+        entityId: p.id
+      })),
+      ...contacts.map(c => ({
+        id: `c-${c.id}`,
+        type: 'MESSAGE',
+        title: 'ข้อความใหม่',
+        message: `${c.firstName} ${c.lastName}: ${c.subject}`,
+        time: c.createdAt,
+        unread: true,
+        entityId: c.id
+      }))
+    ];
+
+    // Sort by time desc
+    notifications.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
+
+    return notifications.slice(0, 15);
+  }
 }

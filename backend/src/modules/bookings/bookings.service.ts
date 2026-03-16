@@ -1115,11 +1115,10 @@ export class BookingsService {
   async getPendingVerification() {
     const bookings = await this.prisma.booking.findMany({
       where: {
-        paymentStatus: PaymentStatus.PENDING_VERIFICATION,
         status: BookingStatus.PENDING,
       },
       orderBy: {
-        paymentUploadedAt: 'asc', // เก่าที่สุดก่อน
+        createdAt: 'asc', // Oldest first
       },
       include: {
         user: {
@@ -1130,6 +1129,16 @@ export class BookingsService {
             lastName: true,
           },
         },
+        schedule: {
+          include: {
+            tour: {
+              select: {
+                id: true,
+                name: true,
+              }
+            }
+          }
+        }
       },
     });
 
@@ -1148,10 +1157,7 @@ export class BookingsService {
       }),
     );
 
-    return {
-      success: true,
-      data: enhancedBookings,
-    };
+    return enhancedBookings;
   }
 
   async adminCancel(id: string, reason: string, version: number, adminId: string): Promise<void> {
