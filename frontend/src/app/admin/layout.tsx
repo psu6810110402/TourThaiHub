@@ -14,9 +14,13 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { isAuthenticated, user, isHydrating } = useAuthStore();
+  const { isAuthenticated, user, hydrate, isHydrating } = useAuthStore();
   const router = useRouter();
   const pathname = usePathname();
+
+  useEffect(() => {
+    hydrate();
+  }, [hydrate]);
 
   useEffect(() => {
     if (isHydrating) return;

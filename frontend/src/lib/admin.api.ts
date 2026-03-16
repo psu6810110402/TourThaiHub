@@ -15,7 +15,7 @@ export const adminApi = {
   },
 
   // Bookings Methods
-  getBookings: async (params?: { page?: number; limit?: number; status?: string; paymentStatus?: string; search?: string; tourId?: string; todayOnly?: boolean }) => {
+  getBookings: async (params?: { page?: number; limit?: number; status?: string; paymentStatus?: string; search?: string; tourId?: string; scheduleId?: string; todayOnly?: boolean }) => {
     const response = await api.get('/bookings/admin', { params });
     return response.data;
   },

@@ -26,7 +26,6 @@ import {
   Utensils,
   ChevronRight,
   Heart,
-  Share2,
   Star,
   Filter, // added
 } from "lucide-react";
@@ -36,6 +35,8 @@ import { useBookingStore, ScheduleDetails } from "@/stores/useBookingStore";
 import TourHero from "./TourHero";
 import { getImageUrl } from "@/lib/utils";
 import ReviewSection from "./ReviewSection";
+import { useWishlist } from "@/hooks/useWishlist";
+import { useUser } from "@/hooks/useUser";
 
 interface ItineraryItem {
   time: string;
@@ -72,6 +73,24 @@ export function TourDetails({ tour }: TourDetailsProps) {
   const initBooking = useBookingStore((state) => state.initBooking);
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+
+  const { user } = useUser();
+  const { isInWishlist, addToWishlist, removeFromWishlist, isMutating } = useWishlist();
+  const isWishlisted = isInWishlist(tour.id);
+
+  const handleWishlistClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (!user) {
+      router.push("/login?callbackUrl=" + window.location.pathname);
+      return;
+    }
+
+    if (isWishlisted) {
+      removeFromWishlist(tour.id);
+    } else {
+      addToWishlist(tour.id);
+    }
+  };
 
   // Parse all schedule dates once
   const scheduleMap = useMemo(() => {
@@ -231,11 +250,17 @@ export function TourDetails({ tour }: TourDetailsProps) {
             )}
 
             <div className="absolute top-4 right-4 flex gap-2">
-              <button className="p-2 bg-white/90 hover:bg-white rounded-full shadow-lg transition-colors text-rose-500">
-                <Heart className="w-5 h-5" />
-              </button>
-              <button className="p-2 bg-white/90 hover:bg-white rounded-full shadow-lg transition-colors text-slate-700">
-                <Share2 className="w-5 h-5" />
+              <button 
+                onClick={handleWishlistClick}
+                disabled={isMutating}
+                className={`p-3.5 rounded-full shadow-lg transition-all duration-300 backdrop-blur-md ${
+                  isWishlisted 
+                    ? "bg-rose-500 text-white" 
+                    : "bg-white/90 hover:bg-white text-rose-500"
+                } ${isMutating ? "opacity-70 cursor-not-allowed animate-heartbeat" : "active:scale-95 hover:scale-110"}`}
+                aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+              >
+                <Heart className={`w-[22px] h-[22px] ${isWishlisted ? "fill-white" : "fill-transparent"}`} />
               </button>
             </div>
           </div>

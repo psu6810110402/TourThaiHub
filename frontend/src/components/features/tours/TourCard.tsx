@@ -2,11 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { MapPin, Clock, Star, Users } from "lucide-react";
+import { MapPin, Clock, Star, Users, Heart } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { getImageUrl } from "@/lib/utils";
+import { useWishlist } from "@/hooks/useWishlist";
+import { useUser } from "@/hooks/useUser";
+import { useRouter } from "next/navigation";
 
 export interface Tour {
   id: string;
@@ -112,6 +115,28 @@ export function TourCard({ tour }: TourCardProps) {
   const rating = tour.averageRating || 0;
   const reviewCount = tour.reviewCount || 0;
 
+  const { user } = useUser();
+  const { isInWishlist, addToWishlist, removeFromWishlist, isMutating } = useWishlist();
+  const router = useRouter();
+
+  const isWishlisted = isInWishlist(tour.id);
+
+  const handleWishlistClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (!user) {
+      router.push("/login?callbackUrl=" + window.location.pathname);
+      return;
+    }
+
+    if (isWishlisted) {
+      removeFromWishlist(tour.id);
+    } else {
+      addToWishlist(tour.id);
+    }
+  };
+
   return (
     <Link
       href={`/tours/${tour.id}`}
@@ -133,9 +158,26 @@ export function TourCard({ tour }: TourCardProps) {
             }
           />
 
-          {/* Rating Badge - Top Left */}
+          {/* Wishlist Button - Top Left */}
+          <button
+            onClick={handleWishlistClick}
+            disabled={isMutating}
+            className={`absolute top-4 left-4 z-20 p-3.5 rounded-full backdrop-blur-md transition-all duration-300 shadow-md ${
+              isWishlisted 
+                ? "bg-rose-500 text-white" 
+                : "bg-white/80 text-slate-600 hover:bg-white hover:text-rose-500"
+            } ${isMutating ? "opacity-70 cursor-not-allowed animate-heartbeat" : "active:scale-95 hover:scale-110"}`}
+            aria-label={isWishlisted ? "Remove from wishlist" : "Add to wishlist"}
+          >
+            <Heart 
+              size={22} 
+              className={isWishlisted ? "fill-white" : "fill-transparent"} 
+            />
+          </button>
+
+          {/* Rating Badge - Top Left (Moved below or next) */}
           {reviewCount > 0 && (
-            <div className="absolute top-4 left-4 z-10">
+            <div className="absolute top-4 left-14 z-10">
               <div className="bg-white/95 backdrop-blur-md text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-lg shadow-sm flex items-center gap-1 border border-white/20">
                 <Star size={12} className="fill-emerald-500 text-emerald-500" />
                 <span>
