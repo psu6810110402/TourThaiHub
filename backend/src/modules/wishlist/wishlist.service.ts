@@ -41,34 +41,34 @@ export class WishlistService {
     }
 
     async addWishlist(userId: string, tourId: string) {
-        try {
-            if (!tourId) {
-                throw new BadRequestException('Tour ID is required');
-            }
+        if (!tourId) {
+            throw new BadRequestException('Tour ID is required');
+        }
 
-            // Verify tour exists
-            const tourExists = await this.prisma.tour.findUnique({
-                where: { id: tourId }
-            });
+        // Verify tour exists
+        const tourExists = await this.prisma.tour.findUnique({
+            where: { id: tourId }
+        });
 
-            if (!tourExists) {
-                throw new NotFoundException('Tour not found');
-            }
+        if (!tourExists) {
+            throw new NotFoundException('Tour not found');
+        }
 
-            // Checking duplicate guard
-            const existing = await this.prisma.wishlist.findUnique({
-                where: {
-                    userId_tourId: {
-                        userId,
-                        tourId
-                    }
+        // Check for duplicate
+        const existing = await this.prisma.wishlist.findUnique({
+            where: {
+                userId_tourId: {
+                    userId,
+                    tourId
                 }
-            });
-
-            if (existing) {
-                throw new ConflictException('Tour is already in your wishlist');
             }
+        });
 
+        if (existing) {
+            throw new ConflictException('Tour is already in your wishlist');
+        }
+
+        try {
             return await this.prisma.wishlist.create({
                 data: {
                     userId,
@@ -80,13 +80,9 @@ export class WishlistService {
                     }
                 }
             });
-        } catch (error: unknown) {
+        } catch (error) {
             console.error("ADD WISHLIST ERROR:", error);
-            // Re-throw known HttpExceptions, otherwise throw BadRequest with error message
-            if (error instanceof HttpException) throw error;
-            const message = error instanceof Error ? error.message : 'Unknown error';
-            const stack = error instanceof Error ? error.stack : '';
-            throw new BadRequestException(`Debug Error: ${message} \n ${stack}`);
+            throw new BadRequestException('Failed to add tour to wishlist');
         }
     }
 

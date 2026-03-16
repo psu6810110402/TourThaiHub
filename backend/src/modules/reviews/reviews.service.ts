@@ -11,19 +11,43 @@ export class ReviewsService {
         const existing = await this.prisma.review.findFirst({
             where: { userId, tourId }
         });
-        if (existing) throw new ConflictException('You have already reviewed this tour.');
+        if (existing) {
+            throw new ConflictException('Already_Reviewed');
+        }
 
-        // 2. Check if user actually has a CONFIRMED or COMPLETED booking for this tour
+        // 2. Check if user actually has a COMPLETED booking or a CONFIRMED one with a past start date
+        const now = new Date();
         const validBooking = await this.prisma.booking.findFirst({
             where: {
                 userId,
-                schedule: { tourId },
-                status: { in: ['CONFIRMED', 'COMPLETED'] }, // Adjust as needed
+                schedule: { 
+                    tourId,
+                    // Timezone-aware check: trip must have started or be finished
+                    // startDate <= now
+                    startDate: { lte: now }
+                },
+                status: { in: ['CONFIRMED', 'COMPLETED'] },
             }
         });
 
         if (!validBooking) {
-            throw new ConflictException('You can only review tours you have booked and confirmed.');
+            // Check if they have ANY booking for this tour to give a better message
+            const anyBooking = await this.prisma.booking.findFirst({
+                where: { userId, schedule: { tourId } },
+                include: { schedule: true }
+            });
+
+            if (!anyBooking) {
+                throw new ConflictException('No_Booking_Found');
+            }
+            if (!['CONFIRMED', 'COMPLETED'].includes(anyBooking.status)) {
+                throw new ConflictException(`Booking_Status_Invalid:${anyBooking.status}`);
+            }
+            if (anyBooking.schedule.startDate && anyBooking.schedule.startDate > now) {
+                throw new ConflictException(`Trip_Not_Started:${anyBooking.schedule.startDate.toISOString()}`);
+            }
+
+            throw new ConflictException('Review_Eligibility_Failed');
         }
 
         // 3. Create
@@ -31,7 +55,7 @@ export class ReviewsService {
             data: {
                 userId,
                 tourId,
-                rating: dto.rating,
+                rating: Math.min(5, Math.max(1, dto.rating)), // Double check cap at create
                 message: dto.message,
             }
         });
@@ -71,8 +95,9 @@ export class ReviewsService {
             starDistribution[rating] = r._count.rating;
         });
 
+        const rawAvg = aggr._avg.rating || 0;
         return {
-            averageRating: aggr._avg.rating || 0,
+            averageRating: Math.min(5, Math.round(rawAvg * 10) / 10),
             totalReviews: aggr._count.rating,
             starDistribution,
             reviews,
