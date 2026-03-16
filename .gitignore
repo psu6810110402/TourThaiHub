@@ -13,3 +13,8 @@ files.txt
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+MASTER_IMPLEMENTATION_PLAN_TH.md
+tmp-check-db.js
+tmp-check-db.ts
+tmp-list-s3.js
+tmp-check-redis.js
