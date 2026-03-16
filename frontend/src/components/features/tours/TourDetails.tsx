@@ -1,5 +1,20 @@
 "use client";
 import { useState, useMemo } from "react";
+import { 
+  format, 
+  addMonths, 
+  subMonths, 
+  startOfMonth, 
+  endOfMonth, 
+  startOfWeek, 
+  endOfWeek, 
+  isSameMonth, 
+  isSameDay, 
+  addDays, 
+  eachDayOfInterval,
+  parseISO
+} from "date-fns";
+import { th } from "date-fns/locale";
 import {
   MapPin,
   Clock,
@@ -55,43 +70,35 @@ interface TourDetailsProps {
 export function TourDetails({ tour }: TourDetailsProps) {
   const router = useRouter();
   const initBooking = useBookingStore((state) => state.initBooking);
-  const [selectedMonth, setSelectedMonth] = useState<string>("all");
+  const [currentMonth, setCurrentMonth] = useState<Date>(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
-  const availableMonths = useMemo(() => {
-    if (!tour.schedules) return [];
-    const months = new Set<string>();
+  // Parse all schedule dates once
+  const scheduleMap = useMemo(() => {
+    const map: Record<string, any[]> = {};
+    if (!tour.schedules) return map;
+    
     tour.schedules.forEach((s: any) => {
-      const d = new Date(s.startDate);
-      months.add(
-        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
-      );
+      const dateKey = format(parseISO(s.startDate), 'yyyy-MM-dd');
+      if (!map[dateKey]) map[dateKey] = [];
+      map[dateKey].push({
+        ...s,
+        availableSeats: s.availableSeats !== undefined ? s.availableSeats : s.maxSeats - (s.bookedSeats || 0)
+      });
     });
-    return Array.from(months).sort();
+    return map;
   }, [tour.schedules]);
 
-  const formatMonth = (yyyyMm: string) => {
-    const [y, m] = yyyyMm.split("-");
-    const date = new Date(parseInt(y), parseInt(m) - 1, 1);
-    return date.toLocaleDateString("th-TH", { month: "long", year: "numeric" });
-  };
+  const calendarDays = useMemo(() => {
+    const start = startOfWeek(startOfMonth(currentMonth));
+    const end = endOfWeek(endOfMonth(currentMonth));
+    return eachDayOfInterval({ start, end });
+  }, [currentMonth]);
 
-  const filteredSchedules = useMemo(() => {
-    if (!tour.schedules) return [];
-    const withSeats = tour.schedules.map((s: any) => ({
-      ...s,
-      availableSeats:
-        s.availableSeats !== undefined
-          ? s.availableSeats
-          : s.maxSeats - (s.bookedSeats || 0),
-    }));
-
-    if (selectedMonth === "all") return withSeats;
-    return withSeats.filter((s: any) => {
-      const d = new Date(s.startDate);
-      const m = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      return m === selectedMonth;
-    });
-  }, [tour.schedules, selectedMonth]);
+  const selectedSchedules = useMemo(() => {
+    if (!selectedDate) return [];
+    return scheduleMap[format(selectedDate, 'yyyy-MM-dd')] || [];
+  }, [selectedDate, scheduleMap]);
 
   // Mock itinerary if not provided for visual consistency in demo
   const displayItinerary = tour.itinerary || [
@@ -397,102 +404,151 @@ export function TourDetails({ tour }: TourDetailsProps) {
 
         {/* Sidebar */}
         <div className="lg:col-span-1">
-          <div className="sticky top-24 space-y-6">
-            <div className="glass-solid p-8 rounded-[2rem] border-0 ring-1 ring-slate-200">
-              <div className="space-y-6">
-                <div className="space-y-4 text-slate-600">
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <div className="flex items-center gap-3">
-                      <Clock className="w-5 h-5 text-emerald-500" />
-                      <span className="text-sm font-medium">ระยะเวลา</span>
+          <div className="sticky top-24 space-y-4">
+            <div className="glass-solid p-6 rounded-[2rem] border-0 ring-1 ring-slate-200">
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-2 text-slate-600">
+                  <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-2xl border border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <Clock className="w-3.5 h-3.5 text-emerald-500" />
+                      <span className="text-[10px] uppercase font-bold text-slate-400">ระยะเวลา</span>
                     </div>
-                    <span className="text-sm text-slate-900 font-semibold">
+                    <span className="text-xs text-slate-900 font-bold truncate">
                       {tour.duration || "1 วัน"}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <div className="flex items-center gap-3">
-                      <MapPin className="w-5 h-5 text-emerald-500" />
-                      <span className="text-sm font-medium">จุดหมาย</span>
+                  <div className="flex flex-col gap-1 p-3 bg-slate-50 rounded-2xl border border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <Utensils className="w-3.5 h-3.5 text-emerald-500" />
+                      <span className="text-[10px] uppercase font-bold text-slate-400">มื้ออาหาร</span>
                     </div>
-                    <span className="text-sm text-slate-900 font-semibold truncate max-w-[120px]">
-                      {tour.location}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                    <div className="flex items-center gap-3">
-                      <Utensils className="w-5 h-5 text-emerald-500" />
-                      <span className="text-sm font-medium">มื้ออาหาร</span>
-                    </div>
-                    <span className="text-sm text-slate-900 font-semibold">
+                    <span className="text-xs text-slate-900 font-bold truncate">
                       {tour.foodDetail || "ไม่รวมอาหาร"}
                     </span>
                   </div>
+                  <div className="col-span-2 flex items-center justify-between p-3 bg-slate-50 rounded-2xl border border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <MapPin className="w-3.5 h-3.5 text-emerald-500" />
+                      <span className="text-xs font-bold text-slate-500">จุดหมาย:</span>
+                      <span className="text-xs text-slate-900 font-bold truncate max-w-[150px]">
+                        {tour.location}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                      <Calendar className="w-3 h-3" /> รอบเดินทางที่เปิด
+                    <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                      <Calendar className="w-4 h-4 text-emerald-500" />
+                      เลือกวันที่ออกเดินทาง
                     </h4>
-                    {availableMonths.length > 0 && (
-                      <div className="flex items-center gap-1">
-                        <Filter className="w-3 h-3 text-slate-400" />
-                        <select
-                          value={selectedMonth}
-                          onChange={(e) => setSelectedMonth(e.target.value)}
-                          className="text-[10px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-md px-2 py-1 outline-none focus:ring-1 focus:ring-emerald-500"
-                        >
-                          <option value="all">ทุุกเดือน</option>
-                          {availableMonths.map((m) => (
-                            <option key={m} value={m}>
-                              {formatMonth(m)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    )}
                   </div>
-                  <div className="space-y-2 max-h-60 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-slate-200">
-                    {filteredSchedules && filteredSchedules.length > 0 ? (
-                      filteredSchedules.map((s: any, idx: number) => {
-                        const availableSeats =
-                          s.availableSeats !== undefined
-                            ? s.availableSeats
-                            : s.maxSeats - (s.bookedSeats || 0);
+                  
+                  {/* Premium Calendar Picker */}
+                  <div className="bg-slate-50 border border-slate-100 rounded-3xl p-4">
+                    <div className="flex items-center justify-between mb-4">
+                      <button 
+                        onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
+                        className="p-2 hover:bg-white rounded-xl transition-all border border-transparent hover:border-slate-200"
+                      >
+                        <ChevronRight className="w-4 h-4 rotate-180" />
+                      </button>
+                      <h5 className="text-sm font-black text-slate-800">
+                        {format(currentMonth, 'MMMM yyyy', { locale: th })}
+                      </h5>
+                      <button 
+                        onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
+                        className="p-2 hover:bg-white rounded-xl transition-all border border-transparent hover:border-slate-200"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1 mb-2">
+                      {['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(d => (
+                        <div key={d} className="text-[10px] font-black text-slate-400 text-center uppercase tracking-tighter">
+                          {d}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1">
+                      {calendarDays.map((date, idx) => {
+                        const dateKey = format(date, 'yyyy-MM-dd');
+                        const hasTrip = !!scheduleMap[dateKey];
+                        const isSelected = selectedDate && isSameDay(date, selectedDate);
+                        const isCurrentMonth = isSameMonth(date, currentMonth);
+                        const isPast = date < new Date(new Date().setHours(0,0,0,0));
+
                         return (
-                          <div
+                          <button
                             key={idx}
-                            className="flex items-center justify-between text-xs p-2.5 bg-slate-50 rounded-lg hover:bg-emerald-50 transition-colors group cursor-pointer"
-                            onClick={() => {
-                              initBooking(s.id, { ...s, availableSeats });
-                              router.push(`/tours/${tour.id}/book`);
-                            }}
+                            disabled={!hasTrip || isPast}
+                            onClick={() => setSelectedDate(date)}
+                            className={`
+                              aspect-square flex flex-col items-center justify-center rounded-xl text-xs font-bold transition-all relative
+                              ${!isCurrentMonth ? 'opacity-20 pointer-events-none' : ''}
+                              ${isSelected ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/20' : 
+                                hasTrip && !isPast ? 'bg-white text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-100' : 
+                                'text-slate-300 pointer-events-none'}
+                            `}
                           >
-                            <span className="font-medium text-slate-700">
-                              {new Date(s.startDate).toLocaleDateString(
-                                "th-TH",
-                                {
-                                  day: "numeric",
-                                  month: "short",
-                                  year: "numeric",
-                                },
-                              )}
-                            </span>
-                            <span
-                              className={`${availableSeats > 0 ? "text-emerald-600" : "text-rose-500"} font-bold bg-white px-2 py-0.5 rounded-full border border-emerald-100`}
-                            >
-                              {availableSeats > 0
-                                ? `ว่าง ${availableSeats}`
-                                : "เต็ม"}
-                            </span>
-                          </div>
+                            {format(date, 'd')}
+                            {hasTrip && !isSelected && !isPast && (
+                              <span className="absolute bottom-1.5 w-1 h-1 bg-emerald-500 rounded-full" />
+                            )}
+                          </button>
                         );
-                      })
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Selected Date Sessions */}
+                  <div className="space-y-3">
+                    {selectedDate ? (
+                      <div className="animate-fade-in">
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">
+                          รอบที่เปิดในวันที่ {format(selectedDate, 'd MMMM yyyy', { locale: th })}
+                        </p>
+                        <div className="space-y-2 max-h-[180px] overflow-y-auto pr-1 custom-scrollbar">
+                          {selectedSchedules.map((s) => (
+                            <div
+                              key={s.id}
+                              onClick={() => {
+                                initBooking(s.id, s);
+                                router.push(`/tours/${tour.id}/book`);
+                              }}
+                              className="group p-3 bg-white border border-slate-100 rounded-xl hover:border-emerald-500 hover:shadow-lg transition-all cursor-pointer flex items-center justify-between"
+                            >
+                              <div className="flex flex-col gap-0.5">
+                                <span className="text-xs font-black text-slate-900">
+                                  {s.timeSlotName || 'รอบเดินทางปกติ'}
+                                </span>
+                                <div className="flex items-center gap-1.5 text-[9px] text-slate-400 font-bold">
+                                  <Clock className="w-2.5 h-2.5" />
+                                  {s.startTime || tour.startTime || '08:00'} - {s.endTime || tour.endTime || '17:00'}
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                <p className="text-xs font-black text-emerald-600">
+                                  ฿{(Number(s.price) || Number(tour.price)).toLocaleString()}
+                                </p>
+                                <p className={`text-[9px] font-bold ${s.availableSeats > 0 ? 'text-slate-400' : 'text-rose-500'}`}>
+                                  {s.availableSeats > 0 ? `ว่าง ${s.availableSeats}` : 'เต็ม'}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     ) : (
-                      <p className="text-xs text-slate-400 italic">
-                        ไม่มีรอบเดินทางที่ระบุในเดือนนี้
-                      </p>
+                      <div className="py-8 bg-slate-50 rounded-3xl border border-dashed border-slate-200 flex flex-col items-center justify-center text-center px-4">
+                        <Calendar className="w-8 h-8 text-slate-300 mb-2" />
+                        <p className="text-[11px] font-bold text-slate-400">
+                          กรุณาเลือกวันที่ต้องการเดินทาง<br/>จากปฏิทินด้านบน
+                        </p>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -516,7 +572,7 @@ export function TourDetails({ tour }: TourDetailsProps) {
 
                   <button
                     onClick={handleBookNow}
-                    className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-2xl shadow-[0_8px_30px_rgb(16,185,129,0.3)] transition-all transform active:scale-[0.98] flex items-center justify-center gap-3"
+                    className="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-2xl shadow-[0_10px_40px_rgb(16,185,129,0.3)] transition-all transform active:scale-[0.98] flex items-center justify-center gap-3"
                   >
                     จองทัวร์นี้เลย
                     <ChevronRight className="w-5 h-5" />

@@ -46,6 +46,7 @@ async function main() {
       lastName: 'ผู้ดูแลระบบ',
       role: 'ADMIN',
       phone: '0812345678',
+      status: 'ACTIVE',
     },
   });
 
@@ -53,10 +54,10 @@ async function main() {
   const lastNames = ['เดชอุดม', 'สิริวรรณ', 'วงศ์สว่าง', 'พิทักษ์', 'เจริญรุ่ง', 'อัศวิน', 'รักเรียน', 'เพียรทำ', 'นำชัย', 'วิไลวรรณ', 'ทองประเสริฐ', 'สุขเกษม', 'ยอดเยี่ยม', 'คงกระพัน', 'บุญรักษา'];
   
   const customerPromises = [
-    prisma.user.create({ data: { email: 'somchai@gmail.com', password: userHash, firstName: 'สมชาย', lastName: 'ใจดี', role: 'CUSTOMER', phone: '0891234567' } }),
-    prisma.user.create({ data: { email: 'somying@gmail.com', password: userHash, firstName: 'สมหญิง', lastName: 'รักไทย', role: 'CUSTOMER', phone: '0867654321' } }),
-    prisma.user.create({ data: { email: 'wichai@gmail.com', password: userHash, firstName: 'วิชัย', lastName: 'สุขใจ', role: 'CUSTOMER', phone: '0934567890' } }),
-    prisma.user.create({ data: { email: 'manee@gmail.com', password: userHash, firstName: 'มานี', lastName: 'มีสุข', role: 'CUSTOMER', phone: '0956789012' } }),
+    prisma.user.create({ data: { email: 'somchai@gmail.com', password: userHash, firstName: 'สมชาย', lastName: 'ใจดี', role: 'CUSTOMER', phone: '0891234567', status: 'ACTIVE' } }),
+    prisma.user.create({ data: { email: 'somying@gmail.com', password: userHash, firstName: 'สมหญิง', lastName: 'รักไทย', role: 'CUSTOMER', phone: '0867654321', status: 'ACTIVE' } }),
+    prisma.user.create({ data: { email: 'wichai@gmail.com', password: userHash, firstName: 'วิชัย', lastName: 'สุขใจ', role: 'CUSTOMER', phone: '0934567890', status: 'ACTIVE' } }),
+    prisma.user.create({ data: { email: 'manee@gmail.com', password: userHash, firstName: 'มานี', lastName: 'มีสุข', role: 'CUSTOMER', phone: '0956789012', status: 'ACTIVE' } }),
   ];
 
   for (let i = 1; i <= 50; i++) {
@@ -72,7 +73,8 @@ async function main() {
           firstName: fName,
           lastName: lName,
           role: 'CUSTOMER',
-          phone: phone
+          phone: phone,
+          status: 'ACTIVE'
         }
       })
     );
