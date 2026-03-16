@@ -8,6 +8,8 @@ import { adminApi } from "@/lib/admin.api";
 import toast from "react-hot-toast";
 import { ArrowLeft, Loader2, Zap, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { PremiumSelect } from "@/components/ui/PremiumSelect";
+import { PremiumDatePicker } from "@/components/ui/PremiumDatePicker";
 
 export default function CreatePromotionPage() {
   const router = useRouter();
@@ -95,16 +97,15 @@ export default function CreatePromotionPage() {
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">
               ประเภทส่วนลด
             </label>
-            <select
+            <PremiumSelect
+              placeholder="เลือกประเภทส่วนลด"
               value={discountType}
-              onChange={(e) =>
-                setDiscountType(e.target.value as "PERCENTAGE" | "FIXED_AMOUNT")
-              }
-              className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 bg-slate-50 focus:bg-white"
-            >
-              <option value="FIXED_AMOUNT">ลดเป็นจำนวนเงิน (฿)</option>
-              <option value="PERCENTAGE">ลดเป็นเปอร์เซ็นต์ (%)</option>
-            </select>
+              onChange={(val) => setDiscountType(val as "PERCENTAGE" | "FIXED_AMOUNT")}
+              options={[
+                { value: "FIXED_AMOUNT", label: "ลดเป็นจำนวนเงิน (฿)" },
+                { value: "PERCENTAGE", label: "ลดเป็นเปอร์เซ็นต์ (%)" },
+              ]}
+            />
           </div>
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">
@@ -166,24 +167,19 @@ export default function CreatePromotionPage() {
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">
               วันเริ่มต้น
             </label>
-            <input
-              type="date"
+            <PremiumDatePicker
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 bg-slate-50 focus:bg-white"
-              required
+              onChange={setStartDate}
             />
           </div>
           <div>
             <label className="block text-sm font-semibold text-slate-700 mb-1.5">
               วันสิ้นสุด
             </label>
-            <input
-              type="date"
+            <PremiumDatePicker
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="w-full px-4 py-3 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-slate-900/10 focus:border-slate-800 bg-slate-50 focus:bg-white"
-              required
+              onChange={setEndDate}
+              align="right"
             />
           </div>
         </div>

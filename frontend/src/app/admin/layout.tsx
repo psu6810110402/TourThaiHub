@@ -71,7 +71,7 @@ export default function AdminLayout({
         <header className="h-24 bg-white/70 backdrop-blur-xl border-b border-slate-200 sticky top-0 z-30 px-8 flex items-center justify-between shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
           <div className="flex flex-col gap-1 items-start flex-1">
             {/* Breadcrumbs */}
-            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.2em] text-slate-400">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-400">
               <span className="hover:text-teal-600 cursor-pointer">ผู้ดูแลระบบ</span>
               {pathname.split('/').filter(Boolean).slice(1).map((part, i, arr) => {
                 const map: Record<string, string> = {

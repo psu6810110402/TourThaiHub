@@ -52,12 +52,6 @@ export const useAuthStore = create<AuthState>()(
        * ถ้า 401 = cookie หมดอายุ → logout
        */
       hydrate: async () => {
-        // ถ้า Zustand persist บอกว่าไม่ได้ login อยู่ ไม่ต้อง hydrate
-        if (!get().isAuthenticated) {
-          set({ isHydrating: false });
-          return;
-        }
-
         set({ isHydrating: true });
         try {
           const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';

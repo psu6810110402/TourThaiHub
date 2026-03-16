@@ -86,7 +86,7 @@ export function AdminSidebar() {
             <span className="text-xl font-black text-white tracking-tight leading-tight">
               TourThaiHub
             </span>
-            <span className="text-xs uppercase font-black tracking-[0.2em] text-teal-400">
+            <span className="text-xs uppercase font-bold tracking-normal text-teal-400">
               ระบบจัดการหลังบ้าน
             </span>
           </div>
@@ -97,7 +97,7 @@ export function AdminSidebar() {
       <nav className="flex-1 py-6 px-4 space-y-8 overflow-y-auto relative z-10 custom-scrollbar">
         {adminRouteGroups.map((group) => (
           <div key={group.title} className="space-y-2">
-            <h4 className="px-4 text-sm font-black uppercase tracking-[0.2em] text-slate-500 mb-4 opacity-80">
+            <h4 className="px-5 text-sm font-bold text-slate-500 mb-3 opacity-90">
               {group.title}
             </h4>
             <div className="space-y-1">
