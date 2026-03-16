@@ -32,18 +32,24 @@ export class ToursController {
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('category') category?: string,
+    @Query('type') type?: string,
     @Query('region') region?: string,
     @Query('province') province?: string,
     @Query('search') search?: string,
+    @Query('sortBy') sortBy?: string,
+    @Query('maxPrice') maxPrice?: string,
     @Query('all') all?: string,
   ) {
     return this.toursService.findAll({
       page: page ? parseInt(page, 10) : undefined,
       limit: limit ? parseInt(limit, 10) : undefined,
       category,
+      type,
       region,
       province,
       search,
+      sortBy,
+      maxPrice: maxPrice ? parseFloat(maxPrice) : undefined,
       all: all === 'true',
     });
   }

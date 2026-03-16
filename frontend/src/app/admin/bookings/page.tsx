@@ -14,11 +14,13 @@ import {
   Trash2,
   AlertCircle,
   X,
+  CalendarX2,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AxiosError } from "axios";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import { PremiumSelect } from "@/components/ui/PremiumSelect";
+import { PaymentSlipModal } from "@/components/ui/PaymentSlipModal";
 import toast from "react-hot-toast";
 
 const containerVariants = {
@@ -242,9 +244,9 @@ export default function AdminBookingsPage() {
   };
 
   const statusColors: Record<string, string> = {
-    PENDING: "bg-yellow-100 text-yellow-800 hover:bg-yellow-200",
-    CONFIRMED: "bg-green-100 text-green-800 hover:bg-green-200",
-    CANCELLED: "bg-red-100 text-red-800 hover:bg-red-200",
+    PENDING: "bg-amber-50 text-amber-600 border-amber-100 mb-2",
+    CONFIRMED: "bg-emerald-50 text-emerald-600 border-emerald-100",
+    CANCELLED: "bg-rose-50 text-rose-600 border-rose-100",
   };
 
   const statusLabels: Record<string, string> = {
@@ -254,11 +256,11 @@ export default function AdminBookingsPage() {
   };
 
   const paymentColors: Record<string, string> = {
-    UNPAID: "bg-gray-100 text-gray-800 hover:bg-gray-200",
-    PENDING_VERIFICATION: "bg-orange-100 text-orange-800 hover:bg-orange-200",
-    PAID: "bg-teal-100 text-teal-800 hover:bg-teal-200",
-    REJECTED: "bg-red-100 text-red-800 hover:bg-red-200",
-    REFUNDED: "bg-purple-100 text-purple-800 hover:bg-purple-200",
+    UNPAID: "bg-slate-100 text-slate-500",
+    PENDING_VERIFICATION: "bg-orange-50 text-orange-600 border-orange-100",
+    PAID: "bg-teal-50 text-teal-600 border-teal-100",
+    REJECTED: "bg-rose-50 text-rose-600 border-rose-100",
+    REFUNDED: "bg-indigo-50 text-indigo-600 border-indigo-100",
   };
 
   const paymentLabels: Record<string, string> = {
@@ -344,7 +346,7 @@ export default function AdminBookingsPage() {
       <motion.div variants={itemVariants} className="bg-white rounded-[2.5rem] shadow-[0_4px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden">
         <div className="overflow-x-auto min-h-[500px]">
           <table className="w-full text-sm text-left whitespace-nowrap">
-            <thead className="bg-slate-50/50 text-slate-400 font-black uppercase text-xs tracking-widest border-b border-slate-100">
+            <thead className="bg-slate-50/50 text-slate-400 font-bold uppercase text-xs tracking-wider border-b border-slate-100">
               <tr>
                 <th className="px-8 py-6 text-center w-32">การดำเนินการ</th>
                 <th className="px-8 py-6">ลูกค้า</th>
@@ -386,7 +388,7 @@ export default function AdminBookingsPage() {
                             setSelectedBooking(booking);
                             setModalType("DETAILS");
                           }}
-                          className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-sm group-hover:shadow-md border border-white/20 ${statusColors[booking.status]}`}
+                          className={`px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-wider transition-all shadow-sm group-hover:shadow-md border border-white/20 ${statusColors[booking.status]}`}
                         >
                           {statusLabels[booking.status]}
                         </button>
@@ -428,7 +430,7 @@ export default function AdminBookingsPage() {
                           <span className="font-black text-emerald-600 text-lg tracking-tight">
                             ฿{booking.totalPrice.toLocaleString()}
                           </span>
-                          <span className="text-xs text-slate-400 font-bold uppercase tracking-widest mt-0.5">
+                          <span className="text-xs text-slate-400 font-bold uppercase tracking-wider mt-0.5">
                             {booking.totalPeople} ท่าน
                           </span>
                         </div>
@@ -439,7 +441,7 @@ export default function AdminBookingsPage() {
                             setSelectedBooking(booking);
                             setModalType("VERIFY");
                           }}
-                          className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all shadow-sm group-hover:shadow-md border border-white/10 ${paymentColors[booking.paymentStatus]}`}
+                          className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all shadow-sm group-hover:shadow-md border border-white/10 ${paymentColors[booking.paymentStatus]}`}
                         >
                           {paymentLabels[booking.paymentStatus]}
                         </button>
@@ -483,7 +485,7 @@ export default function AdminBookingsPage() {
                             className="w-10 h-10 flex items-center justify-center rounded-full bg-slate-50/50 text-slate-400 hover:bg-rose-50 hover:text-rose-500 transition-all disabled:opacity-30 disabled:grayscale disabled:pointer-events-none"
                             title="ยกเลิกการจอง"
                           >
-                            <Trash2 size={16} className="stroke-[2px]" />
+                            <CalendarX2 size={16} className="stroke-[2px]" />
                           </button>
 
                           {/* 4. Hard Delete Button */}
@@ -531,7 +533,7 @@ export default function AdminBookingsPage() {
       </motion.div>
 
       <AnimatePresence>
-        {selectedBooking && modalType && (
+        {selectedBooking && modalType === "DETAILS" && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
@@ -547,275 +549,185 @@ export default function AdminBookingsPage() {
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
               className="relative w-full max-w-2xl bg-white rounded-[40px] shadow-2xl overflow-hidden"
             >
-              {modalType === "DETAILS" && (
-                <div className="flex flex-col max-h-[90vh]">
-                  <div className="p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                    <div>
-                      <h3 className="text-2xl font-black text-slate-900 leading-tight">
-                        รายละเอียดการจองทัวร์
-                      </h3>
-                      <div className="flex items-center gap-3 mt-1">
-                        <span className="text-teal-600 text-xs font-black uppercase tracking-widest">
-                          {selectedBooking.bookingCode}
-                        </span>
-                        <div className="w-1 h-1 rounded-full bg-slate-300" />
-                        <span
-                          className={`px-2 py-0.5 rounded-md text-xs font-black uppercase ${statusColors[selectedBooking.status]}`}
-                        >
-                          {statusLabels[selectedBooking.status]}
-                        </span>
-                      </div>
-                    </div>
-                    <button
-                      onClick={closeModals}
-                      className="w-10 h-10 flex items-center justify-center hover:bg-white rounded-full transition-colors text-slate-400 hover:text-red-500 shadow-sm border border-transparent hover:border-slate-100"
-                    >
-                      <X size={20} />
-                    </button>
-                  </div>
-
-                  <div className="p-8 overflow-y-auto bg-white scrollbar-hide">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      {/* Left Side: Basic Info */}
-                      <div className="space-y-6">
-                        <section>
-                          <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">
-                            ข้อมูลทัวร์
-                          </h4>
-                          <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                            <p className="font-bold text-slate-900 mb-1">
-                              {selectedBooking.schedule.tour.name}
-                            </p>
-                            <p className="text-sm text-slate-500 flex items-center gap-2">
-                              🗓️{" "}
-                              {new Date(
-                                selectedBooking.schedule.startDate,
-                              ).toLocaleDateString("th-TH", {
-                                dateStyle: "long",
-                              })}
-                            </p>
-                          </div>
-                        </section>
-
-                        <section>
-                          <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">
-                            ผู้ติดต่อ
-                          </h4>
-                          <div className="space-y-1 ml-1">
-                            <p className="font-bold text-slate-900">
-                              {selectedBooking.user?.firstName &&
-                              selectedBooking.user?.lastName
-                                ? `${selectedBooking.user.firstName} ${selectedBooking.user.lastName}`
-                                : selectedBooking.contactName}
-                            </p>
-                            <p className="text-sm text-slate-500">
-                              {selectedBooking.contactEmail}
-                            </p>
-                            <p className="text-sm text-slate-500">
-                              {selectedBooking.contactPhone}
-                            </p>
-                          </div>
-                        </section>
-
-                        {selectedBooking.specialRequest && (
-                          <section>
-                            <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">
-                              คำขอพิเศษ
-                            </h4>
-                            <p className="text-sm text-slate-600 bg-orange-50 p-4 rounded-2xl border border-orange-100 italic">
-                              "{selectedBooking.specialRequest}"
-                            </p>
-                          </section>
-                        )}
-                      </div>
-
-                      {/* Right Side: Pricing & Status */}
-                      <div className="space-y-6">
-                        <section>
-                          <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">
-                            สรุปค่าใช้จ่าย
-                          </h4>
-                          <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-xl shadow-slate-900/10">
-                            <div className="flex justify-between text-slate-400 text-xs mb-2">
-                              <span>ราคาต่อท่าน</span>
-                              <span>
-                                ฿
-                                {Number(
-                                  selectedBooking.pricePerPersonSnapshot,
-                                ).toLocaleString()}
-                              </span>
-                            </div>
-                            <div className="flex justify-between text-slate-400 text-xs mb-4">
-                              <span>จำนวน</span>
-                              <span>{selectedBooking.totalPeople} ท่าน</span>
-                            </div>
-                            <div className="h-px bg-slate-800 mb-4" />
-                            <div className="flex justify-between items-end">
-                              <span className="text-xs font-bold text-slate-300">
-                                ยอดรวมทั้งหมด
-                              </span>
-                              <span className="text-3xl font-black text-teal-400">
-                                ฿{selectedBooking.totalPrice.toLocaleString()}
-                              </span>
-                            </div>
-                          </div>
-                        </section>
-
-                        <section>
-                          <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">
-                            การชำระเงิน
-                          </h4>
-                          <div
-                            className={`p-4 rounded-2xl border flex flex-col items-center gap-3 ${selectedBooking.paymentStatus === "PAID" ? "bg-teal-50 border-teal-100 text-teal-700" : "bg-orange-50 border-orange-100 text-orange-700"}`}
-                          >
-                            <span className="text-xs font-black uppercase tracking-widest">
-                              {paymentLabels[selectedBooking.paymentStatus]}
-                            </span>
-                            {selectedBooking.paymentSlipUrl && (
-                              <button
-                                onClick={() => setModalType("VERIFY")}
-                                className="w-full py-2 bg-white rounded-xl text-xs font-black uppercase tracking-widest shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2"
-                              >
-                                <ExternalLink size={12} /> ดูสลิปการโอน
-                              </button>
-                            )}
-                          </div>
-                        </section>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-8 bg-slate-50 border-t border-slate-100 flex gap-4">
-                    <button
-                      onClick={closeModals}
-                      className="flex-1 py-4 bg-white border border-slate-200 text-slate-600 font-bold rounded-2xl hover:bg-slate-100 transition-colors uppercase tracking-widest text-xs"
-                    >
-                      ปิดหน้าต่าง
-                    </button>
-                    {selectedBooking.status === "PENDING" && (
-                      <button
-                        onClick={() => handleCancelAction(selectedBooking)}
-                        className="flex-1 py-4 bg-red-50 text-red-600 font-bold rounded-2xl hover:bg-red-100 transition-colors uppercase tracking-widest text-xs"
-                      >
-                        ยกเลิกรายการนี้
-                      </button>
-                    )}
-                    {selectedBooking.status === "CANCELLED" && (
-                      <button
-                        onClick={() => handleHardDelete(selectedBooking)}
-                        className="flex-1 py-4 bg-rose-600 text-white font-bold rounded-2xl hover:bg-rose-700 transition-all shadow-xl shadow-rose-600/20 active:scale-95 disabled:opacity-50 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
-                      >
-                        <Trash2 size={16} /> ลบข้อมูลถาวร
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {modalType === "VERIFY" && (
-                <div className="flex flex-col max-h-[90vh]">
-                  <div className="p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                    <div>
-                      <h3 className="text-xl font-black text-slate-900 leading-tight">
-                        ตรวจสอบสลิปการชำระเงิน
-                      </h3>
-                      <p className="text-teal-600 text-xs font-black uppercase tracking-widest mt-1">
+              <div className="flex flex-col max-h-[90vh]">
+                <div className="p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                  <div>
+                    <h3 className="text-2xl font-black text-slate-900 leading-tight">
+                      รายละเอียดการจองทัวร์
+                    </h3>
+                    <div className="flex items-center gap-3 mt-1">
+                      <span className="text-teal-600 text-xs font-black uppercase tracking-wider">
                         {selectedBooking.bookingCode}
-                      </p>
+                      </span>
+                      <div className="w-1 h-1 rounded-full bg-slate-300" />
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-xs font-black uppercase ${statusColors[selectedBooking.status]}`}
+                      >
+                        {statusLabels[selectedBooking.status]}
+                      </span>
                     </div>
-                    <button
-                      onClick={closeModals}
-                      className="p-2 hover:bg-white rounded-full transition-colors text-slate-400 hover:text-red-500 border border-transparent hover:border-slate-100 shadow-sm"
-                    >
-                      <X size={20} />
-                    </button>
                   </div>
+                  <button
+                    onClick={closeModals}
+                    className="w-10 h-10 flex items-center justify-center hover:bg-white rounded-full transition-colors text-slate-400 hover:text-red-500 shadow-sm border border-transparent hover:border-slate-100"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
 
-                  <div className="p-8 overflow-y-auto bg-white flex-1 scrollbar-hide">
-                    {selectedBooking.paymentStatus === "UNPAID" && (
-                      <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-4 animate-pulse">
-                        <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-red-600 shrink-0">
-                          <AlertCircle size={20} />
-                        </div>
-                        <div>
-                          <p className="text-sm font-black text-red-900">
-                            ⚠️ ยังไม่มีการส่งสลิป
+                <div className="p-8 overflow-y-auto bg-white scrollbar-hide">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    {/* Left Side: Basic Info */}
+                    <div className="space-y-6">
+                      <section>
+                        <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider mb-3">
+                          ข้อมูลทัวร์
+                        </h4>
+                        <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+                          <p className="font-bold text-slate-900 mb-1">
+                            {selectedBooking.schedule?.tour?.name || "ไม่ทราบชื่อทัวร์"}
                           </p>
-                          <p className="text-xs text-red-600">
-                            ลูกค้ายืนยันการจองแล้ว แต่ไม่ได้แนบสลิป
+                          <p className="text-sm text-slate-500 flex items-center gap-2">
+                            🗓️{" "}
+                            {selectedBooking.schedule?.startDate && new Date(
+                              selectedBooking.schedule.startDate,
+                            ).toLocaleDateString("th-TH", {
+                              dateStyle: "long",
+                            })}
                           </p>
                         </div>
-                      </div>
-                    )}
+                      </section>
 
-                    <div className="bg-slate-50 rounded-3xl border border-slate-200 p-3 shadow-inner overflow-hidden mb-8">
-                      {selectedBooking.paymentSlipUrl ? (
-                        <div className="relative group">
-                          <img
-                            src={selectedBooking.paymentSlipUrl}
-                            alt="Payment Slip"
-                            className="w-full h-auto max-h-[480px] object-contain rounded-2xl shadow-sm"
-                          />
+                      <section>
+                        <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider mb-3">
+                          ผู้ติดต่อ
+                        </h4>
+                        <div className="space-y-1 ml-1">
+                          <p className="font-bold text-slate-900">
+                            {selectedBooking.user?.firstName &&
+                            selectedBooking.user?.lastName
+                              ? `${selectedBooking.user.firstName} ${selectedBooking.user.lastName}`
+                              : selectedBooking.contactName}
+                          </p>
+                          <p className="text-sm text-slate-500">
+                            {selectedBooking.contactEmail}
+                          </p>
+                          <p className="text-sm text-slate-500">
+                            {selectedBooking.contactPhone}
+                          </p>
                         </div>
-                      ) : (
-                        <div className="py-24 flex flex-col items-center justify-center text-slate-300">
-                          <FileImage size={80} strokeWidth={0.5} />
-                        </div>
+                      </section>
+
+                      {selectedBooking.specialRequest && (
+                        <section>
+                          <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider mb-3">
+                            คำขอพิเศษ
+                          </h4>
+                          <p className="text-sm text-slate-600 bg-orange-50 p-4 rounded-2xl border border-orange-100 italic">
+                            "{selectedBooking.specialRequest}"
+                          </p>
+                        </section>
                       )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="bg-slate-50 p-6 rounded-3xl border border-slate-100">
-                        <p className="text-xs font-black uppercase tracking-widest text-slate-400 mb-1">
-                          ยอดเงินที่ต้องตรงกัน
-                        </p>
-                        <p className="text-3xl font-black text-slate-900">
-                          ฿{selectedBooking.totalPrice.toLocaleString()}
-                        </p>
-                      </div>
-                      <div className="bg-teal-50/50 p-6 rounded-3xl border border-teal-100">
-                        <p className="text-xs font-black uppercase tracking-widest text-teal-600 mb-1">
-                          สถานะปัจจุบัน
-                        </p>
-                        <p className={`font-black uppercase text-sm`}>
-                          {paymentLabels[selectedBooking.paymentStatus]}
-                        </p>
-                      </div>
+                    {/* Right Side: Pricing & Status */}
+                    <div className="space-y-6">
+                      <section>
+                        <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider mb-3">
+                          สรุปค่าใช้จ่าย
+                        </h4>
+                        <div className="bg-slate-900 rounded-3xl p-6 text-white shadow-xl shadow-slate-900/10">
+                          <div className="flex justify-between text-slate-400 text-xs mb-2">
+                            <span>ราคาต่อท่าน</span>
+                            <span>
+                              ฿
+                              {Number(
+                                selectedBooking.pricePerPersonSnapshot,
+                              ).toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-slate-400 text-xs mb-4">
+                            <span>จำนวน</span>
+                            <span>{selectedBooking.totalPeople} ท่าน</span>
+                          </div>
+                          <div className="h-px bg-slate-800 mb-4" />
+                          <div className="flex justify-between items-end">
+                            <span className="text-xs font-bold text-slate-300">
+                              ยอดรวมทั้งหมด
+                            </span>
+                            <span className="text-3xl font-black text-teal-400">
+                              ฿{selectedBooking.totalPrice.toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+                      </section>
+
+                      <section>
+                        <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider mb-3">
+                          การชำระเงิน
+                        </h4>
+                        <div
+                          className={`p-4 rounded-2xl border flex flex-col items-center gap-3 ${selectedBooking.paymentStatus === "PAID" ? "bg-teal-50 border-teal-100 text-teal-700" : "bg-orange-50 border-orange-100 text-orange-700"}`}
+                        >
+                          <span className="text-xs font-black uppercase tracking-wider">
+                            {paymentLabels[selectedBooking.paymentStatus]}
+                          </span>
+                          {selectedBooking.paymentSlipUrl && (
+                            <button
+                              onClick={() => setModalType("VERIFY")}
+                              className="w-full py-2 bg-white rounded-xl text-xs font-black uppercase tracking-wider shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2"
+                            >
+                              <ExternalLink size={12} /> ดูสลิปการโอน
+                            </button>
+                          )}
+                        </div>
+                      </section>
                     </div>
                   </div>
-
-                  <div className="p-8 bg-white border-t border-slate-100 flex gap-4">
-                    {selectedBooking.paymentStatus === "PENDING_VERIFICATION" ||
-                    selectedBooking.paymentStatus === "UNPAID" ? (
-                      <>
-                        <button
-                          onClick={() => handleRejectAction(selectedBooking)}
-                          className="flex-1 py-4 bg-orange-50 text-orange-600 font-bold rounded-2xl hover:bg-orange-100 transition-colors uppercase tracking-widest text-xs"
-                        >
-                          ปฏิเสธสลิป
-                        </button>
-                        <button
-                          onClick={() => handleApprove(selectedBooking)}
-                          className="flex-[2] py-4 bg-teal-600 text-white font-bold rounded-2xl hover:bg-teal-700 transition-all shadow-xl shadow-teal-600/20 active:scale-95 disabled:opacity-50 uppercase tracking-widest text-xs flex items-center justify-center gap-2"
-                        >
-                          อนุมัติการจ่าย
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        onClick={closeModals}
-                        className="w-full py-4 bg-slate-50 text-slate-600 font-bold rounded-2xl hover:bg-slate-100 transition-colors uppercase tracking-widest text-xs"
-                      >
-                        ปิดหน้าต่าง
-                      </button>
-                    )}
-                  </div>
                 </div>
-              )}
+
+                <div className="p-8 bg-slate-50 border-t border-slate-100 flex gap-4">
+                  <button
+                    onClick={closeModals}
+                    className="flex-1 py-4 bg-white border border-slate-200 text-slate-600 font-bold rounded-2xl hover:bg-slate-100 transition-colors uppercase tracking-wider text-xs"
+                  >
+                    ปิดหน้าต่าง
+                  </button>
+                  {selectedBooking.status === "PENDING" && (
+                    <button
+                      onClick={() => handleCancelAction(selectedBooking)}
+                      className="flex-1 py-4 bg-red-50 text-red-600 font-bold rounded-2xl hover:bg-red-100 transition-colors uppercase tracking-wider text-xs"
+                    >
+                      ยกเลิกรายการนี้
+                    </button>
+                  )}
+                  {selectedBooking.status === "CANCELLED" && (
+                    <button
+                      onClick={() => handleHardDelete(selectedBooking)}
+                      className="flex-1 py-4 bg-rose-600 text-white font-bold rounded-2xl hover:bg-rose-700 transition-all shadow-xl shadow-rose-600/20 active:scale-95 disabled:opacity-50 uppercase tracking-wider text-xs flex items-center justify-center gap-2"
+                    >
+                      <Trash2 size={16} /> ลบข้อมูลถาวร
+                    </button>
+                  )}
+                </div>
+              </div>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
+
+      <PaymentSlipModal
+        isOpen={selectedBooking && modalType === "VERIFY"}
+        onClose={closeModals}
+        booking={selectedBooking}
+        onApprove={() => {
+          if (selectedBooking) handleApprove(selectedBooking);
+        }}
+        onReject={() => {
+          if (selectedBooking) handleRejectAction(selectedBooking);
+        }}
+        isLoading={approveMutation.isPending || rejectMutation.isPending}
+      />
 
       <ConfirmationModal
         isOpen={safetyModal.isOpen}

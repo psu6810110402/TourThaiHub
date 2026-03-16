@@ -41,7 +41,7 @@ export const adminApi = {
   },
 
   // Tours & Schedules Methods
-  getTours: async (params?: { search?: string; limit?: number; page?: number; all?: boolean; category?: string; sortBy?: string }) => {
+  getTours: async (params?: { search?: string; limit?: number; page?: number; all?: boolean; category?: string; sortBy?: string; type?: string }) => {
     const response = await api.get('/tours', { params: { limit: 100, ...params } });
     return response.data;
   },
@@ -144,6 +144,10 @@ export const adminApi = {
   // --- Schedule CRUD ---
   getSchedulesByTour: async (tourId: string) => {
     const response = await api.get(`/schedules/tour/${tourId}`);
+    return response.data;
+  },
+  getNotifications: async () => {
+    const response = await api.get('/admin/notifications');
     return response.data;
   },
   createSchedule: async (data: {

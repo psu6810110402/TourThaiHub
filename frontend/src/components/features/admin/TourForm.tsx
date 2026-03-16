@@ -211,9 +211,23 @@ export default function TourForm({ initialData, isEdit = false }: TourFormProps)
       const finalProvince = provinceEnum || data.province;
 
       if (isEdit) {
-        const payload = { ...data, province: finalProvince, highlights, included, excluded };
+        // Send the desired final list of images (existing ones to keep)
+        const { images: _unused, ...formData } = data as any;
+        const payload = { 
+          ...formData, 
+          province: finalProvince, 
+          highlights, 
+          included, 
+          excluded,
+          images: existingImages // This ensures the DB list is updated to EXACTLY what the user sees
+        };
+        
         await adminApi.updateTour(initialData!.id, payload);
-        if (removedImages.length > 0) await adminApi.removeImages(initialData!.id, removedImages);
+        
+        // Clean up S3 for truly removed images
+        if (removedImages.length > 0) {
+          await adminApi.removeImages(initialData!.id, removedImages);
+        }
         if (imageFiles.length > 0) {
           const formData = new FormData();
           imageFiles.forEach((f) => formData.append("images", f));
@@ -428,17 +442,61 @@ export default function TourForm({ initialData, isEdit = false }: TourFormProps)
                   <div className="space-y-6">
                     <label className="text-xs font-black text-slate-500 uppercase flex justify-between">รูปภาพอัลบั้ม <span>{existingImages.length + imageFiles.length} รูป</span></label>
                     <div className="grid grid-cols-3 gap-3">
-                      {existingImages.map((u, i) => (
-                        <div key={i} className="relative aspect-square rounded-2xl overflow-hidden border">
-                          <img src={u.startsWith("http") ? u : `${process.env.NEXT_PUBLIC_S3_URL}/${u}`} className="w-full h-full object-cover" />
-                          <button type="button" onClick={() => handleRemoveExistingImage(u)} className="absolute top-1 right-1 bg-rose-500 text-white p-1 rounded-lg"><X className="w-3 h-3" /></button>
+                      {/* Existing Images */}
+                      {existingImages.map((u) => (
+                        <div key={u} className="relative aspect-square rounded-2xl overflow-hidden border group">
+                          <img 
+                            src={u.startsWith("http") ? u : `${process.env.NEXT_PUBLIC_API_URL?.replace('/api', '')}/uploads/${u}`} 
+                            className="w-full h-full object-cover transition-transform group-hover:scale-110" 
+                            alt="Tour"
+                          />
+                          <button 
+                            type="button" 
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleRemoveExistingImage(u);
+                            }} 
+                            className="absolute top-1.5 right-1.5 bg-rose-500 text-white p-1.5 rounded-xl opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all backdrop-blur-sm shadow-lg active:scale-95 z-20"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
                         </div>
                       ))}
-                    </div>
-                    <div className="relative border-2 border-dashed rounded-3xl p-8 text-center bg-slate-50">
-                      <input type="file" multiple className="absolute inset-0 opacity-0 cursor-pointer" onChange={e => e.target.files && setImageFiles(prev => [...prev, ...Array.from(e.target.files!)])} />
-                      <ImageIcon className="mx-auto text-slate-300 mb-2" />
-                      <p className="text-xs font-bold text-slate-400">คลิกเพื่ออัปโหลด</p>
+                      
+                      {/* New Image Previews */}
+                      {imageFiles.map((file, i) => (
+                        <div key={`new-${i}`} className="relative aspect-square rounded-2xl overflow-hidden border border-teal-200 group bg-teal-50/20">
+                          <img 
+                            src={URL.createObjectURL(file)} 
+                            className="w-full h-full object-cover transition-transform group-hover:scale-110" 
+                            alt="Preview"
+                          />
+                          <div className="absolute top-1.5 left-1.5 px-2 py-0.5 bg-emerald-500 text-[8px] font-black text-white rounded-full uppercase tracking-tighter shadow-sm">NEW</div>
+                          <button 
+                            type="button" 
+                            onClick={() => handleRemoveNewImage(i)} 
+                            className="absolute top-1.5 right-1.5 bg-rose-500/90 text-white p-1.5 rounded-xl opacity-0 group-hover:opacity-100 transition-all backdrop-blur-sm shadow-lg active:scale-90"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+
+                      {/* Upload Button */}
+                      <div className="relative border-2 border-dashed border-slate-200 rounded-2xl aspect-square flex flex-col items-center justify-center bg-slate-50/50 hover:bg-white hover:border-teal-400 hover:shadow-xl transition-all group">
+                        <input 
+                          type="file" 
+                          multiple 
+                          accept="image/*"
+                          className="absolute inset-0 opacity-0 cursor-pointer z-10" 
+                          onChange={e => e.target.files && setImageFiles(prev => [...prev, ...Array.from(e.target.files!)])} 
+                        />
+                        <div className="p-3 bg-white rounded-xl shadow-sm group-hover:scale-110 transition-transform">
+                          <Plus className="w-5 h-5 text-slate-400 group-hover:text-teal-500" />
+                        </div>
+                        <p className="text-[9px] font-black text-slate-400 mt-2 uppercase tracking-widest group-hover:text-teal-600">เพิ่มรูปภาพ</p>
+                      </div>
                     </div>
                   </div>
 
