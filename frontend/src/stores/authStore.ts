@@ -54,7 +54,9 @@ export const useAuthStore = create<AuthState>()(
           });
 
           if (response.ok) {
-            const userData = await response.json();
+            const result = await response.json();
+            // ✅ Extract user from result.data because API returns { message: string, data: User }
+            const userData = result.data;
             set({ user: userData, isAuthenticated: true });
           } else {
             // Cookie expired or invalid → clear local state

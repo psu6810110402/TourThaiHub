@@ -41,7 +41,7 @@ export const adminApi = {
   },
 
   // Tours & Schedules Methods
-  getTours: async (params?: { search?: string; limit?: number; page?: number; all?: boolean }) => {
+  getTours: async (params?: { search?: string; limit?: number; page?: number; all?: boolean; category?: string; sortBy?: string }) => {
     const response = await api.get('/tours', { params: { limit: 100, ...params } });
     return response.data;
   },

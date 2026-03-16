@@ -1,5 +1,6 @@
 import { TourDetails } from "@/components/features/tours/TourDetails";
 import { toursApi } from "@/lib/api";
+import { safeParse } from "@/lib/utils";
 import { notFound } from "next/navigation";
 
 export default async function TourDetailPage({
@@ -17,16 +18,16 @@ export default async function TourDetailPage({
     }
 
     // Map backend data to the interface expected by TourDetails
-    // Parse JSON strings from Prisma
+    // Use safeParse to handle both JSON strings and objects from Prisma
     const tour = {
       ...tourData,
       title: tourData.name,
       price: parseFloat(tourData.price),
-      image: tourData.images ? JSON.parse(tourData.images)[0] : null,
-      images: tourData.images ? JSON.parse(tourData.images) : [],
-      highlights: tourData.highlights ? JSON.parse(tourData.highlights) : [],
-      included: tourData.included ? JSON.parse(tourData.included) : [],
-      excluded: tourData.excluded ? JSON.parse(tourData.excluded) : [],
+      image: tourData.images ? safeParse(tourData.images)[0] : null,
+      images: tourData.images ? safeParse(tourData.images) : [],
+      highlights: tourData.highlights ? safeParse(tourData.highlights) : [],
+      included: tourData.included ? safeParse(tourData.included) : [],
+      excluded: tourData.excluded ? safeParse(tourData.excluded) : [],
       schedules:
         tourData.schedules?.map((s: any) => ({
           ...s,

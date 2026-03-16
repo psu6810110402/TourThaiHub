@@ -42,3 +42,13 @@ export const getImageUrl = (imagePath?: string | string[] | any) => {
 
   return `${s3Url}${cleanPath}`;
 };
+
+export function safeParse(data: any, defaultVal: any = []) {
+  if (!data) return defaultVal;
+  if (typeof data !== 'string') return data;
+  try {
+    return JSON.parse(data);
+  } catch (e) {
+    return defaultVal;
+  }
+}

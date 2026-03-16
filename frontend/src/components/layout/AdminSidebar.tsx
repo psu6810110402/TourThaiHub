@@ -24,14 +24,29 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-const adminRoutes = [
-  { name: "แดชบอร์ด", href: "/admin/dashboard", icon: LayoutDashboard },
-  { name: "การจอง", href: "/admin/bookings", icon: CalendarCheck },
-  { name: "ทัวร์", href: "/admin/tours", icon: Map },
-  { name: "ผู้ใช้งาน", href: "/admin/users", icon: Users },
-  { name: "โปรโมชั่น", href: "/admin/promotions", icon: Ticket },
-  { name: "ข้อความติดต่อ", href: "/admin/contacts", icon: MessageSquare },
-  { name: "บันทึกกิจกรรม", href: "/admin/settings", icon: ScrollText },
+const adminRouteGroups = [
+  {
+    title: "ทั่วไป",
+    routes: [
+      { name: "แดชบอร์ด", href: "/admin/dashboard", icon: LayoutDashboard },
+    ]
+  },
+  {
+    title: "การจัดการ",
+    routes: [
+      { name: "การจอง", href: "/admin/bookings", icon: CalendarCheck },
+      { name: "ทัวร์", href: "/admin/tours", icon: Map },
+      { name: "ผู้ใช้งาน", href: "/admin/users", icon: Users },
+      { name: "โปรโมชั่น", href: "/admin/promotions", icon: Ticket },
+      { name: "ข้อความติดต่อ", href: "/admin/contacts", icon: MessageSquare },
+    ]
+  },
+  {
+    title: "ระบบ",
+    routes: [
+      { name: "บันทึกกิจกรรม", href: "/admin/settings", icon: ScrollText },
+    ]
+  }
 ];
 
 export function AdminSidebar() {
@@ -71,51 +86,60 @@ export function AdminSidebar() {
             <span className="text-xl font-black text-white tracking-tight leading-tight">
               TourThaiHub
             </span>
-            <span className="text-[10px] uppercase font-bold tracking-[0.2em] text-teal-400">
-              Admin Portal
+            <span className="text-xs uppercase font-black tracking-[0.2em] text-teal-400">
+              ระบบจัดการหลังบ้าน
             </span>
           </div>
         </Link>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 py-8 px-4 space-y-1.5 overflow-y-auto relative z-10">
-        {adminRoutes.map((route) => {
-          const isActive = pathname.startsWith(route.href);
+      <nav className="flex-1 py-6 px-4 space-y-8 overflow-y-auto relative z-10 custom-scrollbar">
+        {adminRouteGroups.map((group) => (
+          <div key={group.title} className="space-y-2">
+            <h4 className="px-4 text-sm font-black uppercase tracking-[0.2em] text-slate-500 mb-4 opacity-80">
+              {group.title}
+            </h4>
+            <div className="space-y-1">
+              {group.routes.map((route) => {
+                const isActive = pathname.startsWith(route.href);
 
-          return (
-            <Link
-              key={route.name}
-              href={route.href}
-              className={cn(
-                "relative flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 group overflow-hidden",
-                isActive
-                  ? "text-white bg-slate-800/50 shadow-inner"
-                  : "text-slate-400 hover:text-white hover:bg-slate-800/30"
-              )}
-            >
-              {/* Active Highlight Bar */}
-              {isActive && (
-                <motion.div
-                  layoutId="active-pill"
-                  className="absolute left-0 w-1 h-6 bg-teal-500 rounded-r-full"
-                  transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                />
-              )}
+                return (
+                  <Link
+                    key={route.name}
+                    href={route.href}
+                    className={cn(
+                      "relative flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold transition-all duration-300 group overflow-hidden",
+                      isActive
+                        ? "text-white bg-white/10 shadow-[inset_0_1px_1px_rgba(255,255,255,0.1)] border border-white/5"
+                        : "text-slate-400 hover:text-slate-100 hover:bg-white/5"
+                    )}
+                  >
+                    {/* Active Highlight Bar */}
+                    {isActive && (
+                      <motion.div
+                        layoutId="active-pill"
+                        className="absolute left-0 w-1.5 h-6 bg-gradient-to-b from-teal-400 to-teal-600 rounded-r-full shadow-[0_0_10px_rgba(45,212,191,0.5)]"
+                        transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                      />
+                    )}
 
-              <route.icon
-                className={cn(
-                  "w-5 h-5 transition-transform duration-300 group-hover:scale-110",
-                  isActive ? "text-teal-400" : "text-slate-500 group-hover:text-slate-300"
-                )}
-              />
-              <span className="relative z-10">{route.name}</span>
+                    <route.icon
+                      className={cn(
+                        "w-5 h-5 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-6",
+                        isActive ? "text-teal-400" : "text-slate-500 group-hover:text-slate-300"
+                      )}
+                    />
+                    <span className="relative z-10">{route.name}</span>
 
-              {/* Hover Effect Background */}
-              <div className="absolute inset-0 bg-gradient-to-r from-teal-500/0 via-teal-500/0 to-teal-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            </Link>
-          );
-        })}
+                    {/* Hover Glow Effect */}
+                    <div className="absolute inset-0 bg-gradient-to-r from-teal-500/0 via-teal-500/5 to-teal-500/0 opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       {/* User Footer Section */}
