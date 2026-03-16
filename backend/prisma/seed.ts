@@ -94,13 +94,13 @@ async function main() {
       region: ThaiRegion.SOUTH,
       category: TourCategory.NATURE,
       type: TourType.PACKAGE,
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1537953391147-f459c0ec2ad1', // Maya Bay
         'https://images.unsplash.com/photo-1552465011-b4e21bf6e79a'  // Phi Phi boat
-      ]),
-      highlights: JSON.stringify(['เกาะพีพี', 'อ่าวมาหยา', 'หาดไร่เลย์']),
-      included: JSON.stringify(['ที่พัก 3 คืน', 'อาหาร 8 มื้อ', 'เรือ Speedboat']),
-      excluded: JSON.stringify(['ตั๋วเครื่องบิน']),
+      ],
+      highlights: ['เกาะพีพี', 'อ่าวมาหยา', 'หาดไร่เลย์'],
+      included: ['ที่พัก 3 คืน', 'อาหาร 8 มื้อ', 'เรือ Speedboat'],
+      excluded: ['ตั๋วเครื่องบิน'],
       avgRating: 4.8,
       revCount: 15,
     },
@@ -114,13 +114,13 @@ async function main() {
       region: ThaiRegion.NORTH,
       category: TourCategory.CULTURE,
       type: TourType.ONE_DAY,
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1584286595398-a59f21d313f5', // Doi Suthep
         'https://images.unsplash.com/photo-1565018939202-27fd39538685'  // Chiang Mai Old City
-      ]),
-      highlights: JSON.stringify(['ยอดดอยอินทนนท์', 'วัดพระธาตุดอยสุเทพ', 'น้ำตกวชิรธาร']),
-      included: JSON.stringify(['รถรับส่ง', 'อาหารกลางวัน', 'ค่าเข้าอุทยาน']),
-      excluded: JSON.stringify(['ของใช้ส่วนตัว']),
+      ],
+      highlights: ['ยอดดอยอินทนนท์', 'วัดพระธาตุดอยสุเทพ', 'น้ำตกวชิรธาร'],
+      included: ['รถรับส่ง', 'อาหารกลางวัน', 'ค่าเข้าอุทยาน'],
+      excluded: ['ของใช้ส่วนตัว'],
       avgRating: 4.9,
       revCount: 22,
     },
@@ -134,13 +134,13 @@ async function main() {
       region: ThaiRegion.CENTRAL,
       category: TourCategory.FOOD,
       type: TourType.ONE_DAY,
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1563245339-df08cdfd9867', // Yaowarat Neon
         'https://images.unsplash.com/photo-1555939594-58d7cb561ad1'  // Street food
-      ]),
-      highlights: JSON.stringify(['เกี้ยวน้ำเยาวราช', 'บัวลอยเซ็นหลุยส์', 'ร้านขนมปังเจ้าเด็ด']),
-      included: JSON.stringify(['ไกด์นำชิม', 'อาหาร 5 เมนูหลัก', 'น้ำดื่ม']),
-      excluded: JSON.stringify(['ค่าเดินทางมาจุดนัดพบ']),
+      ],
+      highlights: ['เกี้ยวน้ำเยาวราช', 'บัวลอยเซ็นหลุยส์', 'ร้านขนมปังเจ้าเด็ด'],
+      included: ['ไกด์นำชิม', 'อาหาร 5 เมนูหลัก', 'น้ำดื่ม'],
+      excluded: ['ค่าเดินทางมาจุดนัดพบ'],
       avgRating: 4.7,
       revCount: 30,
     },
@@ -154,13 +154,13 @@ async function main() {
       region: ThaiRegion.CENTRAL,
       category: TourCategory.HISTORICAL,
       type: TourType.ONE_DAY,
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1508939202083-fdfad2c8acac', // Bridge River Kwai
         'https://images.unsplash.com/photo-1589308078059-be1415eab4c3'  // Train
-      ]),
-      highlights: JSON.stringify(['สะพานข้ามแม่น้ำแคว', 'ถ้ำกระแซ', 'สุสานทหารสัมพันธมิตร']),
-      included: JSON.stringify(['รถนำเที่ยว', 'อาหารกลางวัน']),
-      excluded: JSON.stringify(['เครื่องดื่มแอลกอฮอล์']),
+      ],
+      highlights: ['สะพานข้ามแม่น้ำแคว', 'ถ้ำกระแซ', 'สุสานทหารสัมพันธมิตร'],
+      included: ['รถนำเที่ยว', 'อาหารกลางวัน'],
+      excluded: ['เครื่องดื่มแอลกอฮอล์'],
       avgRating: 4.5,
       revCount: 12,
     },
@@ -174,13 +174,13 @@ async function main() {
       region: ThaiRegion.NORTHEAST,
       category: TourCategory.NATURE,
       type: TourType.PACKAGE,
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1580137181313-11116248354c', // Khao Yai Greenery
         'https://images.unsplash.com/photo-1551225573-047535496417'  // Winery
-      ]),
-      highlights: JSON.stringify(['ฟาร์มโชคชัย', 'อุทยานแห่งชาติเขาใหญ่', 'Primo Piazza']),
-      included: JSON.stringify(['โรงแรม 1 คืน', 'อาหาร 4 มื้อ', 'รถนำเที่ยว']),
-      excluded: JSON.stringify(['ค่าเข้าชมสถานที่บางแห่ง']),
+      ],
+      highlights: ['ฟาร์มโชคชัย', 'อุทยานแห่งชาติเขาใหญ่', 'Primo Piazza'],
+      included: ['โรงแรม 1 คืน', 'อาหาร 4 มื้อ', 'รถนำเที่ยว'],
+      excluded: ['ค่าเข้าชมสถานที่บางแห่ง'],
       avgRating: 4.6,
       revCount: 18,
     },
@@ -194,13 +194,13 @@ async function main() {
       region: ThaiRegion.CENTRAL,
       category: TourCategory.ADVENTURE,
       type: TourType.ONE_DAY,
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1537996194471-e657df975ab4', // Pattaya Beach
         'https://images.unsplash.com/photo-1549488344-1f9b8d2bd1f3'  // Jet Ski
-      ]),
-      highlights: JSON.stringify(['เจ็ตสกี', 'พาราเซล', 'หาดตาแหวน']),
-      included: JSON.stringify(['เรือ Speedboat', 'อุปกรณ์ความปลอดภัย', 'อาหารกลางวัน']),
-      excluded: JSON.stringify(['ค่าทิปไกด์']),
+      ],
+      highlights: ['เจ็ตสกี', 'พาราเซล', 'หาดตาแหวน'],
+      included: ['เรือ Speedboat', 'อุปกรณ์ความปลอดภัย', 'อาหารกลางวัน'],
+      excluded: ['ค่าทิปไกด์'],
       avgRating: 4.4,
       revCount: 25,
     },
@@ -214,13 +214,13 @@ async function main() {
       region: ThaiRegion.SOUTH,
       category: TourCategory.ADVENTURE,
       type: TourType.ONE_DAY,
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1522301416750-6216a6552554', // Railay Beach
         'https://images.unsplash.com/photo-1590523741831-ab7e8b38992c'  // Rock Climbing
-      ]),
-      highlights: JSON.stringify(['ปีนผาไร่เลย์', 'พายคายัคถ้ำลอด', 'ชมพระอาทิตย์ตก']),
-      included: JSON.stringify(['อุปกรณ์ปีนผา', 'เรือรับส่ง', 'อาหารกลางวันเกรดพรีเมียม']),
-      excluded: JSON.stringify(['ที่พัก']),
+      ],
+      highlights: ['ปีนผาไร่เลย์', 'พายคายัคถ้ำลอด', 'ชมพระอาทิตย์ตก'],
+      included: ['อุปกรณ์ปีนผา', 'เรือรับส่ง', 'อาหารกลางวันเกรดพรีเมียม'],
+      excluded: ['ที่พัก'],
       avgRating: 4.9,
       revCount: 10,
     },
@@ -234,13 +234,13 @@ async function main() {
       region: ThaiRegion.CENTRAL,
       category: TourCategory.HISTORICAL,
       type: TourType.ONE_DAY,
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1545569341-9eb8b30979d9', // Ayutthaya Temple
         'https://images.unsplash.com/photo-1527786356703-4b100091cd2c'  // Buddha Head
-      ]),
-      highlights: JSON.stringify(['วัดมหาธาตุ', 'วัดไชยวัฒนาราม', 'โรตีสายไหมเจ้าดัง']),
-      included: JSON.stringify(['ค่าเช่าจักรยาน', 'ประกันการเดินทาง', 'อาหารกลางวันริมน้ำ']),
-      excluded: JSON.stringify(['ค่ารถจากกรุงเทพฯ']),
+      ],
+      highlights: ['วัดมหาธาตุ', 'วัดไชยวัฒนาราม', 'โรตีสายไหมเจ้าดัง'],
+      included: ['ค่าเช่าจักรยาน', 'ประกันการเดินทาง', 'อาหารกลางวันริมน้ำ'],
+      excluded: ['ค่ารถจากกรุงเทพฯ'],
       avgRating: 4.8,
       revCount: 40,
     },
@@ -254,13 +254,13 @@ async function main() {
       region: ThaiRegion.NORTH,
       category: TourCategory.RELAXATION,
       type: TourType.PACKAGE,
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1623942004263-652f7596541f', // Ban Rak Thai
         'https://images.unsplash.com/photo-1589308078059-be1415eab4c3'  // Scenic road
-      ]),
-      highlights: JSON.stringify(['บ้านรักไทย', 'ปางอุ๋ง', 'ภูโคลน คันทรีคลับ']),
-      included: JSON.stringify(['ที่พักบ้านพักดิน', 'อาหาร 6 มื้อ', 'รถตู้ VIP']),
-      excluded: JSON.stringify(['ค่าเครื่องบินลงเชียงใหม่']),
+      ],
+      highlights: ['บ้านรักไทย', 'ปางอุ๋ง', 'ภูโคลน คันทรีคลับ'],
+      included: ['ที่พักบ้านพักดิน', 'อาหาร 6 มื้อ', 'รถตู้ VIP'],
+      excluded: ['ค่าเครื่องบินลงเชียงใหม่'],
       avgRating: 4.9,
       revCount: 8,
     },
@@ -274,13 +274,13 @@ async function main() {
       region: ThaiRegion.SOUTH,
       category: TourCategory.RELAXATION,
       type: TourType.PACKAGE,
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1540541338287-41700207dee6', // Luxury Hotel Samui
         'https://images.unsplash.com/photo-1573843502621-c34862b3f92c'  // Pool Villa
-      ]),
-      highlights: JSON.stringify(['พูลวิลล่าริมหาด', 'นวดสปาอโรม่า', 'ดินเนอร์ใต้แสงเทียน']),
-      included: JSON.stringify(['Luxury Villa', 'สปา 2 ชั่วโมง', 'รถรับส่งสนามบิน']),
-      excluded: JSON.stringify(['อาหารมื้อค่ำ']),
+      ],
+      highlights: ['พูลวิลล่าริมหาด', 'นวดสปาอโรม่า', 'ดินเนอร์ใต้แสงเทียน'],
+      included: ['Luxury Villa', 'สปา 2 ชั่วโมง', 'รถรับส่งสนามบิน'],
+      excluded: ['อาหารมื้อค่ำ'],
       avgRating: 4.7,
       revCount: 5,
     },
@@ -294,13 +294,13 @@ async function main() {
       region: ThaiRegion.NORTHEAST,
       category: TourCategory.CULTURE,
       type: TourType.ONE_DAY,
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1544641747-0e6e7371587a', // Thai Silk Weaving
         'https://images.unsplash.com/photo-1598501022312-3004bb980753'  // Isan village
-      ]),
-      highlights: JSON.stringify(['หมู่บ้านผ้าไหม', 'Workshop มัดย้อม', 'อาหารอีสานท้องถิ่น']),
-      included: JSON.stringify(['อุปกรณ์ Workshop', 'อาหารกลางวันแบบสำรับอีสาน']),
-      excluded: JSON.stringify(['ของซื้อส่วนตัว']),
+      ],
+      highlights: ['หมู่บ้านผ้าไหม', 'Workshop มัดย้อม', 'อาหารอีสานท้องถิ่น'],
+      included: ['อุปกรณ์ Workshop', 'อาหารกลางวันแบบสำรับอีสาน'],
+      excluded: ['ของซื้อส่วนตัว'],
       avgRating: 4.6,
       revCount: 12,
     },
@@ -314,13 +314,13 @@ async function main() {
       region: ThaiRegion.SOUTH,
       category: TourCategory.ADVENTURE,
       type: TourType.PACKAGE,
-      images: JSON.stringify([
+      images: [
         'https://images.unsplash.com/photo-1544551763-46a013bb70d5', // Underwater Tau
         'https://images.unsplash.com/photo-1534067783941-51c9c23ecefd'  // Island view
-      ]),
-      highlights: JSON.stringify(['ดำน้ำเกาะนางยวน', 'ชมปลาการ์ตูน', 'ดินเนอร์ริมหาด']),
-      included: JSON.stringify(['ค่าคอร์สดำน้ำ', 'ที่พักติดทะเล', 'อุปกรณ์ครบชุด']),
-      excluded: JSON.stringify(['ค่าเรือข้ามฟาก']),
+      ],
+      highlights: ['ดำน้ำเกาะนางยวน', 'ชมปลาการ์ตูน', 'ดินเนอร์ริมหาด'],
+      included: ['ค่าคอร์สดำน้ำ', 'ที่พักติดทะเล', 'อุปกรณ์ครบชุด'],
+      excluded: ['ค่าเรือข้ามฟาก'],
       avgRating: 5.0,
       revCount: 20,
     },

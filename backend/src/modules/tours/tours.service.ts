@@ -396,7 +396,7 @@ export class ToursService {
 
     const result = await this.prisma.tour.update({
       where: { id: tourId },
-      data: { images: JSON.stringify(allImages) },
+      data: { images: allImages },
     });
 
     await this.invalidateTourCache(tourId);
@@ -419,7 +419,7 @@ export class ToursService {
 
     const result = await this.prisma.tour.update({
       where: { id: tourId },
-      data: { images: JSON.stringify(remainingImages) },
+      data: { images: remainingImages },
     });
 
     await this.invalidateTourCache(tourId);

@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import Link from "next/link";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useRouter } from "next/navigation";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import {
   Loader2,
@@ -65,6 +66,7 @@ const itemVariants = {
 
 export default function AdminDashboardPage() {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [modalState, setModalState] = useState<{
     id: string | null;
     version: number | null;
@@ -210,7 +212,7 @@ export default function AdminDashboardPage() {
         </div>
         <div className="bg-white border border-slate-200 px-4 py-2 rounded-2xl shadow-sm flex items-center gap-3">
           <div className="w-2 h-2 bg-emerald-500 rounded-full animate-ping" />
-          <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">
+          <span className="text-sm font-bold text-slate-600 uppercase tracking-widest">
             อัปเดตล่าสุด: {kpis?.lastUpdated ? new Date(kpis.lastUpdated).toLocaleTimeString("th-TH") : "ตอนนี้"}
           </span>
         </div>
@@ -230,12 +232,12 @@ export default function AdminDashboardPage() {
                 <div className="p-3 bg-white/20 backdrop-blur-md rounded-2xl">
                   <card.icon className="w-5 h-5 text-white" />
                 </div>
-                <div className="flex items-center gap-1 text-[9px] font-black bg-black/10 px-2 py-1 rounded-full uppercase tracking-widest backdrop-blur-sm">
+                <div className="flex items-center gap-1 text-xs font-black bg-black/10 px-2 py-1 rounded-full uppercase tracking-widest backdrop-blur-sm">
                   <ArrowUpRight className="w-3 h-3" />
                   {card.trend}
                 </div>
               </div>
-              <p className="text-white/70 text-[10px] font-black uppercase tracking-[0.2em] mb-1">{card.title}</p>
+              <p className="text-white/70 text-sm font-black uppercase tracking-[0.2em] mb-1">{card.title}</p>
               <h3 className="text-3xl font-black truncate tracking-tight">{card.value}</h3>
             </div>
           </motion.div>
@@ -251,15 +253,15 @@ export default function AdminDashboardPage() {
                 <h3 className="text-2xl font-black text-slate-900 flex items-center gap-3">
                   <ShieldAlert className="w-8 h-8 text-rose-500 animate-pulse" />
                   รายการรอตรวจสอบสลิป
-                  <span className="bg-rose-50 text-rose-600 text-[10px] uppercase font-black tracking-widest px-4 py-1.5 rounded-full ring-1 ring-rose-100">
+                  <span className="bg-rose-50 text-rose-600 text-sm uppercase font-black tracking-widest px-4 py-1.5 rounded-full ring-1 ring-rose-100">
                     {pendingBookings?.length || 0} รายการที่ต้องดำเนินการ
                   </span>
                 </h3>
-                <p className="text-slate-400 text-xs mt-2 font-bold uppercase tracking-widest">คิวรอกดยืนยัน</p>
+                <p className="text-slate-400 text-sm mt-2 font-bold uppercase tracking-widest">คิวรอกดยืนยัน</p>
               </div>
               <Link
                 href="/admin/bookings?paymentStatus=PENDING_VERIFICATION"
-                className="flex items-center gap-2 text-slate-400 hover:text-teal-600 font-bold text-[10px] uppercase tracking-widest transition-all group"
+                className="flex items-center gap-2 text-slate-400 hover:text-teal-600 font-bold text-xs uppercase tracking-widest transition-all group"
               >
                 ดูคิวทั้งหมด
                 <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -288,7 +290,7 @@ export default function AdminDashboardPage() {
                             <p className="font-black text-lg text-slate-900 truncate">
                               {booking.user?.firstName} {booking.user?.lastName || booking.contactName}
                             </p>
-                            <span className="bg-slate-200/50 text-slate-500 text-[9px] font-black px-2 py-0.5 rounded uppercase tracking-tighter">
+                            <span className="bg-slate-200/50 text-slate-500 text-[11px] font-black px-2 py-0.5 rounded uppercase tracking-tighter">
                               #{booking.id.slice(-6)}
                             </span>
                           </div>
@@ -296,7 +298,7 @@ export default function AdminDashboardPage() {
                             <Map className="w-3 h-3 text-teal-500" />
                             {booking.schedule?.tour?.name || "ไม่ระบุชื่อทัวร์"}
                           </p>
-                          <div className="flex items-center gap-4 text-[10px] font-black">
+                          <div className="flex items-center gap-4 text-xs font-black">
                             <span className="text-slate-300 uppercase tracking-widest">ยอดชำระ</span>
                             <span className="text-emerald-600 text-lg font-black tracking-tight">฿{(booking.totalPrice || 0).toLocaleString()}</span>
                           </div>
@@ -307,7 +309,7 @@ export default function AdminDashboardPage() {
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
                             onClick={() => handleApprove(booking.id, booking.version)}
-                            className="px-8 py-3 bg-slate-900 text-white text-[10px] font-black uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-slate-900/10 hover:bg-teal-600 transition-all"
+                            className="px-8 py-3 bg-slate-900 text-white text-xs font-black uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-slate-900/10 hover:bg-teal-600 transition-all"
                           >
                             อนุมัติ
                           </motion.button>
@@ -315,7 +317,7 @@ export default function AdminDashboardPage() {
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
                             onClick={() => handleReject(booking.id, booking.version)}
-                            className="px-6 py-3 bg-white border border-slate-200 text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] rounded-2xl hover:border-rose-200 hover:text-rose-500 transition-all"
+                            className="px-6 py-3 bg-white border border-slate-200 text-slate-400 text-xs font-black uppercase tracking-[0.2em] rounded-2xl hover:border-rose-200 hover:text-rose-500 transition-all"
                           >
                             ปฏิเสธ
                           </motion.button>
@@ -346,7 +348,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between mb-8">
               <div>
                 <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest">กราฟรายได้</h3>
-                <p className="text-[10px] text-slate-400 font-bold mt-1 uppercase tracking-tighter">ประสิทธิภาพย้อนหลัง 7 วัน</p>
+                <p className="text-xs text-slate-400 font-bold mt-1 uppercase tracking-tighter">ประสิทธิภาพย้อนหลัง 7 วัน</p>
               </div>
               <div className="p-2 bg-teal-50 rounded-xl text-teal-600">
                 <Activity className="w-4 h-4" />
@@ -424,11 +426,11 @@ export default function AdminDashboardPage() {
 
               <div className="space-y-4 mb-8">
                 <div className="flex items-center justify-between border-b border-white/5 pb-4">
-                  <span className="text-slate-400 text-xs font-bold uppercase tracking-widest">ทัวร์ที่เปิดอยู่</span>
+                  <span className="text-slate-400 text-sm font-bold uppercase tracking-widest">ทัวร์ที่เปิดอยู่</span>
                   <span className="text-white font-black">24</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400 text-xs font-bold uppercase tracking-widest">สุขภาพระบบ</span>
+                  <span className="text-slate-400 text-sm font-bold uppercase tracking-widest">สุขภาพระบบ</span>
                   <span className="text-emerald-400 font-bold">ปกติ</span>
                 </div>
               </div>
@@ -436,7 +438,8 @@ export default function AdminDashboardPage() {
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="w-full py-4 bg-teal-500 rounded-2xl text-xs font-black shadow-lg shadow-teal-500/20"
+                onClick={() => router.push("/admin/dashboard?view=full")}
+                className="w-full py-4 bg-teal-500 rounded-2xl text-sm font-black shadow-lg shadow-teal-500/20"
               >
                 ดูสถิติโดยละเอียด
               </motion.button>
