@@ -22,10 +22,10 @@ export default function LoginSuccessPage() {
 
         if (isMounted) {
           // Update global auth state
-          setUser(response);
+          setUser(response.data);
 
           // Redirect based on role
-          if (response.role === "ADMIN") {
+          if (response.data.role === "ADMIN") {
             router.push("/admin/dashboard");
           } else {
             router.push("/");

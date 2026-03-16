@@ -77,6 +77,9 @@ export default function AdminToursPage() {
   const [addScheduleFor, setAddScheduleFor] = useState<any | null>(null);
   const [expandedTour, setExpandedTour] = useState<string | null>(null);
   const [tourSearch, setTourSearch] = useState("");
+  const [editingAttendee, setEditingAttendee] = useState<string | null>(null);
+  const [editForm, setEditForm] = useState<any>({});
+  const [expandedBooking, setExpandedBooking] = useState<string | null>(null);
   
   // Advanced Filter state
   const [selectedCategory, setSelectedCategory] = useState<string>("ทั้งหมด");
@@ -406,6 +409,7 @@ export default function AdminToursPage() {
                         <ChevronDown className="w-5 h-5" />
                       )}
                     </button>
+                    <div className="w-px h-6 bg-slate-100 mx-1" />
                     <button
                       onClick={() => {
                         setAddScheduleFor(tour);
@@ -469,6 +473,7 @@ export default function AdminToursPage() {
                       <Trash2 className="w-5 h-5" />
                     </button>
                   </div>
+                  </div>
                 </div>
 
                 {/* ── Expanded: Schedule List ──────────────── */}
@@ -485,9 +490,150 @@ export default function AdminToursPage() {
                           <ScheduleManager tourId={tour.id} tourName={tour.name} />
                         </div>
                       </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+
+                      {tour.schedules?.length > 0 ? (
+                        tour.schedules.map((sch: any) => (
+                          <div
+                            key={sch.id}
+                            className="flex justify-between items-center bg-white p-4 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300"
+                          >
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="font-medium text-slate-800">
+                                  {new Date(sch.startDate).toLocaleDateString(
+                                    "th-TH",
+                                    {
+                                      day: "numeric",
+                                      month: "short",
+                                      year: "numeric",
+                                    },
+                                  )}
+                                </span>
+                                {sch.endDate && (
+                                  <span className="text-slate-400">
+                                    →{" "}
+                                    {new Date(sch.endDate).toLocaleDateString(
+                                      "th-TH",
+                                      {
+                                        day: "numeric",
+                                        month: "short",
+                                        year: "numeric",
+                                      },
+                                    )}
+                                  </span>
+                                )}
+                                {sch.timeSlotName && (
+                                  <span className="px-2 py-0.5 text-xs bg-amber-50 text-amber-700 rounded-full font-medium border border-amber-200">
+                                    {sch.timeSlotName}
+                                  </span>
+                                )}
+                                {sch.startTime && (
+                                  <span className="flex items-center gap-1 text-xs text-slate-500">
+                                    <Clock className="w-3 h-3" />
+                                    {sch.startTime}
+                                    {sch.endTime ? ` - ${sch.endTime}` : ""}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-xs text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
+                                <span>
+                                  จองแล้ว {sch.bookedSeats}/{sch.maxSeats}{" "}
+                                  ที่นั่ง
+                                </span>
+                                <span className="text-slate-400">•</span>
+                                <span
+                                  className={`font-bold ${sch.maxSeats - sch.bookedSeats <= 3 && sch.maxSeats - sch.bookedSeats > 0 ? "text-amber-600" : sch.maxSeats - sch.bookedSeats <= 0 ? "text-red-500" : "text-green-600"}`}
+                                >
+                                  เหลือ{" "}
+                                  {Math.max(sch.maxSeats - sch.bookedSeats, 0)}{" "}
+                                  ที่นั่ง
+                                </span>
+                                {sch.maxSeats - sch.bookedSeats <= 3 &&
+                                  sch.maxSeats - sch.bookedSeats > 0 && (
+                                    <span className="px-1.5 py-0.5 text-xs font-black bg-amber-100 text-amber-700 rounded-full border border-amber-200 animate-pulse">
+                                      ⚠ ใกล้เต็ม
+                                    </span>
+                                  )}
+                                {sch.maxSeats - sch.bookedSeats <= 0 && (
+                                  <span className="px-1.5 py-0.5 text-xs font-black bg-red-100 text-red-600 rounded-full border border-red-200">
+                                    🔴 เต็มแล้ว
+                                  </span>
+                                )}
+                                {sch.price && (
+                                  <>
+                                    <span className="text-slate-400">•</span>{" "}
+                                    <span>
+                                      ฿{Number(sch.price).toLocaleString()}
+                                    </span>
+                                  </>
+                                )}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                              {sch.status === "CANCELLED" ? (
+                                <span className="text-xs font-black tracking-widest text-red-600 bg-red-50 px-2 py-0.5 rounded-full uppercase">
+                                  ยกเลิกแล้ว
+                                </span>
+                              ) : (
+                                <>
+                                  <button
+                                    onClick={() =>
+                                      fetchCustomerList(sch, tour.name)
+                                    }
+                                    className="p-1.5 text-slate-400 hover:text-blue-600 transition-colors"
+                                    title="ดูรายชื่อลูกค้า"
+                                  >
+                                    <Users className="w-4 h-4" />
+                                  </button>
+                                  {sch.bookedSeats > 0 ? (
+                                    <button
+                                      onClick={() =>
+                                        setSelectedSchedule({
+                                          ...sch,
+                                          tourName: tour.name,
+                                        })
+                                      }
+                                      className="p-1.5 text-slate-400 hover:text-red-600 transition-colors"
+                                      title="ยกเลิกรอบ"
+                                    >
+                                      <CalendarX2 className="w-4 h-4" />
+                                    </button>
+                                  ) : (
+                                    <button
+                                      onClick={() => {
+                                        setModalState({
+                                          isOpen: true,
+                                          title: "ยืนยันการลบรอบ",
+                                          description: `คุณต้องการลบรอบการเดินทางวันที่ ${new Date(sch.startDate).toLocaleDateString("th-TH")} ใช่หรือไม่?`,
+                                          onConfirm: () =>
+                                            deleteScheduleMutation.mutate(
+                                              sch.id,
+                                            ),
+                                          type: "danger",
+                                          confirmText: "ลบเลย",
+                                        });
+                                      }}
+                                      className="p-1.5 text-slate-400 hover:text-red-600 transition-colors"
+                                      title="ลบรอบ (ไม่มีคนจอง)"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </button>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-sm text-slate-400 italic text-center py-4">
+                          ยังไม่มีรอบ — คลิกปุ่ม{" "}
+                          <Calendar className="w-4 h-4 inline" /> เพื่อเพิ่ม
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -681,6 +827,290 @@ export default function AdminToursPage() {
         )}
       </AnimatePresence>
 
+      {/* ═══ Modal: ดูรายชื่อลูกค้า + แก้ไขข้อมูล ═══════════════ */}
+      <AnimatePresence>
+        {customerListFor && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => {
+                setCustomerListFor(null);
+                setEditingAttendee(null);
+              }}
+              className="absolute inset-0 bg-slate-900/40 backdrop-blur-md"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-2xl overflow-hidden relative flex flex-col max-h-[85vh]"
+            >
+              <div className="p-8 border-b border-slate-50 flex justify-between items-center bg-slate-50/50">
+                <div>
+                  <h3 className="text-2xl font-black text-slate-900 flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-600 flex items-center justify-center shadow-inner">
+                      <Users className="w-6 h-6" />
+                    </div>
+                    รายชื่อลูกค้า & ผู้เดินทาง
+                  </h3>
+                  <p className="text-xs font-bold text-slate-400 mt-2 uppercase tracking-[0.2em] border-l-4 border-blue-500 pl-3 line-clamp-1">
+                    {customerListFor.tourName}
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setCustomerListFor(null);
+                    setEditingAttendee(null);
+                  }}
+                  className="w-10 h-10 flex items-center justify-center hover:bg-white rounded-full transition-all text-slate-300 hover:text-red-500 shadow-sm border border-transparent"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-6 overflow-y-auto flex-1 custom-scrollbar space-y-3">
+                {customerListFor.customers?.length > 0 ? (
+                  customerListFor.customers.map((booking: any, idx: number) => (
+                    <div
+                      key={booking.id || idx}
+                      className="bg-slate-50 rounded-2xl border border-slate-100 overflow-hidden"
+                    >
+                      {/* Booking Header (clickable to expand) */}
+                      <button
+                        onClick={() =>
+                          setExpandedBooking(
+                            expandedBooking === booking.id ? null : booking.id,
+                          )
+                        }
+                        className="w-full flex items-center justify-between p-4 hover:bg-slate-100/50 transition-colors text-left"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-black text-sm flex-shrink-0">
+                            {booking.totalPeople}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-bold text-slate-800 truncate">
+                              {booking.contactName}
+                            </p>
+                            <p className="text-xs text-slate-400">
+                              {booking.contactEmail} · {booking.contactPhone}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          <span className="text-xs font-bold text-blue-600">
+                            ฿{Number(booking.netPrice).toLocaleString()}
+                          </span>
+                          <span
+                            className={`px-2 py-0.5 text-xs font-black rounded-full ${booking.paymentStatus === "PAID" ? "bg-emerald-100 text-emerald-700" : booking.status === "CANCELLED" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700"}`}
+                          >
+                            {booking.paymentStatus === "PAID"
+                              ? "ชำระแล้ว"
+                              : booking.status === "CANCELLED"
+                                ? "ยกเลิก"
+                                : "รอชำระ"}
+                          </span>
+                          <ChevronRight
+                            className={`w-4 h-4 text-slate-400 transition-transform ${expandedBooking === booking.id ? "rotate-90" : ""}`}
+                          />
+                        </div>
+                      </button>
+
+                      {/* Expanded: Individual Attendees */}
+                      {expandedBooking === booking.id && (
+                        <div className="border-t border-slate-100 bg-white p-4 space-y-3">
+                          {booking.attendees?.length > 0 ? (
+                            booking.attendees.map(
+                              (att: any, attIdx: number) => (
+                                <div
+                                  key={att.id}
+                                  className="bg-slate-50 rounded-xl p-4 border border-slate-100"
+                                >
+                                  {editingAttendee === att.id ? (
+                                    /* ── Edit Mode ── */
+                                    <div className="space-y-3">
+                                      <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                          <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                                            ชื่อ
+                                          </label>
+                                          <input
+                                            className="w-full bg-white border border-slate-200 rounded-lg p-2 text-sm font-bold mt-1"
+                                            value={editForm.firstName || ""}
+                                            onChange={(e) =>
+                                              setEditForm({
+                                                ...editForm,
+                                                firstName: e.target.value,
+                                              })
+                                            }
+                                          />
+                                        </div>
+                                        <div>
+                                          <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                                            นามสกุล
+                                          </label>
+                                          <input
+                                            className="w-full bg-white border border-slate-200 rounded-lg p-2 text-sm font-bold mt-1"
+                                            value={editForm.lastName || ""}
+                                            onChange={(e) =>
+                                              setEditForm({
+                                                ...editForm,
+                                                lastName: e.target.value,
+                                              })
+                                            }
+                                          />
+                                        </div>
+                                      </div>
+                                      <div className="grid grid-cols-2 gap-3">
+                                        <div>
+                                          <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                                            เพศ
+                                          </label>
+                                          <select
+                                            className="w-full bg-white border border-slate-200 rounded-lg p-2 text-sm font-bold mt-1"
+                                            value={editForm.gender || ""}
+                                            onChange={(e) =>
+                                              setEditForm({
+                                                ...editForm,
+                                                gender: e.target.value,
+                                              })
+                                            }
+                                          >
+                                            <option value="MALE">ชาย</option>
+                                            <option value="FEMALE">หญิง</option>
+                                            <option value="OTHER">อื่นๆ</option>
+                                          </select>
+                                        </div>
+                                        <div>
+                                          <label className="text-xs font-black text-slate-400 uppercase tracking-widest">
+                                            วันเกิด
+                                          </label>
+                                          <input
+                                            type="date"
+                                            className="w-full bg-white border border-slate-200 rounded-lg p-2 text-sm font-bold mt-1"
+                                            value={editForm.dateOfBirth || ""}
+                                            onChange={(e) =>
+                                              setEditForm({
+                                                ...editForm,
+                                                dateOfBirth: e.target.value,
+                                              })
+                                            }
+                                          />
+                                        </div>
+                                      </div>
+                                      <div className="flex gap-2">
+                                        <button
+                                          onClick={() =>
+                                            handleSaveAttendee(att.id)
+                                          }
+                                          className="flex items-center gap-1 px-3 py-1.5 bg-teal-600 text-white text-xs font-bold rounded-lg hover:bg-teal-700 transition"
+                                        >
+                                          <Save className="w-3 h-3" /> บันทึก
+                                        </button>
+                                        <button
+                                          onClick={() =>
+                                            setEditingAttendee(null)
+                                          }
+                                          className="px-3 py-1.5 bg-slate-200 text-slate-600 text-xs font-bold rounded-lg hover:bg-slate-300 transition"
+                                        >
+                                          ยกเลิก
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    /* ── View Mode ── */
+                                    <div className="flex items-center justify-between">
+                                      <div className="flex items-center gap-3">
+                                        <div
+                                          className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black ${
+                                            att.gender === "MALE"
+                                              ? "bg-blue-100 text-blue-600"
+                                              : att.gender === "FEMALE"
+                                                ? "bg-pink-100 text-pink-600"
+                                                : "bg-gray-100 text-gray-600"
+                                          }`}
+                                        >
+                                          {attIdx + 1}
+                                        </div>
+                                        <div>
+                                          <p className="font-bold text-slate-800 text-sm">
+                                            {att.firstName} {att.lastName}
+                                          </p>
+                                          <div className="flex items-center gap-2 mt-0.5">
+                                            <span className="text-xs font-bold text-slate-400">
+                                              {att.gender === "MALE"
+                                                ? "ชาย"
+                                                : att.gender === "FEMALE"
+                                                  ? "หญิง"
+                                                  : "อื่นๆ"}
+                                            </span>
+                                            {att.allergy && (
+                                              <span className="flex items-center gap-0.5 text-xs font-bold text-orange-600 bg-orange-50 px-1.5 py-0.5 rounded-full border border-orange-200">
+                                                <AlertTriangle className="w-2.5 h-2.5" />
+                                                {att.allergy.name}
+                                              </span>
+                                            )}
+                                            {att.dateOfBirth && (
+                                              <span className="text-xs text-slate-400">
+                                                🎂{" "}
+                                                {new Date(
+                                                  att.dateOfBirth,
+                                                ).toLocaleDateString("th-TH")}
+                                              </span>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                      <button
+                                        onClick={() => {
+                                          setEditingAttendee(att.id);
+                                          setEditForm({
+                                            firstName: att.firstName,
+                                            lastName: att.lastName,
+                                            gender: att.gender,
+                                            dateOfBirth: att.dateOfBirth
+                                              ? new Date(att.dateOfBirth)
+                                                  .toISOString()
+                                                  .split("T")[0]
+                                              : "",
+                                            allergyId: att.allergy?.id || null,
+                                          });
+                                        }}
+                                        className="p-1.5 text-slate-400 hover:text-blue-600 transition"
+                                        title="แก้ไข"
+                                      >
+                                        <Pencil className="w-4 h-4" />
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              ),
+                            )
+                          ) : (
+                            <p className="text-xs text-slate-400 text-center py-3 italic">
+                              ยังไม่มีข้อมูลผู้เดินทาง
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-12">
+                    <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                      <Users className="text-slate-200" />
+                    </div>
+                    <p className="text-sm font-bold text-slate-400 italic">
+                      ยังไม่มีลูกค้าจองรอบนี้
+                    </p>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* ═══ Modal: Mass Cancel ════════════════════════════════ */}
       <AnimatePresence>

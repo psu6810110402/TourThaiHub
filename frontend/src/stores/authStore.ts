@@ -25,17 +25,26 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       user: null,
       isAuthenticated: false,
-      isHydrating: false,
+      isHydrating: true,
 
       setUser: (user) => set({
         user,
         isAuthenticated: !!user,
       }),
 
-      logout: () => set({
-        user: null,
-        isAuthenticated: false,
-      }),
+      logout: async () => {
+        try {
+          const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+          await fetch(`${API_BASE_URL}/auth/logout`, {
+            method: 'POST',
+            credentials: 'include',
+          });
+        } catch (error) {
+          console.error('Logout error:', error);
+        } finally {
+          set({ user: null, isAuthenticated: false });
+        }
+      },
 
       /**
        * Auth Hydration — เรียกตอนเปิดแอป
@@ -44,7 +53,10 @@ export const useAuthStore = create<AuthState>()(
        */
       hydrate: async () => {
         // ถ้า Zustand persist บอกว่าไม่ได้ login อยู่ ไม่ต้อง hydrate
-        if (!get().isAuthenticated) return;
+        if (!get().isAuthenticated) {
+          set({ isHydrating: false });
+          return;
+        }
 
         set({ isHydrating: true });
         try {
