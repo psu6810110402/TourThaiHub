@@ -244,206 +244,204 @@ export default function AdminDashboardPage() {
         ))}
       </motion.div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
-        {/* ── Left 2/3: Massive Pending Approvals Section ── */}
-        <motion.div variants={itemVariants} className="xl:col-span-2 flex flex-col gap-6">
-          <div className="bg-white border border-slate-200 rounded-[2.5rem] p-10 shadow-[0_2px_40px_rgba(0,0,0,0.02)] h-full flex flex-col">
-            <div className="flex items-center justify-between mb-10">
-              <div>
-                <h3 className="text-2xl font-black text-slate-900 flex items-center gap-3">
-                  <ShieldAlert className="w-8 h-8 text-rose-500 animate-pulse" />
-                  รายการรอตรวจสอบสลิป
-                  <span className="bg-rose-50 text-rose-600 text-sm uppercase font-black tracking-widest px-4 py-1.5 rounded-full ring-1 ring-rose-100">
-                    {pendingBookings?.length || 0} รายการที่ต้องดำเนินการ
-                  </span>
-                </h3>
-                <p className="text-slate-400 text-sm mt-2 font-bold uppercase tracking-widest">คิวรอกดยืนยัน</p>
-              </div>
-              <Link
-                href="/admin/bookings?paymentStatus=PENDING_VERIFICATION"
-                className="flex items-center gap-2 text-slate-400 hover:text-teal-600 font-bold text-xs uppercase tracking-widest transition-all group"
-              >
-                ดูคิวทั้งหมด
-                <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </Link>
+      {/* ── Pending Approvals Section (Full Width Now) ── */}
+      <motion.div variants={itemVariants} className="w-full">
+        <div className="bg-white border border-slate-200 rounded-[2.5rem] p-10 shadow-[0_2px_40px_rgba(0,0,0,0.02)] h-full flex flex-col">
+          <div className="flex items-center justify-between mb-10">
+            <div>
+              <h3 className="text-2xl font-black text-slate-900 flex items-center gap-3">
+                <ShieldAlert className="w-8 h-8 text-rose-500 animate-pulse" />
+                รายการรอตรวจสอบสลิป
+                <span className="bg-rose-50 text-rose-600 text-sm uppercase font-black tracking-widest px-4 py-1.5 rounded-full ring-1 ring-rose-100">
+                  {pendingBookings?.length || 0} รายการที่ต้องดำเนินการ
+                </span>
+              </h3>
+              <p className="text-slate-400 text-sm mt-2 font-bold uppercase tracking-widest">คิวรอกดยืนยัน</p>
             </div>
+            <Link
+              href="/admin/bookings?paymentStatus=PENDING_VERIFICATION"
+              className="flex items-center gap-2 text-slate-400 hover:text-teal-600 font-bold text-xs uppercase tracking-widest transition-all group"
+            >
+              ดูคิวทั้งหมด
+              <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </div>
 
-            <div className="flex-1 space-y-6">
-              <AnimatePresence mode="popLayout">
-                {pendingBookings && pendingBookings.length > 0 ? (
-                  pendingBookings.map((booking: any) => (
-                    <motion.div
-                      key={booking.id}
-                      layout
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      className="group p-6 bg-slate-50 border border-slate-100 rounded-[2rem] hover:bg-white hover:border-teal-200 hover:shadow-2xl hover:shadow-teal-500/10 transition-all"
-                    >
-                      <div className="flex flex-col md:flex-row md:items-center gap-6">
-                        <div className="w-16 h-16 bg-white rounded-2xl shadow-sm flex items-center justify-center text-3xl border border-slate-100 shrink-0 group-hover:scale-105 transition-transform duration-500">
-                          {getAvatarEmoji(booking.user?.firstName || booking.contactName)}
-                        </div>
+          <div className="flex-1 space-y-6">
+            <AnimatePresence mode="popLayout">
+              {pendingBookings && pendingBookings.length > 0 ? (
+                pendingBookings.map((booking: any) => (
+                  <motion.div
+                    key={booking.id}
+                    layout
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    className="group p-6 bg-slate-50 border border-slate-100 rounded-[2rem] hover:bg-white hover:border-teal-200 hover:shadow-2xl hover:shadow-teal-500/10 transition-all"
+                  >
+                    <div className="flex flex-col md:flex-row md:items-center gap-6">
+                      <div className="w-16 h-16 bg-white rounded-2xl shadow-sm flex items-center justify-center text-3xl border border-slate-100 shrink-0 group-hover:scale-105 transition-transform duration-500">
+                        {getAvatarEmoji(booking.user?.firstName || booking.contactName)}
+                      </div>
 
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-3 mb-1">
-                            <p className="font-black text-lg text-slate-900 truncate">
-                              {booking.user?.firstName} {booking.user?.lastName || booking.contactName}
-                            </p>
-                            <span className="bg-slate-200/50 text-slate-500 text-[11px] font-black px-2 py-0.5 rounded uppercase tracking-tighter">
-                              #{booking.id.slice(-6)}
-                            </span>
-                          </div>
-                          <p className="text-xs text-slate-500 font-bold truncate mb-3 flex items-center gap-2">
-                            <Map className="w-3 h-3 text-teal-500" />
-                            {booking.schedule?.tour?.name || "ไม่ระบุชื่อทัวร์"}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-3 mb-1">
+                          <p className="font-black text-lg text-slate-900 truncate">
+                            {booking.user?.firstName} {booking.user?.lastName || booking.contactName}
                           </p>
-                          <div className="flex items-center gap-4 text-xs font-black">
-                            <span className="text-slate-300 uppercase tracking-widest">ยอดชำระ</span>
-                            <span className="text-emerald-600 text-lg font-black tracking-tight">฿{(booking.totalPrice || 0).toLocaleString()}</span>
-                          </div>
+                          <span className="bg-slate-200/50 text-slate-500 text-[11px] font-black px-2 py-0.5 rounded uppercase tracking-tighter">
+                            #{booking.id.slice(-6)}
+                          </span>
                         </div>
-
-                        <div className="flex items-center gap-3 shrink-0">
-                          <motion.button
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                            onClick={() => handleApprove(booking.id, booking.version)}
-                            className="px-8 py-3 bg-slate-900 text-white text-xs font-black uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-slate-900/10 hover:bg-teal-600 transition-all"
-                          >
-                            อนุมัติ
-                          </motion.button>
-                          <motion.button
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                            onClick={() => handleReject(booking.id, booking.version)}
-                            className="px-6 py-3 bg-white border border-slate-200 text-slate-400 text-xs font-black uppercase tracking-[0.2em] rounded-2xl hover:border-rose-200 hover:text-rose-500 transition-all"
-                          >
-                            ปฏิเสธ
-                          </motion.button>
+                        <p className="text-xs text-slate-500 font-bold truncate mb-3 flex items-center gap-2">
+                          <Map className="w-3 h-3 text-teal-500" />
+                          {booking.schedule?.tour?.name || "ไม่ระบุชื่อทัวร์"}
+                        </p>
+                        <div className="flex items-center gap-4 text-xs font-black">
+                          <span className="text-slate-300 uppercase tracking-widest text-[10px]">ยอดชำระ</span>
+                          <span className="text-emerald-600 text-2xl font-black tracking-tight self-baseline">฿{(booking.totalPrice || 0).toLocaleString()}</span>
                         </div>
                       </div>
-                    </motion.div>
-                  ))
-                ) : (
-                  <div className="py-32 flex flex-col items-center gap-6">
-                    <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center border-4 border-white shadow-inner">
-                      <CheckCircle className="w-12 h-12 text-slate-200" />
+
+                      <div className="flex items-center gap-3 shrink-0">
+                        <motion.button
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => handleApprove(booking.id, booking.version)}
+                          className="px-10 py-4 bg-slate-900 text-white text-xs font-black uppercase tracking-[0.2em] rounded-2xl shadow-xl shadow-slate-900/10 hover:bg-teal-600 transition-all"
+                        >
+                          อนุมัติ
+                        </motion.button>
+                        <motion.button
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => handleReject(booking.id, booking.version)}
+                          className="px-8 py-4 bg-white border border-slate-200 text-slate-400 text-xs font-black uppercase tracking-[0.2em] rounded-2xl hover:border-rose-200 hover:text-rose-500 transition-all"
+                        >
+                          ปฏิเสธ
+                        </motion.button>
+                      </div>
                     </div>
-                    <div className="text-center">
-                      <p className="text-slate-900 text-xl font-black">เคลียร์งานครบแล้ว!</p>
-                      <p className="text-slate-400 text-sm font-medium mt-1">ไม่มีรายการที่รอยืนยันสลิปในขณะนี้</p>
-                    </div>
+                  </motion.div>
+                ))
+              ) : (
+                <div className="py-32 flex flex-col items-center gap-6">
+                  <div className="w-24 h-24 bg-slate-50 rounded-full flex items-center justify-center border-4 border-white shadow-inner">
+                    <CheckCircle className="w-12 h-12 text-slate-200" />
                   </div>
-                )}
-              </AnimatePresence>
+                  <div className="text-center">
+                    <p className="text-slate-900 text-xl font-black">เคลียร์งานครบแล้ว!</p>
+                    <p className="text-slate-400 text-sm font-medium mt-1">ไม่มีรายการที่รอยืนยันสลิปในขณะนี้</p>
+                  </div>
+                </div>
+              )}
+            </AnimatePresence>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* ── Charts & Trends Section (Moved below and split) ── */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+        {/* Revenue Area Chart Small */}
+        <motion.div variants={itemVariants} className="bg-white border border-slate-200 rounded-[2.5rem] p-8 shadow-[0_2px_40px_rgba(0,0,0,0.02)]">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest">กราฟรายได้</h3>
+              <p className="text-xs text-slate-400 font-bold mt-1 uppercase tracking-tighter">ประสิทธิภาพย้อนหลัง 7 วัน</p>
             </div>
+            <div className="p-2 bg-teal-50 rounded-xl text-teal-600">
+              <Activity className="w-4 h-4" />
+            </div>
+          </div>
+
+          <div className="h-48 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={funnel}>
+                <defs>
+                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#0D9488" stopOpacity={0.1} />
+                    <stop offset="95%" stopColor="#0D9488" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <RechartsTooltip
+                  contentStyle={{ 
+                    borderRadius: '20px', 
+                    border: 'none', 
+                    boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)',
+                    fontSize: '10px',
+                    fontWeight: '800',
+                    textTransform: 'uppercase'
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="value"
+                  stroke="#0D9488"
+                  strokeWidth={4}
+                  fill="url(#colorRevenue)"
+                  animationDuration={2500}
+                  dot={{ fill: '#0D9488', strokeWidth: 2, r: 4, fillOpacity: 1 }}
+                  activeDot={{ r: 6, strokeWidth: 0 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
         </motion.div>
 
-        {/* ── Right 1/3: Sidebar Charts & Trends ── */}
-        <motion.div variants={itemVariants} className="xl:col-span-1 space-y-8">
-          {/* Revenue Area Chart Small */}
-          <div className="bg-white border border-slate-200 rounded-[2.5rem] p-8 shadow-[0_2px_40px_rgba(0,0,0,0.02)]">
-            <div className="flex items-center justify-between mb-8">
-              <div>
-                <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest">กราฟรายได้</h3>
-                <p className="text-xs text-slate-400 font-bold mt-1 uppercase tracking-tighter">ประสิทธิภาพย้อนหลัง 7 วัน</p>
-              </div>
-              <div className="p-2 bg-teal-50 rounded-xl text-teal-600">
-                <Activity className="w-4 h-4" />
-              </div>
-            </div>
-
-            <div className="h-48 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={funnel}>
-                  <defs>
-                    <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#0D9488" stopOpacity={0.1} />
-                      <stop offset="95%" stopColor="#0D9488" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <RechartsTooltip
-                    contentStyle={{ 
-                      borderRadius: '20px', 
-                      border: 'none', 
-                      boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)',
-                      fontSize: '10px',
-                      fontWeight: '800',
-                      textTransform: 'uppercase'
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="value"
-                    stroke="#0D9488"
-                    strokeWidth={4}
-                    fill="url(#colorRevenue)"
-                    animationDuration={2500}
-                    dot={{ fill: '#0D9488', strokeWidth: 2, r: 4, fillOpacity: 1 }}
-                    activeDot={{ r: 6, strokeWidth: 0 }}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
+        {/* Demographics Pie */}
+        <motion.div variants={itemVariants} className="bg-white border border-slate-200 rounded-[2.5rem] p-8 shadow-sm">
+          <h3 className="text-lg font-black text-slate-900 mb-6 flex items-center gap-3">
+            <Users className="w-5 h-5 text-indigo-500" />
+            กลุ่มลูกค้า
+          </h3>
+          <div className="h-48">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={demographics}
+                  innerRadius={45}
+                  outerRadius={70}
+                  paddingAngle={8}
+                  dataKey="value"
+                >
+                  {demographics?.map((entry: any, index: number) => (
+                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} stroke="none" />
+                  ))}
+                </Pie>
+                <RechartsTooltip />
+              </PieChart>
+            </ResponsiveContainer>
           </div>
+        </motion.div>
 
-          {/* Demographics Pie */}
-          <div className="bg-white border border-slate-200 rounded-[2.5rem] p-8 shadow-sm">
-            <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-3">
-              <Users className="w-5 h-5 text-indigo-500" />
-              กลุ่มลูกค้า
+        {/* Global Overview Activity */}
+        <motion.div variants={itemVariants} className="bg-slate-900 rounded-[2.5rem] p-8 text-white relative overflow-hidden md:col-span-2 xl:col-span-1">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-teal-500/20 rounded-full blur-3xl" />
+          <div className="relative z-10 flex flex-col h-full">
+            <h3 className="text-lg font-black mb-6 flex items-center gap-3 text-teal-400">
+              <CreditCard className="w-5 h-5" />
+              สถานะภาพรวมระบบ
             </h3>
-            <div className="h-48">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={demographics}
-                    innerRadius={45}
-                    outerRadius={70}
-                    paddingAngle={8}
-                    dataKey="value"
-                  >
-                    {demographics?.map((entry: any, index: number) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} stroke="none" />
-                    ))}
-                  </Pie>
-                  <RechartsTooltip />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
 
-          {/* Global Overview Activity */}
-          <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-teal-500/20 rounded-full blur-3xl" />
-            <div className="relative z-10 flex flex-col h-full">
-              <h3 className="text-lg font-bold mb-6 flex items-center gap-3 text-teal-400">
-                <CreditCard className="w-5 h-5" />
-                สถานะภาพรวมระบบ
-              </h3>
-
-              <div className="space-y-4 mb-8">
-                <div className="flex items-center justify-between border-b border-white/5 pb-4">
-                  <span className="text-slate-400 text-sm font-bold uppercase tracking-widest">ทัวร์ที่เปิดอยู่</span>
-                  <span className="text-white font-black">24</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-400 text-sm font-bold uppercase tracking-widest">สุขภาพระบบ</span>
-                  <span className="text-emerald-400 font-bold">ปกติ</span>
-                </div>
+            <div className="space-y-4 mb-8">
+              <div className="flex items-center justify-between border-b border-white/5 pb-4">
+                <span className="text-slate-400 text-sm font-bold uppercase tracking-widest">ทัวร์ที่เปิดอยู่</span>
+                <span className="text-white font-black">24</span>
               </div>
-
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => router.push("/admin/dashboard?view=full")}
-                className="w-full py-4 bg-teal-500 rounded-2xl text-sm font-black shadow-lg shadow-teal-500/20"
-              >
-                ดูสถิติโดยละเอียด
-              </motion.button>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400 text-sm font-bold uppercase tracking-widest">สุขภาพระบบ</span>
+                <span className="text-emerald-400 font-bold">ปกติ</span>
+              </div>
             </div>
+
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => router.push("/admin/dashboard?view=full")}
+              className="mt-auto w-full py-4 bg-teal-500 rounded-2xl text-sm font-black shadow-lg shadow-teal-500/20"
+            >
+              ดูสถิติโดยละเอียด
+            </motion.button>
           </div>
         </motion.div>
       </div>

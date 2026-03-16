@@ -120,16 +120,18 @@ export default function AdminPromotionsPage() {
         </Link>
       </motion.div>
 
-      {/* Advanced Search Bar */}
-      <motion.div variants={itemVariants} className="relative group max-w-md">
-        <Search className="w-5 h-5 absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
-        <input
-          type="text"
-          placeholder="ค้นหาตามรหัสโค้ด..."
-          className="w-full pl-14 pr-6 py-4 rounded-2xl bg-white border border-slate-100 shadow-[0_2px_20px_rgba(0,0,0,0.02)] focus:shadow-xl focus:shadow-teal-500/5 focus:ring-4 focus:ring-teal-500/5 focus:border-teal-500/20 text-sm font-bold transition-all outline-none"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      {/* Premium Search Filter Container */}
+      <motion.div variants={itemVariants} className="bg-white p-6 rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row gap-4 items-center z-20 relative">
+        <div className="relative flex-1 w-full max-w-md group">
+          <Search className="w-5 h-5 absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
+          <input
+            type="text"
+            placeholder="ค้นหาตามรหัสโค้ด..."
+            className="w-full pl-14 pr-4 py-3.5 rounded-2xl bg-slate-50/50 border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.01)] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-500/5 focus:border-teal-500/30 text-sm font-bold text-slate-700 transition-all placeholder:font-medium placeholder:text-slate-400"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
       </motion.div>
 
       {/* Modern Table Layout */}
@@ -261,20 +263,20 @@ export default function AdminPromotionsPage() {
                           )}
                         </td>
                         <td className="px-8 py-6 text-right">
-                          <div className="flex items-center gap-2 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="flex items-center gap-2 justify-end transition-opacity">
                             <button
                               onClick={() => handleToggleAction(promo)}
-                              className={`p-2.5 rounded-xl transition-all ${promo.isActive ? "bg-teal-50 text-teal-600 hover:bg-teal-100" : "bg-slate-100 text-slate-400 hover:bg-slate-200"}`}
+                              className={`w-10 h-10 flex items-center justify-center rounded-full transition-all ${promo.isActive ? "bg-teal-50 text-teal-600 hover:bg-teal-100" : "bg-slate-100 text-slate-400 hover:bg-slate-200"}`}
                               title={promo.isActive ? "หยุดชั่วคราว" : "เปิดใช้งาน"}
                             >
-                              {promo.isActive ? <ToggleRight className="w-6 h-6" /> : <ToggleLeft className="w-6 h-6" />}
+                              {promo.isActive ? <ToggleRight strokeWidth={2} size={20} /> : <ToggleLeft strokeWidth={2} size={20} />}
                             </button>
                             <button
                               onClick={() => handleDeleteAction(promo)}
-                              className="p-2.5 rounded-xl bg-rose-50 text-rose-400 hover:text-rose-600 hover:bg-rose-100 transition-all"
+                              className="w-10 h-10 flex items-center justify-center rounded-full bg-rose-50 text-rose-400 hover:text-rose-600 hover:bg-rose-100 transition-all"
                               title="ลบออกจากระบบ"
                             >
-                              <Trash2 className="w-5 h-5" />
+                              <Trash2 size={18} strokeWidth={2} />
                             </button>
                           </div>
                         </td>

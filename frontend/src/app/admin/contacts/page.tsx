@@ -19,6 +19,8 @@ import {
 import toast from "react-hot-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
+import { PremiumSelect } from "@/components/ui/PremiumSelect";
+import { PremiumDatePicker } from "@/components/ui/PremiumDatePicker";
 
 const SUBJECTS = [
   "สอบถามข้อมูลทั่วไป",
@@ -109,77 +111,64 @@ export default function AdminContactsPage() {
       </motion.div>
 
       {/* Modern Filters Area */}
-      <motion.div variants={itemVariants} className="bg-white p-8 rounded-[2.5rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-wrap items-end gap-6">
-        <div className="flex flex-col gap-2 min-w-[200px]">
-          <label className="text-sm font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
-            <Filter className="w-3.5 h-3.5" /> สถานะ
-          </label>
-          <select
-            className="w-full bg-slate-50 border-transparent border focus:bg-white focus:border-teal-500/20 rounded-2xl px-5 py-3.5 text-sm font-bold outline-none transition-all appearance-none cursor-pointer"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="">ทุกสถานะ</option>
-            <option value="PENDING">รอดำเนินการ (NEW)</option>
-            <option value="RESOLVED">สำเร็จแล้ว</option>
-          </select>
-        </div>
+      <motion.div variants={itemVariants} className="bg-white p-6 rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col xl:flex-row items-center gap-4 z-20 relative">
+        <div className="flex flex-wrap lg:flex-nowrap gap-4 w-full">
+          <div className="flex-1 min-w-[200px]">
+            <PremiumSelect
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { label: "ทุกสถานะ", value: "" },
+                { label: "รอดำเนินการ (NEW)", value: "PENDING" },
+                { label: "แก้ไขปัญหาแล้ว", value: "RESOLVED" },
+              ]}
+            />
+          </div>
 
-        <div className="flex flex-col gap-2 min-w-[220px]">
-          <label className="text-sm font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
-            <MessageSquare className="w-3.5 h-3.5" /> หัวข้อหลัก
-          </label>
-          <select
-            className="w-full bg-slate-50 border-transparent border focus:bg-white focus:border-teal-500/20 rounded-2xl px-5 py-3.5 text-sm font-bold outline-none transition-all appearance-none cursor-pointer"
-            value={subjectFilter}
-            onChange={(e) => setSubjectFilter(e.target.value)}
-          >
-            <option value="">ทุกหัวข้อ</option>
-            {SUBJECTS.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-        </div>
+          <div className="flex-1 min-w-[200px]">
+            <PremiumSelect
+              value={subjectFilter}
+              onChange={setSubjectFilter}
+              options={[
+                { label: "ทุกหัวข้อ", value: "" },
+                ...SUBJECTS.map((s) => ({ label: s, value: s })),
+              ]}
+            />
+          </div>
 
-        <div className="flex flex-col gap-2">
-          <label className="text-sm font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
-            <Calendar className="w-3.5 h-3.5" /> วันที่เริ่มต้น
-          </label>
-          <input
-            type="date"
-            className="bg-slate-50 border-transparent border focus:bg-white focus:border-teal-500/20 rounded-2xl px-5 py-3.5 text-sm font-bold outline-none transition-all"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-          />
-        </div>
+          <div className="flex gap-4">
+            <div className="flex-1 min-w-[180px]">
+              <PremiumDatePicker
+                value={startDate}
+                onChange={setStartDate}
+                placeholder="วันที่เริ่มต้น..."
+              />
+            </div>
+            <div className="flex-1 min-w-[180px]">
+              <PremiumDatePicker
+                value={endDate}
+                onChange={setEndDate}
+                placeholder="ถึงวันที่..."
+              />
+            </div>
+          </div>
 
-        <div className="flex flex-col gap-2">
-          <label className="text-sm font-black text-slate-400 uppercase tracking-widest ml-1 flex items-center gap-2">
-            <Calendar className="w-3.5 h-3.5" /> ถึงวันที่
-          </label>
-          <input
-            type="date"
-            className="bg-slate-50 border-transparent border focus:bg-white focus:border-teal-500/20 rounded-2xl px-5 py-3.5 text-sm font-bold outline-none transition-all"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-          />
+          {(statusFilter || subjectFilter || startDate || endDate) && (
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => {
+                setStatusFilter("");
+                setSubjectFilter("");
+                setStartDate("");
+                setEndDate("");
+              }}
+              className="px-6 py-3.5 bg-rose-50 border border-rose-100/50 text-rose-600 hover:bg-rose-500 hover:text-white rounded-2xl font-bold text-xs uppercase tracking-widest transition-all shadow-sm"
+            >
+              ล้างตัวกรอง
+            </motion.button>
+          )}
         </div>
-
-        {(statusFilter || subjectFilter || startDate || endDate) && (
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => {
-              setStatusFilter("");
-              setSubjectFilter("");
-              setStartDate("");
-              setEndDate("");
-            }}
-            className="h-[52px] px-6 bg-slate-100 text-slate-500 hover:text-red-500 rounded-2xl font-black text-xs uppercase tracking-widest transition-all"
-          >
-            ล้างตัวกรอง
-          </motion.button>
-        )}
       </motion.div>
 
       {/* Dynamic List Section */}

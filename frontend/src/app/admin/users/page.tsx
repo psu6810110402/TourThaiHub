@@ -144,19 +144,21 @@ export default function AdminUsersPage() {
         </div>
       </motion.div>
 
-      {/* Premium Search Bar */}
-      <motion.div variants={itemVariants} className="relative group max-w-md">
-        <Search className="w-5 h-5 absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
-        <input
-          type="text"
-          placeholder="ค้นหาตามชื่อ, นามสกุล หรืออีเมล..."
-          className="w-full pl-14 pr-6 py-4 rounded-2xl bg-white border border-slate-100 shadow-[0_2px_20px_rgba(0,0,0,0.02)] focus:shadow-xl focus:shadow-teal-500/5 focus:ring-4 focus:ring-teal-500/5 focus:border-teal-500/20 text-sm font-bold transition-all outline-none"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
-        />
+      {/* Premium Search Filter Container */}
+      <motion.div variants={itemVariants} className="bg-white p-6 rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row gap-4 items-center z-20 relative">
+        <div className="relative flex-1 w-full group">
+          <Search className="w-5 h-5 absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
+          <input
+            type="text"
+            placeholder="ค้นหาตามชื่อ, นามสกุล หรืออีเมล..."
+            className="w-full pl-14 pr-4 py-3.5 rounded-2xl bg-slate-50/50 border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.01)] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-500/5 focus:border-teal-500/30 text-sm font-bold text-slate-700 transition-all placeholder:font-medium placeholder:text-slate-400"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
       </motion.div>
 
       {/* Modern Table Layout */}
@@ -257,13 +259,13 @@ export default function AdminUsersPage() {
                         </div>
                       </td>
                       <td className="px-8 py-6 text-right">
-                        <div className="flex items-center gap-2 justify-end opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="flex items-center gap-2 justify-end transition-opacity">
                           <button
                             onClick={() => handleToggleStatus(user)}
-                            className={`p-3 rounded-xl transition-all ${user.isActive ? "bg-rose-50 text-rose-400 hover:text-rose-600 hover:bg-rose-100" : "bg-emerald-50 text-emerald-400 hover:text-emerald-600 hover:bg-emerald-100"}`}
+                            className={`w-10 h-10 flex items-center justify-center rounded-full transition-all ${user.isActive ? "bg-slate-50/50 text-slate-400 hover:text-rose-500 hover:bg-rose-50" : "bg-slate-50/50 text-slate-400 hover:text-emerald-500 hover:bg-emerald-50"}`}
                             title={user.isActive ? "ระงับการใช้งาน" : "ยกเลิกการระงับ"}
                           >
-                            {user.isActive ? <Ban className="w-5 h-5" /> : <Unlock className="w-5 h-5" />}
+                            {user.isActive ? <Ban size={18} className="stroke-[2px]" /> : <Unlock size={18} className="stroke-[2px]" />}
                           </button>
                         </div>
                       </td>
@@ -279,33 +281,22 @@ export default function AdminUsersPage() {
         {data?.total && data.total > limit && (
           <div className="px-8 py-6 bg-slate-50/50 border-t border-slate-50 flex items-center justify-between">
             <p className="text-sm font-bold text-slate-400">
-              แสดง <span className="text-slate-900">{((page - 1) * limit) + 1}</span> ถึง <span className="text-slate-900">{Math.min(page * limit, data.total)}</span> จากทั้งหมด <span className="text-slate-900">{data.total}</span> ท่าน
+              หน้า <span className="text-slate-900">{page}</span> จาก <span className="text-slate-900">{data.totalPages}</span>
             </p>
             <div className="flex items-center gap-2">
               <button
                 disabled={page === 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-400 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
               >
-                <ChevronLeft className="w-5 h-5" />
+                ก่อนหน้า
               </button>
-              <div className="flex items-center gap-1">
-                {[...Array(data.totalPages)].map((_, i) => (
-                  <button
-                    key={i + 1}
-                    onClick={() => setPage(i + 1)}
-                    className={`w-10 h-10 rounded-xl text-sm font-black transition-all ${page === i + 1 ? "bg-slate-900 text-white shadow-lg" : "bg-white border border-slate-100 text-slate-400 hover:bg-slate-50"}`}
-                  >
-                    {i + 1}
-                  </button>
-                ))}
-              </div>
               <button
                 disabled={page === data.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-400 hover:text-slate-900 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
+                className="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
               >
-                <ChevronRight className="w-5 h-5" />
+                ถัดไป
               </button>
             </div>
           </div>

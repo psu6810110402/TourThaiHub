@@ -39,7 +39,7 @@ export class SchedulesService {
       throw new NotFoundException('ไม่พบทัวร์ หรือทัวร์ถูกปิดใช้งาน');
     }
 
-    return this.prisma.tourSchedule.create({
+    const result = await this.prisma.tourSchedule.create({
       data: {
         tourId: data.tourId,
         startDate: new Date(data.startDate),
@@ -52,6 +52,9 @@ export class SchedulesService {
         bookedSeats: 0,
       },
     });
+
+    await this.invalidateTourCache(data.tourId);
+    return result;
   }
 
   /**
@@ -85,6 +88,7 @@ export class SchedulesService {
 
     this.logger.log(`Bulk created ${result.count} schedules for tour ${dto.tourId}`);
 
+    await this.invalidateTourCache(dto.tourId);
     return { created: result.count };
   }
 
@@ -251,7 +255,11 @@ export class SchedulesService {
       throw new ConflictException('ข้อมูลถูกแก้ไขโดยคนอื่น กรุณารีเฟรช');
     }
 
-    return this.prisma.tourSchedule.findUnique({ where: { id } });
+    const updated = await this.prisma.tourSchedule.findUnique({ where: { id } });
+    if (updated) {
+      await this.invalidateTourCache(updated.tourId);
+    }
+    return updated;
   }
 
   /**
@@ -273,13 +281,16 @@ export class SchedulesService {
       );
     }
 
-    return this.prisma.tourSchedule.update({
+    const result = await this.prisma.tourSchedule.update({
       where: { id },
       data: {
         deletedAt: new Date(),
         status: ScheduleStatus.CANCELLED,
       },
     });
+
+    await this.invalidateTourCache(result.tourId);
+    return result;
   }
 
   /**
@@ -304,5 +315,26 @@ export class SchedulesService {
       progress: typeof progress === 'number' ? progress : 0,
       state,
     };
+  }
+
+  // ── Cache Invalidation (Synced with ToursService) ──
+  private async invalidateTourCache(tourId?: string) {
+    try {
+      const keys = await this.redis.keys('tours:list:*');
+      if (keys.length > 0) {
+        await this.redis.del(...keys);
+      }
+
+      const popularKeys = await this.redis.keys('tours:popular:*');
+      if (popularKeys.length > 0) {
+        await this.redis.del(...popularKeys);
+      }
+
+      if (tourId) {
+        await this.redis.del(`tours:detail:${tourId}`);
+      }
+    } catch (err) {
+      this.logger.error('Tour schedule cache invalidation failed', err);
+    }
   }
 }

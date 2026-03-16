@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/lib/admin.api";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
+import { PremiumSelect } from "@/components/ui/PremiumSelect";
+import { PremiumDatePicker } from "@/components/ui/PremiumDatePicker";
+import { PremiumTimePicker } from "@/components/ui/PremiumTimePicker";
 import {
   Loader2,
   Plus,
@@ -56,7 +59,7 @@ export default function AdminToursPage() {
     isOpen: false,
     title: "",
     description: "",
-    onConfirm: () => {},
+    onConfirm: () => { },
     type: "info",
   });
 
@@ -68,7 +71,7 @@ export default function AdminToursPage() {
   const [editingAttendee, setEditingAttendee] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<any>({});
   const [expandedBooking, setExpandedBooking] = useState<string | null>(null);
-  
+
   // Advanced Filter state
   const [selectedCategory, setSelectedCategory] = useState<string>("ทั้งหมด");
   const [selectedSort, setSelectedSort] = useState<string>("newest");
@@ -136,43 +139,47 @@ export default function AdminToursPage() {
       toast.error(err.response?.data?.message || "โคลนทัวร์ล้มเหลว"),
   });
 
+  const createScheduleMutation = useMutation({
+    mutationFn: (payload: any) => adminApi.createSchedule(payload),
+    onSuccess: () => {
+      toast.success("เพิ่มรอบการเดินทางสำเร็จ!");
+      setAddScheduleFor(null);
+      resetScheduleForm();
+      // Force an immediate refetch to ensure UI is in sync
+      queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
+      queryClient.refetchQueries({ queryKey: ["admin", "tours"] });
+    },
+    onError: (err: any) =>
+      toast.error(err.response?.data?.message || "ไม่สามารถเพิ่มรอบการเดินทางได้"),
+  });
+
   const deleteScheduleMutation = useMutation({
     mutationFn: (id: string) => adminApi.deleteSchedule(id),
     onSuccess: () => {
       toast.success("ลบรอบการเดินทางเรียบร้อยแล้ว");
       queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
+      queryClient.refetchQueries({ queryKey: ["admin", "tours"] });
     },
     onError: (err: any) =>
       toast.error(err.response?.data?.message || "ไม่สามารถลบรอบการเดินทางได้"),
   });
 
-  const handleAddSchedule = async (tour: any) => {
+  const handleAddSchedule = (tour: any) => {
     if (!schedStartDate) return toast.error("กรุณาเลือกวันเริ่มต้น");
 
-    try {
-      const payload: Parameters<typeof adminApi.createSchedule>[0] = {
-        tourId: tour.id,
-        startDate: new Date(schedStartDate).toISOString(),
-        maxSeats: schedMaxSeats,
-        price: schedPrice ? parseFloat(schedPrice) : tour.price,
-      };
+    const payload: Parameters<typeof adminApi.createSchedule>[0] = {
+      tourId: tour.id,
+      startDate: new Date(schedStartDate).toISOString(),
+      maxSeats: schedMaxSeats,
+      price: schedPrice ? parseFloat(schedPrice) : tour.price,
+    };
 
-      if (schedEndDate) payload.endDate = new Date(schedEndDate).toISOString();
-      if (schedStartTime) payload.startTime = schedStartTime;
-      if (schedEndTime) payload.endTime = schedEndTime;
-      if (schedTimeSlotName) payload.timeSlotName = schedTimeSlotName;
+    if (schedEndDate) payload.endDate = new Date(schedEndDate).toISOString();
+    if (schedStartTime) payload.startTime = schedStartTime;
+    if (schedEndTime) payload.endTime = schedEndTime;
+    if (schedTimeSlotName) payload.timeSlotName = schedTimeSlotName;
 
-      await adminApi.createSchedule(payload);
-
-      toast.success("เพิ่มรอบการเดินทางสำเร็จ!");
-      setAddScheduleFor(null);
-      resetScheduleForm();
-      queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
-    } catch (err: any) {
-      toast.error(
-        err.response?.data?.message || err.message || "เกิดข้อผิดพลาด",
-      );
-    }
+    createScheduleMutation.mutate(payload);
   };
 
   const resetScheduleForm = () => {
@@ -269,75 +276,62 @@ export default function AdminToursPage() {
         </div>
         <Link
           href="/admin/tours/create"
-          className="flex items-center gap-3 px-8 py-5 bg-slate-900 hover:bg-teal-600 text-white font-black text-sm uppercase tracking-[0.2em] rounded-2xl transition-all shadow-xl shadow-slate-900/10 active:scale-95 group"
+          className="flex items-center gap-3 px-8 py-5 bg-emerald-500 hover:bg-teal-500 text-white font-black text-sm uppercase tracking-[0.2em] rounded-2xl transition-all shadow-xl shadow-emerald-500/20 active:scale-95 group"
         >
           <Plus className="w-6 h-6 group-hover:rotate-90 transition-transform" />
           เพิ่มทัวร์ใหม่
         </Link>
       </div>
 
-      {/* Filters & Search - Advanced Style */}
-      <div className="bg-white p-8 rounded-[2.5rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 space-y-6">
-        <div className="flex flex-col lg:flex-row gap-6">
-          <div className="relative flex-1 group">
-            <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
-            <input
-              type="text"
-              placeholder="ค้นหาชื่อทัวร์ หรือสถานที่..."
-              className="w-full pl-14 pr-6 py-5 rounded-2xl bg-slate-50/50 border-transparent border focus:bg-white focus:ring-4 focus:ring-teal-500/5 focus:border-teal-500/20 text-base font-bold transition-all outline-none"
-              value={tourSearch}
-              onChange={(e) => setTourSearch(e.target.value)}
-            />
-          </div>
+      {/* Premium Search Filter Container */}
+      <div className="bg-white p-6 rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row gap-4 items-center z-20 relative">
+        <div className="relative flex-1 w-full min-w-[250px] group">
+          <Search className="w-5 h-5 absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
+          <input
+            type="text"
+            placeholder="ค้นหาชื่อทัวร์ หรือสถานที่..."
+            className="w-full pl-14 pr-4 py-3.5 rounded-2xl bg-slate-50/50 border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.01)] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-500/5 focus:border-teal-500/30 text-sm font-bold text-slate-700 transition-all placeholder:font-medium placeholder:text-slate-400"
+            value={tourSearch}
+            onChange={(e) => setTourSearch(e.target.value)}
+          />
+        </div>
 
-          <div className="flex flex-wrap gap-4">
-            <div className="flex flex-col gap-2">
-              <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">หมวดหมู่</label>
-              <select
-                value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="bg-slate-50/50 border-transparent border focus:bg-white focus:border-teal-500/20 rounded-xl px-4 py-3 text-xs font-bold outline-none transition-all"
-              >
-                <option value="ทั้งหมด">หมวดหมู่ทั้งหมด</option>
-                {CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <div className="flex flex-wrap lg:flex-nowrap gap-4 w-full md:w-auto">
+          <PremiumSelect
+            value={selectedCategory}
+            onChange={setSelectedCategory}
+            options={[
+              { label: "หมวดหมู่ทั้งหมด", value: "ทั้งหมด" },
+              ...CATEGORIES.map(cat => ({ label: cat.label, value: cat.value })),
+            ]}
+          />
 
-            <div className="flex flex-col gap-2">
-              <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">เรียงตาม</label>
-              <select
-                value={selectedSort}
-                onChange={(e) => setSelectedSort(e.target.value)}
-                className="bg-slate-50/50 border-transparent border focus:bg-white focus:border-teal-500/20 rounded-xl px-4 py-3 text-xs font-bold outline-none transition-all"
-              >
-                <option value="newest">ใหม่ที่สุด</option>
-                <option value="price_asc">ราคา: ต่ำ - สูง</option>
-                <option value="price_desc">ราคา: สูง - ต่ำ</option>
-                <option value="popularity_desc">ยอดนิยม</option>
-              </select>
-            </div>
+          <PremiumSelect
+            value={selectedSort}
+            onChange={setSelectedSort}
+            options={[
+              { label: "เรียงตาม: ใหม่ที่สุด", value: "newest" },
+              { label: "ราคา: ต่ำ - สูง", value: "price_asc" },
+              { label: "ราคา: สูง - ต่ำ", value: "price_desc" },
+            ]}
+          />
 
-            <div className="flex items-center gap-3 mt-auto mb-2 px-2">
-              <label className="relative inline-flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="sr-only peer"
-                  checked={showInactive}
-                  onChange={(e) => setShowInactive(e.target.checked)}
-                />
-                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-500"></div>
-                <span className="ml-3 text-xs font-bold text-slate-600">แสดงรายการที่ปิด</span>
-              </label>
-            </div>
+          <div className="flex items-center gap-3 px-5 py-3.5 bg-slate-50 border border-slate-100 rounded-2xl">
+            <label className="relative inline-flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                className="sr-only peer"
+                checked={showInactive}
+                onChange={(e) => setShowInactive(e.target.checked)}
+              />
+              <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-teal-500"></div>
+              <span className="ml-3 text-xs font-bold text-slate-600">แสดงทัวร์ที่ปิดไว้</span>
+            </label>
           </div>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden min-h-[400px]">
+      <div className="bg-white rounded-[2.5rem] shadow-[0_4px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden min-h-[400px]">
         {isLoading ? (
           <div className="flex justify-center items-center h-64">
             <Loader2 className="w-8 h-8 animate-spin text-teal-500" />
@@ -351,7 +345,7 @@ export default function AdminToursPage() {
           </div>
         ) : (
           <div className="divide-y divide-slate-100">
-            {}
+            { }
             {tours?.data?.map((tour: any) => (
               <div
                 key={tour.id}
@@ -393,85 +387,86 @@ export default function AdminToursPage() {
 
                   {/* Action buttons */}
                   <div className="flex items-center gap-1">
-                  <div className="flex items-center gap-2 px-8">
-                    <button
-                      onClick={() =>
-                        setExpandedTour(
-                          expandedTour === tour.id ? null : tour.id,
-                        )
-                      }
-                      className={`p-3 rounded-xl transition-all ${expandedTour === tour.id ? 'bg-teal-50 text-teal-600' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600'}`}
-                    >
-                      {expandedTour === tour.id ? (
-                        <ChevronUp className="w-5 h-5" />
-                      ) : (
-                        <ChevronDown className="w-5 h-5" />
-                      )}
-                    </button>
-                    <div className="w-px h-6 bg-slate-100 mx-1" />
-                    <button
-                      onClick={() => {
-                        setAddScheduleFor(tour);
-                        setSchedPrice(String(tour.price));
-                      }}
-                      className="p-3 text-slate-400 hover:bg-teal-50 hover:text-teal-600 rounded-xl transition-all"
-                      title="เพิ่มรอบ"
-                    >
-                      <Calendar className="w-5 h-5" />
-                    </button>
-                    <button
-                      onClick={() => {
-                        setCloneModalFor(tour);
-                        setCloneForm({
-                          name: `${tour.name} (คัดลอก)`,
-                          price: String(tour.price),
-                          category: tour.category || "",
-                          location: tour.location || "",
-                          type: tour.type,
-                          startDate: tour.startDate
-                            ? new Date(tour.startDate)
+                    <div className="flex items-center gap-2 px-8">
+                      <button
+                        onClick={() =>
+                          setExpandedTour(
+                            expandedTour === tour.id ? null : tour.id,
+                          )
+                        }
+                        className={`w-10 h-10 flex items-center justify-center rounded-full transition-all ${expandedTour === tour.id ? 'bg-emerald-50 text-emerald-600 shadow-sm' : 'bg-gray-50 text-gray-500 hover:bg-emerald-50 hover:text-emerald-600'}`}
+                        title={expandedTour === tour.id ? "ย่อ" : "ขยาย"}
+                      >
+                        {expandedTour === tour.id ? (
+                          <ChevronUp className="w-5 h-5" />
+                        ) : (
+                          <ChevronDown className="w-5 h-5" />
+                        )}
+                      </button>
+                      <div className="w-px h-6 bg-gray-200 mx-1" />
+                      <button
+                        onClick={() => {
+                          setAddScheduleFor(tour);
+                          setSchedPrice(String(tour.price));
+                        }}
+                        className="w-10 h-10 flex items-center justify-center bg-gray-50 text-gray-500 hover:bg-emerald-50 hover:text-emerald-600 rounded-full transition-all"
+                        title="เพิ่มรอบ"
+                      >
+                        <Calendar className="w-5 h-5" />
+                      </button>
+                      <button
+                        onClick={() => {
+                          setCloneModalFor(tour);
+                          setCloneForm({
+                            name: `${tour.name} (คัดลอก)`,
+                            price: String(tour.price),
+                            category: tour.category || "",
+                            location: tour.location || "",
+                            type: tour.type,
+                            startDate: tour.startDate
+                              ? new Date(tour.startDate)
                                 .toISOString()
                                 .split("T")[0]
-                            : "",
-                          endDate: tour.endDate
-                            ? new Date(tour.endDate).toISOString().split("T")[0]
-                            : "",
-                          startTime: tour.startTime || "08:00",
-                          endTime: tour.endTime || "17:00",
-                        });
-                      }}
-                      className="p-3 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 rounded-xl transition-all"
-                      title="โคลนทัวร์"
-                    >
-                      <Copy className="w-5 h-5" />
-                    </button>
-                    <Link
-                      href={`/admin/tours/edit/${tour.id}`}
-                      className="p-3 text-slate-400 hover:bg-blue-50 hover:text-blue-600 rounded-xl transition-all"
-                      title="แก้ไขข้อมูลหลัก"
-                    >
-                      <Pencil className="w-5 h-5" />
-                    </Link>
-                    <button
-                      onClick={() => {
-                        setModalState({
-                          isOpen: true,
-                          title: "ยืนยันการลบทัวร์",
-                          description: `คุณต้องการลบทัวร์ "${tour.name}" ใช่หรือไม่? ข้อมูลจะถูกย้ายไปถังขยะและกู้คืนได้ภายหลัง`,
-                          onConfirm: () => softDeleteMutation.mutate(tour.id),
-                          type: "danger",
-                          confirmText: "ยืนยันการลบ",
-                          requireCode: true,
-                          verificationCode: tour.name,
-                        });
-                      }}
-                      disabled={softDeleteMutation.isPending}
-                      className="p-3 text-slate-400 hover:bg-rose-50 hover:text-rose-600 rounded-xl transition-all disabled:opacity-50"
-                      title="ลบ"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
-                  </div>
+                              : "",
+                            endDate: tour.endDate
+                              ? new Date(tour.endDate).toISOString().split("T")[0]
+                              : "",
+                            startTime: tour.startTime || "08:00",
+                            endTime: tour.endTime || "17:00",
+                          });
+                        }}
+                        className="w-10 h-10 flex items-center justify-center bg-gray-50 text-gray-500 hover:bg-indigo-50 hover:text-indigo-600 rounded-full transition-all"
+                        title="โคลนทัวร์"
+                      >
+                        <Copy className="w-5 h-5" />
+                      </button>
+                      <Link
+                        href={`/admin/tours/edit/${tour.id}`}
+                        className="w-10 h-10 flex items-center justify-center bg-gray-50 text-gray-500 hover:bg-blue-50 hover:text-blue-600 rounded-full transition-all"
+                        title="แก้ไขข้อมูลหลัก"
+                      >
+                        <Pencil className="w-5 h-5" />
+                      </Link>
+                      <button
+                        onClick={() => {
+                          setModalState({
+                            isOpen: true,
+                            title: "ยืนยันการลบทัวร์",
+                            description: `คุณต้องการลบทัวร์ "${tour.name}" ใช่หรือไม่? ข้อมูลจะถูกย้ายไปถังขยะและกู้คืนได้ภายหลัง`,
+                            onConfirm: () => softDeleteMutation.mutate(tour.id),
+                            type: "danger",
+                            confirmText: "ยืนยันการลบ",
+                            requireCode: true,
+                            verificationCode: tour.name,
+                          });
+                        }}
+                        disabled={softDeleteMutation.isPending}
+                        className="w-10 h-10 flex items-center justify-center bg-gray-50 text-gray-500 hover:bg-rose-50 hover:text-rose-600 rounded-full transition-all disabled:opacity-50"
+                        title="ลบ"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -687,26 +682,22 @@ export default function AdminToursPage() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
-                      วันเริ่มต้น
-                    </label>
-                    <input
-                      type="date"
-                      className="w-full bg-slate-50 border border-slate-100 rounded-2xl p-4 text-slate-900 font-bold focus:bg-white focus:ring-4 focus:ring-teal-500/10 transition-all outline-none"
+                    <PremiumDatePicker
+                      label="วันเริ่มต้น"
+                      placeholder="เลือกวันเริ่มต้น"
                       value={schedStartDate}
-                      onChange={(e) => setSchedStartDate(e.target.value)}
+                      onChange={setSchedStartDate}
+                      className="w-full text-slate-900 font-bold focus:bg-white focus:ring-4 focus:ring-teal-500/10 transition-all outline-none"
                     />
                   </div>
                   {addScheduleFor.type === "PACKAGE" && (
                     <div className="space-y-2">
-                      <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
-                        วันสิ้นสุด
-                      </label>
-                      <input
-                        type="date"
-                        className="w-full bg-slate-50 border border-slate-100 rounded-2xl p-4 text-slate-900 font-bold focus:bg-white focus:ring-4 focus:ring-teal-500/10 transition-all outline-none"
+                      <PremiumDatePicker
+                        label="วันสิ้นสุด"
+                        placeholder="เลือกวันสิ้นสุด"
                         value={schedEndDate}
-                        onChange={(e) => setSchedEndDate(e.target.value)}
+                        onChange={setSchedEndDate}
+                        className="w-full text-slate-900 font-bold focus:bg-white focus:ring-4 focus:ring-teal-500/10 transition-all outline-none"
                       />
                     </div>
                   )}
@@ -748,25 +739,17 @@ export default function AdminToursPage() {
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
-                          เวลาเริ่ม
-                        </label>
-                        <input
-                          type="time"
-                          className="w-full bg-white border border-slate-100 rounded-xl p-3 text-sm font-bold"
+                        <PremiumTimePicker
+                          label="เวลาเริ่ม"
                           value={schedStartTime}
-                          onChange={(e) => setSchedStartTime(e.target.value)}
+                          onChange={setSchedStartTime}
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
-                          เวลาจบ
-                        </label>
-                        <input
-                          type="time"
-                          className="w-full bg-white border border-slate-100 rounded-xl p-3 text-sm font-bold"
+                        <PremiumTimePicker
+                          label="เวลาสิ้นสุด"
                           value={schedEndTime}
-                          onChange={(e) => setSchedEndTime(e.target.value)}
+                          onChange={setSchedEndTime}
                         />
                       </div>
                     </div>
@@ -811,9 +794,17 @@ export default function AdminToursPage() {
                 </button>
                 <button
                   onClick={() => handleAddSchedule(addScheduleFor)}
-                  className="flex-[2] py-4 bg-teal-600 text-white font-black rounded-2xl hover:bg-teal-700 transition-all shadow-xl shadow-teal-600/20 active:scale-95 uppercase tracking-widest text-sm"
+                  disabled={createScheduleMutation.isPending}
+                  className="flex-[2] py-4 bg-teal-600 text-white font-black rounded-2xl hover:bg-teal-700 transition-all shadow-xl shadow-teal-600/20 active:scale-95 uppercase tracking-widest text-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
-                  ยืนยันการเพิ่มรอบ
+                  {createScheduleMutation.isPending ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      กำลังบันทึก...
+                    </>
+                  ) : (
+                    "ยืนยันการเพิ่มรอบ"
+                  )}
                 </button>
               </div>
             </motion.div>
@@ -1017,13 +1008,12 @@ export default function AdminToursPage() {
                                     <div className="flex items-center justify-between">
                                       <div className="flex items-center gap-3">
                                         <div
-                                          className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black ${
-                                            att.gender === "MALE"
-                                              ? "bg-blue-100 text-blue-600"
-                                              : att.gender === "FEMALE"
-                                                ? "bg-pink-100 text-pink-600"
-                                                : "bg-gray-100 text-gray-600"
-                                          }`}
+                                          className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-black ${att.gender === "MALE"
+                                            ? "bg-blue-100 text-blue-600"
+                                            : att.gender === "FEMALE"
+                                              ? "bg-pink-100 text-pink-600"
+                                              : "bg-gray-100 text-gray-600"
+                                            }`}
                                         >
                                           {attIdx + 1}
                                         </div>
@@ -1065,8 +1055,8 @@ export default function AdminToursPage() {
                                             gender: att.gender,
                                             dateOfBirth: att.dateOfBirth
                                               ? new Date(att.dateOfBirth)
-                                                  .toISOString()
-                                                  .split("T")[0]
+                                                .toISOString()
+                                                .split("T")[0]
                                               : "",
                                             allergyId: att.allergy?.id || null,
                                           });
@@ -1311,35 +1301,17 @@ export default function AdminToursPage() {
                   {cloneModalFor.type === "PACKAGE" ? (
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
-                          วันเริ่มทัวร์
-                        </label>
-                        <input
-                          type="date"
-                          className="w-full bg-white border border-slate-100 rounded-2xl p-4 text-slate-900 font-bold focus:ring-4 focus:ring-purple-500/10 transition-all outline-none"
+                        <PremiumDatePicker
+                          label="วันเริ่มทัวร์"
                           value={cloneForm.startDate}
-                          onChange={(e) =>
-                            setCloneForm({
-                              ...cloneForm,
-                              startDate: e.target.value,
-                            })
-                          }
+                          onChange={(val) => setCloneForm({ ...cloneForm, startDate: val })}
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">
-                          วันสิ้นสุด
-                        </label>
-                        <input
-                          type="date"
-                          className="w-full bg-white border border-slate-100 rounded-2xl p-4 text-slate-900 font-bold focus:ring-4 focus:ring-purple-500/10 transition-all outline-none"
+                        <PremiumDatePicker
+                          label="วันสิ้นสุด"
                           value={cloneForm.endDate}
-                          onChange={(e) =>
-                            setCloneForm({
-                              ...cloneForm,
-                              endDate: e.target.value,
-                            })
-                          }
+                          onChange={(val) => setCloneForm({ ...cloneForm, endDate: val })}
                         />
                       </div>
                     </div>
