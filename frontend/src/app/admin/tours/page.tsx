@@ -1,9 +1,9 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/lib/admin.api";
+import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 import {
   Loader2,
   Plus,
@@ -36,20 +36,21 @@ export default function AdminToursPage() {
   const [cancelProgress, setCancelProgress] = useState<number | null>(null);
   const [cancelStatus, setCancelStatus] = useState<string | null>(null);
 
-  const [confirmModal, setConfirmModal] = useState<{
+  const [modalState, setModalState] = useState<{
     isOpen: boolean;
     title: string;
-    message: string;
-    onConfirm: () => void;
-    type: "danger" | "info" | "success" | "warning" | "purple";
+    description: string;
+    onConfirm: (reason?: string) => void;
+    type: "success" | "danger" | "warning" | "info";
     confirmText?: string;
-    icon?: React.ReactNode;
+    showInput?: boolean;
+    isRequired?: boolean;
   }>({
     isOpen: false,
     title: "",
-    message: "",
+    description: "",
     onConfirm: () => {},
-    type: "danger",
+    type: "info",
   });
 
   const [addScheduleFor, setAddScheduleFor] = useState<any | null>(null);
@@ -236,31 +237,32 @@ export default function AdminToursPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">
-            ทัวร์และรอบการเดินทาง
+          <h1 className="text-4xl font-black text-slate-900 tracking-tight">
+            จัดการทัวร์ <span className="text-teal-600 text-lg align-top ml-1"></span>
           </h1>
-          <p className="text-slate-500 mt-1">
-            จัดการข้อมูลทัวร์ โคลน เพิ่มรอบ ดูลูกค้า
+          <p className="text-slate-500 mt-1 font-medium italic">
+            "บริหารจัดการแพ็คเกจและรอบการเดินทางทั้งหมด"
           </p>
         </div>
         <Link
           href="/admin/tours/create"
-          className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-lg transition-colors"
+          className="flex items-center gap-3 px-8 py-4 bg-slate-900 hover:bg-teal-600 text-white font-black text-xs uppercase tracking-[0.2em] rounded-2xl transition-all shadow-xl shadow-slate-900/10 active:scale-95 group"
         >
-          <Plus className="w-5 h-5" /> เพิ่มทัวร์ใหม่
+          <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform" />
+          เพิ่มทัวร์ใหม่
         </Link>
       </div>
 
-      {/* Search Bar */}
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-        <div className="relative max-w-md">
-          <Search className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+      {/* Search Bar - Premium Style */}
+      <div className="bg-white p-6 rounded-[2.5rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100">
+        <div className="relative max-w-xl group">
+          <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
           <input
             type="text"
-            placeholder="ค้นหาชื่อทัวร์..."
-            className="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition-all"
+            placeholder="ค้นหาชื่อทัวร์ หรือสถานที่..."
+            className="w-full pl-12 pr-6 py-4 rounded-2xl bg-slate-50/50 border-transparent border focus:bg-white focus:ring-4 focus:ring-teal-500/5 focus:border-teal-500/20 text-sm font-bold transition-all outline-none"
             value={tourSearch}
             onChange={(e) => setTourSearch(e.target.value)}
           />
@@ -288,39 +290,49 @@ export default function AdminToursPage() {
                 className="hover:bg-slate-50/30 transition-colors"
               >
                 {/* ── Tour Header Row ───────────────────────── */}
-                <div className="flex items-center justify-between px-6 py-4">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-3">
-                      <h3 className="font-bold text-slate-900 text-base truncate">
-                        {tour.name}
-                      </h3>
-                      <span
-                        className={`px-2 py-0.5 text-xs font-semibold rounded ${tour.type === "ONE_DAY" ? "bg-amber-100 text-amber-700" : "bg-blue-100 text-blue-700"}`}
-                      >
-                        {tour.type === "ONE_DAY" ? "ทัวร์วันเดียว" : "แพ็คเกจ"}
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 text-xs font-semibold rounded ${tour.isActive ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}
-                      >
-                        {tour.isActive ? "เปิดใช้งาน" : "ปิด"}
-                      </span>
+                <div className="flex items-center justify-between px-8 py-6">
+                  <div className="flex items-center gap-6 flex-1 min-w-0">
+                    <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-xl shadow-inner border border-slate-100 shrink-0">
+                      {tour.category === "SEA" ? "🌊" : tour.category === "MOUNTAIN" ? "⛰️" : "🏛️"}
                     </div>
-                    <p className="text-sm text-slate-500 mt-1">
-                      {tour.location} • ฿{Number(tour.price).toLocaleString()} •{" "}
-                      {tour.duration} • {tour.schedules?.length || 0} รอบ
-                    </p>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-3">
+                        <h3 className="font-black text-slate-900 text-lg truncate tracking-tight">
+                          {tour.name}
+                        </h3>
+                        <span
+                          className={`px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded-full ring-1 ${tour.type === "ONE_DAY" ? "bg-amber-50 text-amber-600 ring-amber-100" : "bg-indigo-50 text-indigo-600 ring-indigo-100"}`}
+                        >
+                          {tour.type === "ONE_DAY" ? "ทัวร์วันเดียว" : "แพ็คเกจ"}
+                        </span>
+                        <span
+                          className={`px-3 py-1 text-[9px] font-black uppercase tracking-widest rounded-full ring-1 ${tour.isActive ? "bg-emerald-50 text-emerald-600 ring-emerald-100" : "bg-rose-50 text-rose-600 ring-rose-100"}`}
+                        >
+                          {tour.isActive ? "เปิดใช้งาน" : "ปิด"}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-400 mt-1 font-bold uppercase tracking-widest flex items-center gap-2">
+                        <span>{tour.location}</span>
+                        <span className="w-1 h-1 rounded-full bg-slate-300" />
+                        <span className="text-teal-600 font-black">฿{Number(tour.price).toLocaleString()}</span>
+                        <span className="w-1 h-1 rounded-full bg-slate-300" />
+                        <span>{tour.duration}</span>
+                        <span className="w-1 h-1 rounded-full bg-slate-300" />
+                        <span className="bg-slate-100 text-slate-500 px-2 py-0.5 rounded text-[8px]">{tour.schedules?.length || 0} รอบ</span>
+                      </p>
+                    </div>
                   </div>
 
                   {/* Action buttons */}
                   <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-2 px-8">
                     <button
                       onClick={() =>
                         setExpandedTour(
                           expandedTour === tour.id ? null : tour.id,
                         )
                       }
-                      className="p-2 text-slate-400 hover:text-slate-700 transition-colors"
-                      title="ดูรอบการเดินทาง"
+                      className={`p-3 rounded-xl transition-all ${expandedTour === tour.id ? 'bg-teal-50 text-teal-600' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600'}`}
                     >
                       {expandedTour === tour.id ? (
                         <ChevronUp className="w-5 h-5" />
@@ -328,12 +340,13 @@ export default function AdminToursPage() {
                         <ChevronDown className="w-5 h-5" />
                       )}
                     </button>
+                    <div className="w-px h-6 bg-slate-100 mx-1" />
                     <button
                       onClick={() => {
                         setAddScheduleFor(tour);
                         setSchedPrice(String(tour.price));
                       }}
-                      className="p-2 text-slate-400 hover:text-teal-600 transition-colors"
+                      className="p-3 text-slate-400 hover:bg-teal-50 hover:text-teal-600 rounded-xl transition-all"
                       title="เพิ่มรอบ"
                     >
                       <Calendar className="w-5 h-5" />
@@ -342,7 +355,7 @@ export default function AdminToursPage() {
                       onClick={() => {
                         setCloneModalFor(tour);
                         setCloneForm({
-                          name: `${tour.name} (Copy)`,
+                          name: `${tour.name} (คัดลอก)`,
                           price: String(tour.price),
                           category: tour.category || "",
                           location: tour.location || "",
@@ -359,36 +372,36 @@ export default function AdminToursPage() {
                           endTime: tour.endTime || "17:00",
                         });
                       }}
-                      className="p-2 text-slate-400 hover:text-purple-600 transition-colors"
-                      title="โคลนทัวร์และแก้ไข"
+                      className="p-3 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 rounded-xl transition-all"
+                      title="โคลนทัวร์"
                     >
                       <Copy className="w-5 h-5" />
                     </button>
                     <Link
                       href={`/admin/tours/edit/${tour.id}`}
-                      className="p-2 text-slate-400 hover:text-blue-600 transition-colors"
-                      title="แก้ไข"
+                      className="p-3 text-slate-400 hover:bg-blue-50 hover:text-blue-600 rounded-xl transition-all"
+                      title="แก้ไขข้อมูลหลัก"
                     >
                       <Pencil className="w-5 h-5" />
                     </Link>
                     <button
                       onClick={() => {
-                        setConfirmModal({
+                        setModalState({
                           isOpen: true,
                           title: "ยืนยันการลบทัวร์",
-                          message: `คุณต้องการลบทัวร์ "${tour.name}" ใช่หรือไม่? ข้อมูลจะถูกเก็บไว้ในถังขยะและสามารถกู้คืนได้ภายหลัง`,
+                          description: `คุณต้องการลบทัวร์ "${tour.name}" ใช่หรือไม่? ข้อมูลจะถูกย้ายไปถังขยะและกู้คืนได้ภายหลัง`,
                           onConfirm: () => softDeleteMutation.mutate(tour.id),
                           type: "danger",
                           confirmText: "ยืนยันการลบ",
-                          icon: <Trash2 className="w-6 h-6" />,
                         });
                       }}
                       disabled={softDeleteMutation.isPending}
-                      className="p-2 text-slate-400 hover:text-red-600 transition-colors disabled:opacity-50"
+                      className="p-3 text-slate-400 hover:bg-rose-50 hover:text-rose-600 rounded-xl transition-all disabled:opacity-50"
                       title="ลบ"
                     >
                       <Trash2 className="w-5 h-5" />
                     </button>
+                  </div>
                   </div>
                 </div>
 
@@ -513,17 +526,16 @@ export default function AdminToursPage() {
                                   ) : (
                                     <button
                                       onClick={() => {
-                                        setConfirmModal({
+                                        setModalState({
                                           isOpen: true,
                                           title: "ยืนยันการลบรอบ",
-                                          message: `คุณต้องการลบรอบการเดินทางวันที่ ${new Date(sch.startDate).toLocaleDateString("th-TH")} ใช่หรือไม่?`,
+                                          description: `คุณต้องการลบรอบการเดินทางวันที่ ${new Date(sch.startDate).toLocaleDateString("th-TH")} ใช่หรือไม่?`,
                                           onConfirm: () =>
                                             deleteScheduleMutation.mutate(
                                               sch.id,
                                             ),
                                           type: "danger",
                                           confirmText: "ลบเลย",
-                                          icon: <Trash2 className="w-6 h-6" />,
                                         });
                                       }}
                                       className="p-1.5 text-slate-400 hover:text-red-600 transition-colors"
@@ -1336,91 +1348,20 @@ export default function AdminToursPage() {
         )}
       </AnimatePresence>
 
-      {/* ═══ Modal: Universal Confirmation (Premium) ═══════════════ */}
-      <AnimatePresence>
-        {confirmModal.isOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() =>
-                setConfirmModal((prev) => ({ ...prev, isOpen: false }))
-              }
-              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8, y: 50 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.8, y: 50 }}
-              className="bg-white rounded-[3rem] shadow-2xl w-full max-w-md overflow-hidden relative border border-white/20"
-            >
-              <div className="p-10 text-center space-y-8">
-                {/* Dynamic Icon with Branded Color */}
-                <div
-                  className={`
-                    w-24 h-24 rounded-[2.5rem] flex items-center justify-center mx-auto shadow-inner transition-colors duration-500
-                    ${
-                      confirmModal.type === "danger"
-                        ? "bg-rose-50 text-rose-500"
-                        : confirmModal.type === "purple"
-                          ? "bg-purple-50 text-purple-600"
-                          : confirmModal.type === "success"
-                            ? "bg-emerald-50 text-emerald-500"
-                            : "bg-blue-50 text-blue-500"
-                    }
-                  `}
-                >
-                  {confirmModal.icon ||
-                    (confirmModal.type === "danger" ? (
-                      <Trash2 size={40} />
-                    ) : (
-                      <AlertCircle size={40} />
-                    ))}
-                </div>
-
-                <div className="space-y-3">
-                  <h3 className="text-3xl font-black text-slate-900 tracking-tighter">
-                    {confirmModal.title}
-                  </h3>
-                  <p className="text-slate-500 font-bold px-4 leading-relaxed">
-                    {confirmModal.message}
-                  </p>
-                </div>
-
-                <div className="flex gap-4 pt-4">
-                  <button
-                    onClick={() =>
-                      setConfirmModal((prev) => ({ ...prev, isOpen: false }))
-                    }
-                    className="flex-1 py-5 bg-white border-2 border-slate-100 text-slate-400 font-black rounded-[2rem] hover:bg-slate-50 hover:text-slate-600 transition-all uppercase tracking-widest text-[10px]"
-                  >
-                    ยกเลิก
-                  </button>
-                  <button
-                    onClick={() => {
-                      confirmModal.onConfirm();
-                      setConfirmModal((prev) => ({ ...prev, isOpen: false }));
-                    }}
-                    className={`
-                        flex-[1.5] py-5 text-white font-black rounded-[2rem] transition-all shadow-xl active:scale-95 uppercase tracking-widest text-xs
-                        ${
-                          confirmModal.type === "danger"
-                            ? "bg-rose-600 hover:bg-rose-700 shadow-rose-600/20"
-                            : confirmModal.type === "purple"
-                              ? "bg-purple-600 hover:bg-purple-700 shadow-purple-600/20"
-                              : "bg-teal-600 hover:bg-teal-700 shadow-teal-600/20"
-                        }
-                      `}
-                  >
-                    {confirmModal.confirmText || "ยืนยัน"}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <ConfirmationModal
+        isOpen={modalState.isOpen}
+        onClose={() => setModalState((prev: any) => ({ ...prev, isOpen: false }))}
+        onConfirm={(reason?: string) => {
+          modalState.onConfirm(reason);
+          setModalState((prev: any) => ({ ...prev, isOpen: false }));
+        }}
+        title={modalState.title}
+        description={modalState.description}
+        confirmText={modalState.confirmText}
+        type={modalState.type}
+        showInput={modalState.showInput}
+        isRequired={modalState.isRequired}
+      />
     </div>
   );
 }
