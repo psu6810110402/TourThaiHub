@@ -2,13 +2,19 @@ import { Injectable, BadRequestException, NotFoundException } from '@nestjs/comm
 import { UpdateUserDto, UpdateUserProfileDto, ChangePasswordDto, UpdateUserRoleDto } from './users.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
+import { UploadService } from '../upload/upload.service';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly uploadService: UploadService,
+    private readonly configService: ConfigService,
+  ) { }
 
   async findAll() {
-    return this.prisma.user.findMany({
+    const users = await this.prisma.user.findMany({
       where: { deletedAt: null },
       select: {
         id: true,
@@ -18,9 +24,14 @@ export class UsersService {
         phone: true,
         role: true,
         isActive: true,
+        avatar: true,
         createdAt: true,
       }
     });
+    return users.map(u => ({
+      ...u,
+      avatar: u.avatar ? this.uploadService.getPublicUrl(u.avatar) : null
+    }));
   }
 
   async findById(id: string) {
@@ -34,11 +45,15 @@ export class UsersService {
         phone: true,
         role: true,
         isActive: true,
+        avatar: true,
         createdAt: true,
       }
     });
     if (!user) throw new NotFoundException('User not found');
-    return user;
+    return {
+      ...user,
+      avatar: user.avatar ? this.uploadService.getPublicUrl(user.avatar) : null
+    };
   }
 
   async update(id: string, updateUserInput: UpdateUserDto) {
@@ -67,6 +82,7 @@ export class UsersService {
         phone: true,
         role: true,
         isActive: true,
+        avatar: true,
         createdAt: true,
         updatedAt: true,
       }
@@ -101,6 +117,32 @@ export class UsersService {
     });
 
     return { success: true };
+  }
+
+  async updateAvatar(id: string, file: Express.Multer.File) {
+    if (!file) throw new BadRequestException('No file uploaded');
+
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) throw new NotFoundException('User not found');
+
+    // 1. Upload to S3 in avatars folder
+    const avatarKey = await this.uploadService.uploadFile(file, 'avatars');
+
+    // 2. Delete old avatar if it exists in S3 (and isn't a Google avatar)
+    if (user.avatar && !user.avatar.includes('googleusercontent.com')) {
+      const oldKey = this.uploadService.extractKeyFromUrl(user.avatar);
+      if (oldKey) {
+        await this.uploadService.deleteFile(oldKey).catch(() => {});
+      }
+    }
+
+    // 3. Update DB
+    await this.prisma.user.update({
+      where: { id },
+      data: { avatar: avatarKey }
+    });
+
+    return avatarKey;
   }
 
   async remove(id: string) {
