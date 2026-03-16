@@ -363,8 +363,19 @@ export default function AdminToursPage() {
                 {/* ── Tour Header Row ───────────────────────── */}
                 <div className="flex items-center justify-between px-8 py-6">
                   <div className="flex items-center gap-6 flex-1 min-w-0">
-                    <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-xl shadow-inner border border-slate-100 shrink-0">
-                      {tour.category === "SEA" ? "🌊" : tour.category === "MOUNTAIN" ? "⛰️" : "🏛️"}
+                    <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-xl shadow-inner border border-slate-100 shrink-0 overflow-hidden relative group/img">
+                      {tour.images && tour.images.length > 0 ? (
+                        <img 
+                          src={tour.images[0]} 
+                          alt={tour.name}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover/img:scale-110"
+                        />
+                      ) : (
+                        <span className="opacity-40">
+                          {tour.category === "SEA" ? "🌊" : tour.category === "MOUNTAIN" ? "⛰️" : "🏛️"}
+                        </span>
+                      )}
+                      <div className="absolute inset-0 ring-1 ring-inset ring-black/5 rounded-2xl pointer-events-none" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3">
