@@ -151,6 +151,13 @@ export default function TourForm({ initialData, isEdit = false }: TourFormProps)
       maxPeople: 10,
     },
   });
+  
+  // Debug errors
+  useEffect(() => {
+    if (Object.keys(errors).length > 0) {
+      console.log("❌ Form Validation Errors:", errors);
+    }
+  }, [errors]);
 
   const watchedDuration = watch("duration");
   const watchedStartDate = watch("startDate");
@@ -178,10 +185,22 @@ export default function TourForm({ initialData, isEdit = false }: TourFormProps)
 
   useEffect(() => {
     if (initialData) {
+      // ✅ Sanitize data: Ensure required fields have at least empty strings
+      // to avoid Zod validation errors on null/undefined values from DB
       reset({
         ...initialData,
+        name: initialData.name || "",
+        description: initialData.description || "",
+        location: initialData.location || "",
+        duration: initialData.duration || "",
+        price: initialData.price ? Number(initialData.price) : 0,
         startDate: initialData.startDate ? new Date(initialData.startDate).toISOString().split("T")[0] : "",
         endDate: initialData.endDate ? new Date(initialData.endDate).toISOString().split("T")[0] : "",
+        startTime: initialData.startTime || "",
+        endTime: initialData.endTime || "",
+        province: initialData.province || "",
+        category: (initialData.category as any) || "OTHER",
+        type: (initialData.type as any) || "PACKAGE",
       });
 
       const parseList = (val: any) => {
@@ -250,10 +269,16 @@ export default function TourForm({ initialData, isEdit = false }: TourFormProps)
       router.push("/admin/tours");
       router.refresh();
     } catch (err: any) {
-      toast.error(err.message || "เกิดข้อผิดพลาด");
+      console.error("❌ Submission Error:", err);
+      toast.error(err.message || "เกิดข้อผิดพลาดในการบันทึก");
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const onInvalid = (errors: any) => {
+    console.log("❌ Invalid Form:", errors);
+    toast.error("กรุณากรอกข้อมูลให้ครบถ้วนและถูกต้อง");
   };
 
   const openListModal = (type: any, label: string, setter: any, currentItems: string[]) => {
@@ -286,7 +311,7 @@ export default function TourForm({ initialData, isEdit = false }: TourFormProps)
 
       <Card className="shadow-2xl border-none rounded-[3rem] overflow-hidden bg-white/80 backdrop-blur-xl">
         <CardContent className="p-0">
-          <form onSubmit={handleSubmit(onSubmit)}>
+          <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
             <div className="divide-y divide-slate-100">
               {/* SECTION 1 */}
               <div className="p-10 lg:p-14 space-y-10">
@@ -339,6 +364,7 @@ export default function TourForm({ initialData, isEdit = false }: TourFormProps)
                       <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-300" />
                       <Input {...register("location")} className="h-14 pl-12 rounded-2xl bg-slate-50 border-none font-bold" />
                     </div>
+                    {errors.location && <p className="text-rose-500 text-xs font-bold mt-1">{errors.location.message}</p>}
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-black text-slate-500 uppercase tracking-widest ml-1">จังหวัด</label>
@@ -355,10 +381,12 @@ export default function TourForm({ initialData, isEdit = false }: TourFormProps)
                         />
                       )}
                     />
+                    {errors.province && <p className="text-rose-500 text-xs font-bold mt-1">{errors.province.message}</p>}
                   </div>
                   <div className="md:col-span-2 space-y-2">
                     <label className="text-xs font-black text-slate-500 uppercase">คำอธิบาย</label>
                     <textarea {...register("description")} rows={4} className="w-full rounded-[2rem] bg-slate-50 border-none p-6 font-bold outline-none" />
+                    {errors.description && <p className="text-rose-500 text-xs font-bold mt-1">{errors.description.message}</p>}
                   </div>
                 </div>
               </div>
@@ -373,10 +401,12 @@ export default function TourForm({ initialData, isEdit = false }: TourFormProps)
                       <ThaiBahtSign className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-emerald-500" />
                       <Input type="number" {...register("price")} className="h-14 pl-12 rounded-2xl bg-slate-50 border-none font-black text-lg focus:bg-white transition-all" />
                     </div>
+                    {errors.price && <p className="text-rose-500 text-xs font-bold mt-1">{errors.price.message}</p>}
                   </div>
                   <div className="space-y-2">
                     <label className="text-xs font-black text-slate-500 uppercase">ระยะเวลา</label>
                     <Input {...register("duration")} placeholder="เช่น 3 วัน 2 คืน" className="h-14 rounded-2xl bg-slate-50 border-none font-bold px-6" />
+                    {errors.duration && <p className="text-rose-500 text-xs font-bold mt-1">{errors.duration.message}</p>}
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <Controller

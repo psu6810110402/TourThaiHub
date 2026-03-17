@@ -136,244 +136,124 @@ async function main() {
 
   const toursData = [
     {
-      name: 'ภูเก็ต - พีพี - กระบี่ 4 วัน 3 คืน',
-      description: 'สัมผัสทะเลอันดามันที่สวยงามที่สุด ดำน้ำชมปะการัง เที่ยว 3 เกาะในทริปเดียว',
-      price: 25800.00,
-      duration: '4 วัน 3 คืน',
-      location: 'ภูเก็ต, กระบี่',
+      name: 'ภูเก็ต พรีเมียม พีพี-ไร่เลย์ - ล่องเรือยอร์ชชมพระอาทิตย์ตก',
+      description: 'สัมผัสความหรูหราเหนือระดับกับการล่องเรือยอร์ชคาตามารันชมความงามของเกาะพีพีและอ่าวมาหยา พักผ่อนริมหาดทรายขาวที่ไร่เลย์ และปิดท้ายวันด้วยการชมพระอาทิตย์ตกกลางทะเลพร้อมดินเนอร์สุดพิเศษ',
+      price: 12500.00,
+      duration: '1 วัน (09:00 - 19:00)',
+      location: 'จ.ภูเก็ต',
       province: ThaiProvince.PHUKET,
       region: ThaiRegion.SOUTH,
-      category: TourCategory.NATURE,
-      type: TourType.PACKAGE,
+      category: TourCategory.ADVENTURE,
+      type: TourType.PREMIUM,
       images: [
-        'https://images.unsplash.com/photo-1537953391147-f459c0ec2ad1', // Maya Bay
-        'https://images.unsplash.com/photo-1552465011-b4e21bf6e79a'  // Phi Phi boat
+        'https://images.unsplash.com/photo-1514282401447-da166992a00e?auto=format&fit=crop&w=800&q=80', // Boat
+        'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80'  // Beach
       ],
-      highlights: ['เกาะพีพี', 'อ่าวมาหยา', 'หาดไร่เลย์'],
-      included: ['ที่พัก 3 คืน', 'อาหาร 8 มื้อ', 'เรือ Speedboat'],
-      excluded: ['ตั๋วเครื่องบิน'],
-      avgRating: 4.8,
-      revCount: 15,
+      highlights: ['ดินเนอร์บนเรือยอร์ชคิวอาร์', 'ดำน้ำจุดลับเกาะพีพี', 'ถ่ายรูปเช็คอินอ่าวมาหยา'],
+      included: ['เรือยอร์ชส่วนตัว', 'อาหารค่ำแบบพรีเมียม', 'ประกันอุบัติเหตุ', 'ไกด์ผู้เชี่ยวชาญ'],
+      excluded: ['ค่าธรรมเนียมเข้าอุทยานคนต่างชาติ'],
+      avgRating: 4.9,
+      revCount: 48,
     },
     {
-      name: 'เชียงใหม่ ยอดดอยอินทนนท์ - วัดพระธาตุดอยสุเทพ',
-      description: 'สัมผัสอากาศหนาวที่จุดสูงสุดของไทย ชมความงามของเจดีย์คู่และวัดเก่าแก่',
-      price: 4500.00,
-      duration: '1 วัน',
-      location: 'จ.เชียงใหม่',
+      name: 'เชียงใหม่ ยอดดอยอินทนนท์ - เดินป่ากิ่วแม่ปาน & กาแฟสดกลางหุบเขา',
+      description: 'สูดอากาศบริสุทธิ์ ณ จุดสูงสุดของประเทศไทย เดินศึกษาเส้นทางธรรมชาติกิ่วแม่ปาน สัมผัสทะเลหมอกแบบใกล้ชิด และเรียนรู้วิถีชีวิตชาวโพล่งพร้อมชิมกาแฟสดคั่วเองกลางหุบเขา',
+      price: 2500.00,
+      duration: '1 วัน (07:30 - 17:30)',
+      location: 'อ.จอมทอง จ.เชียงใหม่',
       province: ThaiProvince.CHIANG_MAI,
       region: ThaiRegion.NORTH,
-      category: TourCategory.CULTURE,
+      category: TourCategory.NATURE,
       type: TourType.ONE_DAY,
       images: [
-        'https://images.unsplash.com/photo-1584286595398-a59f21d313f5', // Doi Suthep
-        'https://images.unsplash.com/photo-1565018939202-27fd39538685'  // Chiang Mai Old City
+        'https://images.unsplash.com/photo-1584286595398-a59f21d313f5?auto=format&fit=crop&w=800&q=80', // Pagoda
+        'https://images.unsplash.com/photo-1596422846543-75c6fc18a593?auto=format&fit=crop&w=800&q=80'  // Forest
       ],
-      highlights: ['ยอดดอยอินทนนท์', 'วัดพระธาตุดอยสุเทพ', 'น้ำตกวชิรธาร'],
-      included: ['รถรับส่ง', 'อาหารกลางวัน', 'ค่าเข้าอุทยาน'],
-      excluded: ['ของใช้ส่วนตัว'],
-      avgRating: 4.9,
-      revCount: 22,
+      highlights: ['จุดชมวิวทิวทัศน์ 360 องศา', 'ชมดอกกุหลาบพันปี', 'น้ำตกวชิรธาร'],
+      included: ['รถตู้ VIP รับส่ง', 'อาหารกลางวันท้องถิ่น', 'เสื้อกันฝน/ไม้เท้าเดินป่า'],
+      excluded: ['ของที่ระลึก'],
+      avgRating: 4.8,
+      revCount: 156,
     },
     {
-      name: 'ตะลุยสตรีทฟู้ดเยาวราชยามค่ำคืน',
-      description: 'ชิมอาหารอร่อยระดับมิชลินไกด์ เดินชมบรรยากาศตลาดเก่าแก่ที่สุดของกรุงเทพฯ',
-      price: 1200.00,
-      duration: '4 ชั่วโมง',
+      name: 'เยาวราช ไนท์ทัวร์ - ตะลุยชิมร้านดังมิชลินไกด์ 10 เมนูเด็ด',
+      description: 'เจาะลึกแหล่งของกินที่ใหญ่ที่สุดในกรุงเทพฯ พาทัวร์โดยไกด์ผู้เชี่ยวชาญด้านอาหาร ชิมรายการเด็ดทั้งคาว-หวาน ตั้งแต่ก๋วยจั๊บนายเอ็ก คั่วไก่พรีเมียม จนถึงขนมปังเจ้าเด็ดในตำนาน',
+      price: 1500.00,
+      duration: '4 ชั่วโมง (18:00 - 22:00)',
       location: 'เยาวราช, กรุงเทพฯ',
       province: ThaiProvince.BANGKOK,
       region: ThaiRegion.CENTRAL,
       category: TourCategory.FOOD,
       type: TourType.ONE_DAY,
       images: [
-        'https://images.unsplash.com/photo-1563245339-df08cdfd9867', // Yaowarat Neon
-        'https://images.unsplash.com/photo-1555939594-58d7cb561ad1'  // Street food
+        'https://images.unsplash.com/photo-1563245339-df08cdfd9867?auto=format&fit=crop&w=800&q=80', // Yaowarat
+        'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80'  // Food
       ],
-      highlights: ['เกี้ยวน้ำเยาวราช', 'บัวลอยเซ็นหลุยส์', 'ร้านขนมปังเจ้าเด็ด'],
-      included: ['ไกด์นำชิม', 'อาหาร 5 เมนูหลัก', 'น้ำดื่ม'],
-      excluded: ['ค่าเดินทางมาจุดนัดพบ'],
+      highlights: ['ร้านระดับมิชลินไกด์', 'เล่าประวัติศาสตร์ย่านเยาวราช', 'มุมถ่ายรูป Street Photo'],
+      included: ['อาหาร 10 เมนู', 'เครื่องดื่มสมุนไพร', 'ไกด์บรรยายภาษาไทย/อังกฤษ'],
+      excluded: ['ค่ารถไป-กลับโรงแรม'],
       avgRating: 4.7,
-      revCount: 30,
+      revCount: 220,
     },
     {
-      name: 'กาญจนบุรี ประวัติศาสตร์สะพานข้ามแม่น้ำแคว - ทางรถไฟสายมรณะ',
-      description: 'เรียนรู้ประวัติศาสตร์สมัยสงครามโลกครั้งที่ 2 ชมทางรถไฟที่สร้างยากที่สุด',
-      price: 2500.00,
-      duration: '1 วัน',
+      name: 'กาญจนบุรี แพริมน้ำ - รถไฟสายมรณะ & ล่องแพเปียกคลายร้อน',
+      description: 'ย้อนรอยประวัติศาสตร์เส้นทางรถไฟสายมรณะ ชมความงามของสะพานข้ามแม่น้ำแคว และสนุกสุดเหวี่ยงกับกิจกรรมล่องแพเปียกในแม่น้ำแควน้อย สัมผัสธรรมชาติและการพักผ่อนที่ลงตัว',
+      price: 3900.00,
+      duration: '2 วัน 1 คืน',
       location: 'จ.กาญจนบุรี',
       province: ThaiProvince.KANCHANABURI,
       region: ThaiRegion.CENTRAL,
-      category: TourCategory.HISTORICAL,
-      type: TourType.ONE_DAY,
-      images: [
-        'https://images.unsplash.com/photo-1508939202083-fdfad2c8acac', // Bridge River Kwai
-        'https://images.unsplash.com/photo-1589308078059-be1415eab4c3'  // Train
-      ],
-      highlights: ['สะพานข้ามแม่น้ำแคว', 'ถ้ำกระแซ', 'สุสานทหารสัมพันธมิตร'],
-      included: ['รถนำเที่ยว', 'อาหารกลางวัน'],
-      excluded: ['เครื่องดื่มแอลกอฮอล์'],
-      avgRating: 4.5,
-      revCount: 12,
-    },
-    {
-      name: 'เขาใหญ่ ฟาร์มโชคชัย - ปากช่อง ผจญภัยธรรมชาติ',
-      description: 'สูดอากาศบริสุทธิ์ใกล้กรุง เที่ยวฟาร์มโชคชัย ชมไร่ไวน์ และน้ำตกเหวนรารก',
-      price: 5800.00,
-      duration: '2 วัน 1 คืน',
-      location: 'จ.นครราชสีมา',
-      province: ThaiProvince.NAKHON_RATCHASIMA,
-      region: ThaiRegion.NORTHEAST,
-      category: TourCategory.NATURE,
+      category: TourCategory.ADVENTURE,
       type: TourType.PACKAGE,
       images: [
-        'https://images.unsplash.com/photo-1580137181313-11116248354c', // Khao Yai Greenery
-        'https://images.unsplash.com/photo-1551225573-047535496417'  // Winery
+        'https://images.unsplash.com/photo-1508939202083-fdfad2c8acac?auto=format&fit=crop&w=800&q=80', // Bridge
+        'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=800&q=80'  // River
       ],
-      highlights: ['ฟาร์มโชคชัย', 'อุทยานแห่งชาติเขาใหญ่', 'Primo Piazza'],
-      included: ['โรงแรม 1 คืน', 'อาหาร 4 มื้อ', 'รถนำเที่ยว'],
-      excluded: ['ค่าเข้าชมสถานที่บางแห่ง'],
+      highlights: ['ล่องแพเปียกชมวิวสองข้างทาง', 'ถ้ำกระแซทางรถไฟสายมรณะ', 'พักแพหรูริมน้ำ'],
+      included: ['ที่พัก 1 คืน', 'อาหาร 4 มื้อ', 'รถนำเที่ยวตลอดทริป'],
+      excluded: ['เครื่องดื่มแอลกอฮอล์'],
       avgRating: 4.6,
-      revCount: 18,
+      revCount: 84,
     },
     {
-      name: 'พัทยา ผจญภัยเกาะล้าน - เจ็ตสกี & พาราเซล',
-      description: 'สนุกสุดเหวี่ยงกับกิจกรรมทางน้ำที่เกาะล้าน น้ำใส ทรายขาว ใกล้กรุงเทพฯ',
-      price: 3200.00,
-      duration: '1 วัน',
+      name: 'เขาใหญ่ กรามอัลบัม - ชมไร่ไวน์ พักรีสอร์ทยุโรปจำลอง',
+      description: 'เปลี่ยนบรรยากาศมาเป็นชาวยุโรปที่เขาใหญ่ ชมไร่องุ่นกว้างสุดลูกหูลูกตา เที่ยวน้ำตกเหวนรารก และเพลิดเพลินกับบรรยากาศสุดโรแมนติกที่ทอสคานา แวลลีย์ ทริปที่สาย Content ห้ามพลาด!',
+      price: 6500.00,
+      duration: '2 วัน 1 คืน',
+      location: 'อ.ปากช่อง จ.นครราชสีมา',
+      province: ThaiProvince.NAKHON_RATCHASIMA,
+      region: ThaiRegion.NORTHEAST,
+      category: TourCategory.RELAXATION,
+      type: TourType.PACKAGE,
+      images: [
+        'https://images.unsplash.com/photo-1580137181313-11116248354c?auto=format&fit=crop&w=800&q=80', // Khao Yai
+        'https://images.unsplash.com/photo-1551225573-047535496417?auto=format&fit=crop&w=800&q=80'  // Winery
+      ],
+      highlights: ['ชมไร่ไวน์ GranMonte', 'ถ่ายรูปสไตล์อิตาลี', 'น้ำตกเหวสุวัต'],
+      included: ['คลาสชิมไวน์ (สำหรับผู้ใหญ่)', 'รถรับส่งสนามบิน/ในพื้นที่', 'อาหารเช้าโรงแรม'],
+      excluded: ['ค่าเข้าชมสถานที่บางจุด'],
+      avgRating: 4.8,
+      revCount: 92,
+    },
+    {
+      name: 'Flash Sale: ทัวร์เกาะล้าน 1 วัน - ราคาพิเศษจำนวนจำกัด!',
+      description: 'ทัวร์พิเศษนาทีทองราคาถูกที่สุด! เที่ยวเกาะล้าน น้ำใส ทรายขาว พร้อมกิจกรรมทางน้ำครบครัน จองด่วน ที่นั่งมีจำนวนจำกัดเพียง 10 ที่ต่อรอบเท่านั้น!',
+      price: 999.00,
+      duration: '1 วัน (08:00 - 16:00)',
       location: 'พัทยา, จ.ชลบุรี',
       province: ThaiProvince.CHONBURI,
       region: ThaiRegion.CENTRAL,
       category: TourCategory.ADVENTURE,
       type: TourType.ONE_DAY,
       images: [
-        'https://images.unsplash.com/photo-1537996194471-e657df975ab4', // Pattaya Beach
-        'https://images.unsplash.com/photo-1549488344-1f9b8d2bd1f3'  // Jet Ski
+        'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80', // Pattaya
+        'https://images.unsplash.com/photo-1544124499-58d350cc6203?auto=format&fit=crop&w=800&q=80'  // Water sports
       ],
-      highlights: ['เจ็ตสกี', 'พาราเซล', 'หาดตาแหวน'],
-      included: ['เรือ Speedboat', 'อุปกรณ์ความปลอดภัย', 'อาหารกลางวัน'],
-      excluded: ['ค่าทิปไกด์'],
-      avgRating: 4.4,
-      revCount: 25,
-    },
-    {
-      name: 'กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ',
-      description: 'สำหรับสายลุย! สนุกกับการปีนหน้าผาระดับโลกที่ไร่เลย์ และพายคายัคชมป่าชายเลน',
-      price: 2800.00,
-      duration: '1 วัน',
-      location: 'ไร่เลย์, จ.กระบี่',
-      province: ThaiProvince.KRABI,
-      region: ThaiRegion.SOUTH,
-      category: TourCategory.ADVENTURE,
-      type: TourType.ONE_DAY,
-      images: [
-        'https://images.unsplash.com/photo-1522301416750-6216a6552554', // Railay Beach
-        'https://images.unsplash.com/photo-1590523741831-ab7e8b38992c'  // Rock Climbing
-      ],
-      highlights: ['ปีนผาไร่เลย์', 'พายคายัคถ้ำลอด', 'ชมพระอาทิตย์ตก'],
-      included: ['อุปกรณ์ปีนผา', 'เรือรับส่ง', 'อาหารกลางวันเกรดพรีเมียม'],
-      excluded: ['ที่พัก'],
-      avgRating: 4.9,
-      revCount: 10,
-    },
-    {
-      name: 'อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด',
-      description: 'ซึมซับบรรยากาศอดีตราชธานี ปั่นจักรยานชมโบราณสถานมรดกโลก',
-      price: 990.00,
-      duration: '1 วัน',
-      location: 'จ.พระนครศรีอยุธยา',
-      province: ThaiProvince.PHRA_NAKHON_SI_AYUTTHAYA,
-      region: ThaiRegion.CENTRAL,
-      category: TourCategory.HISTORICAL,
-      type: TourType.ONE_DAY,
-      images: [
-        'https://images.unsplash.com/photo-1545569341-9eb8b30979d9', // Ayutthaya Temple
-        'https://images.unsplash.com/photo-1527786356703-4b100091cd2c'  // Buddha Head
-      ],
-      highlights: ['วัดมหาธาตุ', 'วัดไชยวัฒนาราม', 'โรตีสายไหมเจ้าดัง'],
-      included: ['ค่าเช่าจักรยาน', 'ประกันการเดินทาง', 'อาหารกลางวันริมน้ำ'],
-      excluded: ['ค่ารถจากกรุงเทพฯ'],
-      avgRating: 4.8,
-      revCount: 40,
-    },
-    {
-      name: 'แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก',
-      description: 'สัมผัสวิถีชีวิตชาวไทยภูเขา จิบชาอูหลงที่บ้านรักไทย ชมทะเลหมอกปางอุ๋ง',
-      price: 8500.00,
-      duration: '3 วัน 2 คืน',
-      location: 'บ้านรักไทย, จ.แม่ฮ่องสอน',
-      province: ThaiProvince.MAE_HONG_SON,
-      region: ThaiRegion.NORTH,
-      category: TourCategory.RELAXATION,
-      type: TourType.PACKAGE,
-      images: [
-        'https://images.unsplash.com/photo-1623942004263-652f7596541f', // Ban Rak Thai
-        'https://images.unsplash.com/photo-1589308078059-be1415eab4c3'  // Scenic road
-      ],
-      highlights: ['บ้านรักไทย', 'ปางอุ๋ง', 'ภูโคลน คันทรีคลับ'],
-      included: ['ที่พักบ้านพักดิน', 'อาหาร 6 มื้อ', 'รถตู้ VIP'],
-      excluded: ['ค่าเครื่องบินลงเชียงใหม่'],
-      avgRating: 4.9,
-      revCount: 8,
-    },
-    {
-      name: 'สมุย พูลวิลล่าหรู & สปาระดับ 5 ดาว',
-      description: 'ที่สุดของการพักผ่อนระดับพรีเมียม พักวิลล่าส่วนตัวริมหาด พร้อมสปานวดผ่อนคลาย',
-      price: 45000.00,
-      duration: '3 วัน 2 คืน',
-      location: 'เกาะสมุย, จ.สุราษฎร์ธานี',
-      province: ThaiProvince.SURAT_THANI,
-      region: ThaiRegion.SOUTH,
-      category: TourCategory.RELAXATION,
-      type: TourType.PACKAGE,
-      images: [
-        'https://images.unsplash.com/photo-1540541338287-41700207dee6', // Luxury Hotel Samui
-        'https://images.unsplash.com/photo-1573843502621-c34862b3f92c'  // Pool Villa
-      ],
-      highlights: ['พูลวิลล่าริมหาด', 'นวดสปาอโรม่า', 'ดินเนอร์ใต้แสงเทียน'],
-      included: ['Luxury Villa', 'สปา 2 ชั่วโมง', 'รถรับส่งสนามบิน'],
-      excluded: ['อาหารมื้อค่ำ'],
-      avgRating: 4.7,
-      revCount: 5,
-    },
-    {
-      name: 'ผ้าไหมขอนแก่น - ทอเสื่อท้องถิ่น สัมผัสวิถีอีสาน',
-      description: 'เรียนรู้กระบวนการทำผ้าไหมมัดหมี่แบบดั้งเดิม และกิจกรรม DIY ทำผ้ามัดย้อม',
-      price: 1500.00,
-      duration: '1 วัน',
-      location: 'จ.ขอนแก่น',
-      province: ThaiProvince.KHON_KAEN,
-      region: ThaiRegion.NORTHEAST,
-      category: TourCategory.CULTURE,
-      type: TourType.ONE_DAY,
-      images: [
-        'https://images.unsplash.com/photo-1544641747-0e6e7371587a', // Thai Silk Weaving
-        'https://images.unsplash.com/photo-1598501022312-3004bb980753'  // Isan village
-      ],
-      highlights: ['หมู่บ้านผ้าไหม', 'Workshop มัดย้อม', 'อาหารอีสานท้องถิ่น'],
-      included: ['อุปกรณ์ Workshop', 'อาหารกลางวันแบบสำรับอีสาน'],
-      excluded: ['ของซื้อส่วนตัว'],
-      avgRating: 4.6,
+      highlights: ['กิจกรรม Banana Boat ฟรี', 'จุดถ่ายรูปสวยรอบเกาะ', 'สปีดโบ๊ทรับส่ง'],
+      included: ['เรือ Speedboat', 'อุปกรณ์ความปลอดภัย', 'เครื่องดื่มน้ำอัดลม'],
+      excluded: ['อาหารกลางวัน', 'ค่าทิปไกด์'],
+      avgRating: 4.5,
       revCount: 12,
-    },
-    {
-      name: 'เกาะเต่าสวรรค์คนรักการดำน้ำ - คอร์สดำน้ำเบื้องต้น',
-      description: 'สำรวจโลกใต้ทะเลที่สวยงามที่สุดในอ่าวไทย ดำน้ำตื้นชมเต่าและฉลามหูขาว',
-      price: 12500.00,
-      duration: '4 วัน 3 คืน',
-      location: 'เกาะเต่า, จ.สุราษฎร์ธานี',
-      province: ThaiProvince.SURAT_THANI,
-      region: ThaiRegion.SOUTH,
-      category: TourCategory.ADVENTURE,
-      type: TourType.PACKAGE,
-      images: [
-        'https://images.unsplash.com/photo-1544551763-46a013bb70d5', // Underwater Tau
-        'https://images.unsplash.com/photo-1534067783941-51c9c23ecefd'  // Island view
-      ],
-      highlights: ['ดำน้ำเกาะนางยวน', 'ชมปลาการ์ตูน', 'ดินเนอร์ริมหาด'],
-      included: ['ค่าคอร์สดำน้ำ', 'ที่พักติดทะเล', 'อุปกรณ์ครบชุด'],
-      excluded: ['ค่าเรือข้ามฟาก'],
-      avgRating: 5.0,
-      revCount: 20,
     },
   ];
 
@@ -439,14 +319,14 @@ async function main() {
   const allTours = await prisma.tour.findMany();
   const allSchedules = await prisma.tourSchedule.findMany();
 
-  const tour1 = allTours.find(t => t.name.includes('ภูเก็ต - พีพี'))!;
-  const tour2 = allTours.find(t => t.name.includes('พัทยา ผจญภัยเกาะล้าน'))!;
-  const tour3 = allTours.find(t => t.name.includes('ญี่ปุ่น')) || allTours.find(t => t.name.includes('กระบี่ ปีนผาอ่าวไร่เลย์'))!; // Use Krabi as fallback for Japan
-  const tour4 = allTours.find(t => t.name.includes('อัมพวา')) || allTours.find(t => t.name.includes('ตะลุยสตรีทฟู้ดเยาวราช'))!; // Use Yaowarat as fallback
-  const tour5 = allTours.find(t => t.name.includes('เชียงราย')) || allTours.find(t => t.name.includes('เชียงใหม่ ยอดดอยอินทนนท์'))!; // Use Chiang Mai as fallback
+  const tour1 = allTours.find(t => t.name.includes('ภูเก็ต พรีเมียม พีพี-ไร่เลย์'))!;
+  const tour2 = allTours.find(t => t.name.includes('Flash Sale: ทัวร์เกาะล้าน'))!;
+  const tour3 = allTours.find(t => t.name.includes('เชียงใหม่ ยอดดอยอินทนนท์'))!;
+  const tour4 = allTours.find(t => t.name.includes('เยาวราช ไนท์ทัวร์'))!;
+  const tour5 = allTours.find(t => t.name.includes('เขาใหญ่ กรามอัลบัม'))!;
 
   const schedule1 = allSchedules.find(s => s.tourId === tour1?.id)!;
-  const schedule2_morning = allSchedules.find(s => s.tourId === tour2?.id && s.timeSlotName === 'รอบเช้า') || allSchedules.find(s => s.tourId === tour2?.id)!;
+  const schedule2 = allSchedules.find(s => s.tourId === tour2?.id)!;
   const schedule3 = allSchedules.find(s => s.tourId === tour3?.id)!;
   const schedule4 = allSchedules.find(s => s.tourId === tour4?.id)!;
   const schedule5 = allSchedules.find(s => s.tourId === tour5?.id)!;
@@ -467,15 +347,15 @@ async function main() {
       userId: customers[0].id,
       scheduleId: schedule1.id,
       tourNameSnapshot: tour1.name,
-      pricePerPersonSnapshot: 25800.00,
+      pricePerPersonSnapshot: tour1.price,
       scheduleDateSnapshot: nextWeek(7),
       contactName: 'สมชาย ใจดี',
       contactPhone: '0891234567',
       contactEmail: 'somchai@gmail.com',
       totalPeople: 2,
-      totalPrice: 51600.00,
+      totalPrice: Number(tour1.price) * 2,
       discountAmount: 0,
-      netPrice: 51600.00,
+      netPrice: Number(tour1.price) * 2,
       status: 'CONFIRMED',
       paymentStatus: 'PAID',
       version: 1,
@@ -488,17 +368,17 @@ async function main() {
       bookingCode: bookingCode(2),
       idempotencyKey: idemKey(2),
       userId: customers[1].id,
-      scheduleId: schedule2_morning.id,
+      scheduleId: schedule2.id,
       tourNameSnapshot: tour2.name,
-      pricePerPersonSnapshot: 2990.00,
+      pricePerPersonSnapshot: tour2.price,
       scheduleDateSnapshot: nextWeek(3),
       contactName: 'สมหญิง รักไทย',
       contactPhone: '0867654321',
       contactEmail: 'somying@gmail.com',
       totalPeople: 2,
-      totalPrice: 5980.00,
+      totalPrice: Number(tour2.price) * 2,
       discountAmount: 0,
-      netPrice: 5980.00,
+      netPrice: Number(tour2.price) * 2,
       status: 'PENDING',
       paymentStatus: 'PENDING_VERIFICATION',
       version: 1,
@@ -513,15 +393,15 @@ async function main() {
       userId: customers[2].id,
       scheduleId: schedule3.id,
       tourNameSnapshot: tour3.name,
-      pricePerPersonSnapshot: 39900.00,
+      pricePerPersonSnapshot: tour3.price,
       scheduleDateSnapshot: nextWeek(14),
       contactName: 'วิชัย สุขใจ',
       contactPhone: '0934567890',
       contactEmail: 'wichai@gmail.com',
       totalPeople: 1,
-      totalPrice: 39900.00,
+      totalPrice: tour3.price,
       discountAmount: 0,
-      netPrice: 39900.00,
+      netPrice: tour3.price,
       status: 'CONFIRMED',
       paymentStatus: 'PAID',
       version: 1,
@@ -536,15 +416,15 @@ async function main() {
       userId: customers[3].id,
       scheduleId: schedule4.id,
       tourNameSnapshot: tour4.name,
-      pricePerPersonSnapshot: 899.00,
+      pricePerPersonSnapshot: tour4.price,
       scheduleDateSnapshot: nextWeek(1),
       contactName: 'มานี มีสุข',
       contactPhone: '0956789012',
       contactEmail: 'manee@gmail.com',
       totalPeople: 3,
-      totalPrice: 2697.00,
+      totalPrice: Number(tour4.price) * 3,
       discountAmount: 0,
-      netPrice: 2697.00,
+      netPrice: Number(tour4.price) * 3,
       status: 'CONFIRMED',
       paymentStatus: 'PAID',
       version: 1,
@@ -556,25 +436,25 @@ async function main() {
     data: {
       bookingCode: bookingCode(5),
       idempotencyKey: idemKey(5),
-      userId: customers[0].id, // Note: customers length is 4 (0 to 3). customers[4] would be undefined.
+      userId: customers[0].id,
       scheduleId: schedule1.id,
       tourNameSnapshot: tour1.name,
-      pricePerPersonSnapshot: 25800.00,
+      pricePerPersonSnapshot: tour1.price,
       scheduleDateSnapshot: nextWeek(7),
       contactName: 'ประยุทธ์ รักษ์ธรรม',
       contactPhone: '0978901234',
       contactEmail: 'prayuth@gmail.com',
       totalPeople: 2,
-      totalPrice: 51600.00,
-      discountAmount: 25800.00,
-      netPrice: 25800.00,
+      totalPrice: Number(tour1.price) * 2,
+      discountAmount: Number(tour1.price),
+      netPrice: Number(tour1.price),
       status: 'PENDING',
       paymentStatus: 'PENDING_VERIFICATION',
       version: 1,
     },
   });
 
-  // booking 6: สมชาย — เชียงราย — ยืนยันแล้ว
+  // booking 6: สมชาย — เชียงใหม่ — ยืนยันแล้ว
   await prisma.booking.create({
     data: {
       bookingCode: bookingCode(6),
@@ -582,15 +462,15 @@ async function main() {
       userId: customers[0].id,
       scheduleId: schedule5.id,
       tourNameSnapshot: tour5.name,
-      pricePerPersonSnapshot: 6500.00,
+      pricePerPersonSnapshot: tour5.price,
       scheduleDateSnapshot: nextWeek(10),
       contactName: 'สมชาย ใจดี',
       contactPhone: '0891234567',
       contactEmail: 'somchai@gmail.com',
       totalPeople: 3,
-      totalPrice: 19500.00,
+      totalPrice: Number(tour5.price) * 3,
       discountAmount: 0,
-      netPrice: 19500.00,
+      netPrice: Number(tour5.price) * 3,
       status: 'CONFIRMED',
       paymentStatus: 'PAID',
       version: 1,

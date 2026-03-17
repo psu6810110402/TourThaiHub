@@ -103,40 +103,41 @@ export default function AdminPromotionsPage() {
       {/* Header Section */}
       <motion.div variants={itemVariants} className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
         <div>
-          <h1 className="text-4xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
             คูปอง & โปรโมชั่น
           </h1>
-          <p className="text-slate-500 mt-2 font-medium flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-amber-500" />
-            จัดการโค้ดส่วนลดและแคมเปญกระตุ้นยอดขาย
+          <p className="text-slate-500 mt-1 md:mt-2 font-medium flex items-center gap-2 text-xs md:text-sm">
+            <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4 text-amber-500" />
+            จัดการโค้ดส่วนลดและแคมเปญ
           </p>
         </div>
         <Link
           href="/admin/promotions/create"
-          className="flex items-center gap-3 px-8 py-4 bg-slate-900 hover:bg-teal-600 text-white font-black text-sm uppercase tracking-[0.2em] rounded-2xl transition-all shadow-xl shadow-slate-900/10 active:scale-95 group"
+          className="flex items-center gap-2 md:gap-3 px-6 md:px-8 py-3 md:py-4 bg-slate-900 hover:bg-teal-600 text-white font-black text-xs md:text-sm uppercase tracking-[0.15em] rounded-xl md:rounded-2xl transition-all shadow-xl shadow-slate-900/10 active:scale-95 group"
         >
-          <Plus className="w-5 h-5 group-hover:rotate-90 transition-transform" />
+          <Plus className="w-4 h-4 md:w-5 md:h-5 group-hover:rotate-90 transition-transform" />
           สร้างคูปองใหม่
         </Link>
       </motion.div>
 
       {/* Premium Search Filter Container */}
-      <motion.div variants={itemVariants} className="bg-white p-6 rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row gap-4 items-center z-20 relative">
+      <motion.div variants={itemVariants} className="bg-white p-4 md:p-6 rounded-3xl md:rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row gap-4 items-center z-20 relative">
         <div className="relative flex-1 w-full max-w-md group">
-          <Search className="w-5 h-5 absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
+          <Search className="w-4 h-4 md:w-5 md:h-5 absolute left-4 md:left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
           <input
             type="text"
             placeholder="ค้นหาตามรหัสโค้ด..."
-            className="w-full pl-14 pr-4 py-3.5 rounded-2xl bg-slate-50/50 border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.01)] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-500/5 focus:border-teal-500/30 text-sm font-bold text-slate-700 transition-all placeholder:font-medium placeholder:text-slate-400"
+            className="w-full pl-11 md:pl-14 pr-4 py-2.5 md:py-3.5 rounded-xl md:rounded-2xl bg-slate-50/50 border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.01)] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-500/5 focus:border-teal-500/30 text-sm font-bold text-slate-700 transition-all placeholder:font-medium placeholder:text-slate-400"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
       </motion.div>
 
-      {/* Modern Table Layout */}
-      <motion.div variants={itemVariants} className="bg-white rounded-[2.5rem] shadow-[0_4px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden">
-        <div className="overflow-x-auto">
+      {/* Modern Table & Card Layout */}
+      <motion.div variants={itemVariants} className="bg-white rounded-3xl md:rounded-[2.5rem] shadow-[0_4px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden">
+        {/* Desktop View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50/50">
@@ -287,6 +288,108 @@ export default function AdminPromotionsPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-slate-50">
+          {isLoading ? (
+            <div className="px-8 py-20 text-center">
+              <Loader2 className="w-10 h-10 animate-spin mx-auto mb-4 text-teal-500 opacity-20" />
+            </div>
+          ) : filtered?.length === 0 ? (
+            <div className="px-8 py-20 text-center text-slate-400 font-bold uppercase tracking-widest text-xs">
+              ไม่พบข้อมูลโปรโมชั่น
+            </div>
+          ) : (
+            <div className="flex flex-col">
+              {filtered?.map((promo: any) => {
+                const isExpired = new Date(promo.endDate) < new Date();
+                const isMaxed = promo.maxUses && promo.usedCount >= promo.maxUses;
+                const usagePercent = promo.maxUses ? Math.round((promo.usedCount / promo.maxUses) * 100) : null;
+
+                return (
+                  <div key={promo.id} className="p-4 space-y-3.5 hover:bg-slate-50/50 transition-colors">
+                    <div className="flex justify-between items-start">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-amber-50 flex items-center justify-center border border-amber-100">
+                          <Zap className="w-4 h-4 text-amber-500" />
+                        </div>
+                        <span className="font-mono font-black text-slate-900 text-[15px] uppercase tracking-wider">
+                          {promo.code}
+                        </span>
+                      </div>
+                      {isExpired ? (
+                        <span className="px-2 py-0.5 rounded-md text-[7.5px] font-black uppercase tracking-widest bg-slate-100 text-slate-500 border border-slate-200">
+                          EXPIRED
+                        </span>
+                      ) : promo.isActive ? (
+                        <span className="px-2 py-0.5 rounded-md text-[7.5px] font-black uppercase tracking-widest bg-teal-50 text-teal-600 border border-teal-100 ring-1 ring-teal-500/10">
+                          ACTIVE
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-md text-[7.5px] font-black uppercase tracking-widest bg-amber-50 text-amber-600 border border-amber-100">
+                          PAUSED
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="bg-slate-50/50 rounded-lg p-2.5 border border-slate-100">
+                        <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">DISCOUNT</p>
+                        <p className="text-[13px] font-black text-teal-600">
+                          {promo.discountType === "PERCENTAGE" 
+                            ? `${promo.discountValue}%` 
+                            : `฿${Number(promo.discountValue).toLocaleString()}`}
+                        </p>
+                      </div>
+                      <div className="bg-slate-50/50 rounded-lg p-2.5 border border-slate-100">
+                        <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">MIN SPEND</p>
+                        <p className="text-[13px] font-black text-slate-600">฿{Number(promo.minSpend).toLocaleString()}</p>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between text-[8px] font-bold uppercase tracking-widest">
+                        <span className="text-slate-400">USAGE: {promo.usedCount} <span className="text-slate-300">/ {promo.maxUses ?? "∞"}</span></span>
+                        {usagePercent !== null && (
+                          <span className={usagePercent >= 90 ? "text-rose-500" : "text-teal-500"}>{usagePercent}%</span>
+                        )}
+                      </div>
+                      {usagePercent !== null && (usagePercent > 0 || usagePercent !== null) && (
+                        <div className="w-full h-1 bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            style={{ width: `${Math.min(usagePercent, 100)}%` }}
+                            className={`h-full rounded-full transition-all duration-700 ${usagePercent >= 90 ? "bg-rose-500" : "bg-teal-500"}`}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1 border-t border-slate-50">
+                      <div className="flex items-center gap-1.5 text-[9px] font-bold text-slate-400">
+                        <Calendar size={10} />
+                        {new Date(promo.startDate).toLocaleDateString("th-TH")} - {new Date(promo.endDate).toLocaleDateString("th-TH")}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => handleToggleAction(promo)}
+                          className={`p-1.5 rounded-lg border transition-all ${promo.isActive ? "text-teal-600 bg-white border-teal-100 hover:bg-teal-50" : "text-slate-400 bg-slate-50 border-slate-200"}`}
+                        >
+                          {promo.isActive ? <ToggleRight size={16} /> : <ToggleLeft size={16} />}
+                        </button>
+                        <button
+                          onClick={() => handleDeleteAction(promo)}
+                          className="p-1.5 rounded-lg text-rose-500 bg-white border border-rose-100 hover:bg-rose-50 transition-all"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </motion.div>
 

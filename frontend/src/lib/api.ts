@@ -17,14 +17,21 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     const url = error.config?.url;
+    const method = error.config?.method?.toUpperCase();
+
+    // Log cleaner error on server to avoid Next.js serialization issues
+    if (typeof window === 'undefined') {
+      const message = error.response?.data?.message || error.message;
+      console.error(`[API Error] ${method} ${url}: ${status} - ${message}`);
+    }
 
     if (status === 401) {
-      console.error(`🔴 Unauthorized (401) at ${url}:`, error.response?.data);
-      // Only redirect if NOT already on login/register page to prevent loops
       if (typeof window !== 'undefined') {
+        console.error(`🔴 Unauthorized (401) at ${url}:`, error.response?.data);
         const currentPath = window.location.pathname;
+        // Only redirect if NOT already on login/register page to prevent loops
         if (currentPath !== '/login' && currentPath !== '/register') {
-          // Clear local auth state without calling the guarded logout API
+          // Clear local auth state without calling the guarded logout API (to avoid 401 loops)
           useAuthStore.setState({ user: null, isAuthenticated: false });
           window.location.href = '/login';
         }

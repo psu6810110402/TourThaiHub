@@ -23,7 +23,7 @@ async function bootstrap() {
           defaultSrc: ["'self'"],
           scriptSrc: ["'self'"],
           styleSrc: ["'self'", "'unsafe-inline'"],
-          imgSrc: ["'self'", 'data:', 'blob:', '*.amazonaws.com', 'localhost:4566'],
+          imgSrc: ["'self'", 'data:', 'blob:', '*.amazonaws.com', 'localhost:4566', 'images.unsplash.com', 'plus.unsplash.com'],
           connectSrc: ["'self'"],
           fontSrc: ["'self'"],
           objectSrc: ["'none'"],

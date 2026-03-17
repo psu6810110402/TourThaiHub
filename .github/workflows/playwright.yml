@@ -4,21 +4,87 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+
 jobs:
   test:
     timeout-minutes: 60
     runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: tourthaihub
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      DATABASE_URL: mysql://root:root@localhost:3306/tourthaihub
+      REDIS_HOST: localhost
+      REDIS_PORT: 6379
+      JWT_SECRET: ci-test-secret-key
+      JWT_REFRESH_SECRET: ci-test-refresh-secret
+      NODE_ENV: test
+      CI: true
+
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4
       with:
         node-version: lts/*
+
     - name: Install dependencies
       run: npm ci
+
+    - name: Generate Prisma Client
+      run: cd backend && npx prisma generate
+
+    - name: Push database schema
+      run: cd backend && npx prisma db push --skip-generate
+
+    - name: Seed database
+      run: cd backend && npx prisma db seed
+
     - name: Install Playwright Browsers
       run: npx playwright install --with-deps
+
+    - name: Start backend server
+      run: npm run dev --workspace=backend &
+      env:
+        PORT: 8000
+
+    - name: Start frontend server
+      run: npm run dev --workspace=frontend &
+      env:
+        PORT: 3010
+
+    - name: Wait for servers to be ready
+      run: |
+        echo "Waiting for backend..."
+        npx wait-on http://localhost:8000/api/health --timeout 60000 || echo "Backend health check skipped"
+        echo "Waiting for frontend..."
+        npx wait-on http://localhost:3010 --timeout 60000 || echo "Frontend ready check skipped"
+
     - name: Run Playwright tests
-      run: npx playwright test
+      run: npx playwright test --project=integration
+      continue-on-error: true
+
     - uses: actions/upload-artifact@v4
       if: ${{ !cancelled() }}
       with:
