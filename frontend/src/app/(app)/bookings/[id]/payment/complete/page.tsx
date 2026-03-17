@@ -11,7 +11,7 @@ export default function PaymentCompletePage() {
   const router = useRouter();
   const bookingId = params.id as string;
 
-  const [status, setStatus] = useState<"loading" | "success" | "failed">("loading");
+  const [status, setStatus] = useState<"loading" | "success" | "failed" | "session-expired">("loading");
   const [bookingData, setBookingData] = useState<any>(null);
   const [stillWaitingMessage, setStillWaitingMessage] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -70,8 +70,8 @@ export default function PaymentCompletePage() {
             console.error(`[Verify] 🔴 Polling error:`, err.response?.status, err.message);
             if (err.response?.status === 401) {
               console.error(`[Verify] CRITICAL: Session lost (401) during polling`);
-              // Force logout if session is definitely lost
-              setStatus("failed");
+              // Provide clear feedback instead of a false "failed" payment error
+              setStatus("session-expired");
               setStillWaitingMessage(null);
               return true;
             }
@@ -233,6 +233,37 @@ export default function PaymentCompletePage() {
                 className="w-full py-5 bg-white text-slate-600 border-2 border-slate-200 rounded-2xl font-black uppercase tracking-widest hover:bg-slate-50 transition-all"
               >
                 กลับไปหน้าหลัก
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {status === "session-expired" && (
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.9 }} 
+            animate={{ opacity: 1, scale: 1 }}
+            className="space-y-6"
+          >
+            <div className="w-24 h-24 bg-amber-500 text-white rounded-[2.5rem] flex items-center justify-center mx-auto shadow-2xl shadow-amber-500/30">
+              <XCircle size={48} />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-3xl font-black text-[#1E293B]">เซสชันหมดอายุ</h1>
+              <p className="text-amber-600 font-bold">ระบบได้รับข้อมูลจากธนาคารแล้ว แต่คุณต้องล็อกอินใหม่เพื่อดูสถานะ</p>
+            </div>
+            
+            <p className="text-slate-500 text-sm">
+              ไม่ต้องกังวล หากคุณถูกหักเงินไปแล้ว การจองจะสมบูรณ์อัตโนมัติ กรุณาล็อกอินเพื่อดูรายการจอง
+            </p>
+
+            <div className="flex flex-col gap-3 pt-4">
+              <button
+                onClick={() => {
+                  window.location.href = `/login?redirect=/bookings/${bookingId}`;
+                }}
+                className="w-full py-5 bg-[#1E293B] text-white rounded-2xl font-black uppercase tracking-widest hover:bg-slate-800 transition-all shadow-xl shadow-slate-900/20"
+              >
+                เข้าสู่ระบบใหม่
               </button>
             </div>
           </motion.div>

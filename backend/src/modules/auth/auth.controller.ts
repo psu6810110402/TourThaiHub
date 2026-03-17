@@ -23,8 +23,8 @@ const COOKIE_OPTIONS = (isProduction: boolean) => ({
 export class AuthController {
   constructor(private authService: AuthService) { }
 
-  // S10: Login — strict rate limit (5 per minute to prevent brute force)
-  @Throttle({ default: { ttl: 60000, limit: 5 } })
+  // S10: Login — relaxed rate limit for concurrent testing (100 per minute)
+  @Throttle({ default: { ttl: 60000, limit: 100 } })
   @HttpCode(HttpStatus.OK)
   @Post('login')
   async login(
@@ -44,8 +44,8 @@ export class AuthController {
     };
   }
 
-  // S10: Register — moderate rate limit (3 per minute)
-  @Throttle({ default: { ttl: 60000, limit: 3 } })
+  // S10: Register — relaxed rate limit for concurrent testing (50 per minute)
+  @Throttle({ default: { ttl: 60000, limit: 50 } })
   @HttpCode(HttpStatus.CREATED)
   @Post('register')
   async register(

@@ -194,7 +194,8 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
       }
       const pKey = process.env.NEXT_PUBLIC_OMISE_PUBLIC_KEY;
       if (!pKey) {
-        setErrorMessage("ระบบขัดข้อง: ไม่พบ App Configuration (PKey)");
+        console.error("CRITICAL: NEXT_PUBLIC_OMISE_PUBLIC_KEY is not defined in environment variables.");
+        setErrorMessage("ระบบขัดข้อง: ไม่พบ App Configuration (PKey) กรุณาแจ้งผู้ดูแลระบบ");
         return;
       }
       window.Omise.setPublicKey(pKey);
