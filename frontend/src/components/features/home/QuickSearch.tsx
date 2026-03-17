@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import {
   Filter,
-  ChevronDown,
   Tag,
   Map,
   Banknote,
@@ -16,6 +15,7 @@ import {
   REGIONS,
   getRegionByProvince,
 } from "@/lib/thai-provinces";
+import { PremiumSelect } from "@/components/ui/PremiumSelect";
 
 export default function QuickSearch() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -87,94 +87,63 @@ export default function QuickSearch() {
             {/* 2. Primary Filters Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {/* Category */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-gray-400 flex items-center gap-1.5 uppercase tracking-wide">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold text-gray-400 flex items-center gap-1.5 uppercase tracking-wide ml-1">
                   <Tag className="w-3 h-3" /> Category
                 </label>
-                <div className="relative group">
-                  <select
-                    className="w-full p-2.5 bg-gray-50/80 border border-gray-200 rounded-lg appearance-none group-hover:border-gray-300 focus:bg-white focus:ring-1 focus:ring-[#00A99D]/50 focus:border-[#00A99D] outline-none transition-all text-sm text-gray-700 cursor-pointer"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                  >
-                    <option value="">ประเภททั้งหมด</option>
-                    {types.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none group-hover:text-gray-600 transition-colors" />
-                </div>
+                <PremiumSelect
+                  value={category}
+                  onChange={setCategory}
+                  options={types.map(t => ({ label: t, value: t }))}
+                  placeholder="ประเภททั้งหมด"
+                  className="w-full"
+                />
               </div>
 
               {/* Region */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-gray-400 flex items-center gap-1.5 uppercase tracking-wide">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold text-gray-400 flex items-center gap-1.5 uppercase tracking-wide ml-1">
                   <Map className="w-3 h-3" /> Region
                 </label>
-                <div className="relative group">
-                  <select
-                    className="w-full p-2.5 bg-gray-50/80 border border-gray-200 rounded-lg appearance-none group-hover:border-gray-300 focus:bg-white focus:ring-1 focus:ring-[#00A99D]/50 focus:border-[#00A99D] outline-none transition-all text-sm text-gray-700 cursor-pointer"
-                    value={region}
-                    onChange={(e) => {
-                      setRegion(e.target.value);
-                      setProvince(""); // reset province
-                    }}
-                  >
-                    <option value="">ทุกภูมิภาค</option>
-                    {REGIONS.map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none group-hover:text-gray-600 transition-colors" />
-                </div>
+                <PremiumSelect
+                  value={region}
+                  onChange={(val) => {
+                    setRegion(val);
+                    setProvince("");
+                  }}
+                  options={REGIONS.map(r => ({ label: r.label, value: r.value }))}
+                  placeholder="ทุกภูมิภาค"
+                  className="w-full"
+                />
               </div>
 
               {/* Province */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-gray-400 flex items-center gap-1.5 uppercase tracking-wide">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold text-gray-400 flex items-center gap-1.5 uppercase tracking-wide ml-1">
                   <MapPin className="w-3 h-3" /> Province
                 </label>
-                <div className="relative group">
-                  <select
-                    className="w-full p-2.5 bg-gray-50/80 border border-gray-200 rounded-lg appearance-none group-hover:border-gray-300 focus:bg-white focus:ring-1 focus:ring-[#00A99D]/50 focus:border-[#00A99D] outline-none transition-all text-sm text-gray-700 cursor-pointer"
-                    value={province}
-                    onChange={(e) => handleProvinceChange(e.target.value)}
-                  >
-                    <option value="">ทุกจังหวัด</option>
-                    {filteredProvinces.map((p) => (
-                      <option key={p.name} value={p.name}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none group-hover:text-gray-600 transition-colors" />
-                </div>
+                <PremiumSelect
+                  value={province}
+                  onChange={handleProvinceChange}
+                  options={filteredProvinces.map(p => ({ label: p.name, value: p.name }))}
+                  placeholder="ทุกจังหวัด"
+                  searchable
+                  className="w-full"
+                />
               </div>
 
               {/* Budget */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-gray-400 flex items-center gap-1.5 uppercase tracking-wide">
+              <div className="space-y-1.5">
+                <label className="text-[11px] font-semibold text-gray-400 flex items-center gap-1.5 uppercase tracking-wide ml-1">
                   <Banknote className="w-3 h-3" /> Budget
                 </label>
-                <div className="relative group">
-                  <select
-                    className="w-full p-2.5 bg-gray-50/80 border border-gray-200 rounded-lg appearance-none group-hover:border-gray-300 focus:bg-white focus:ring-1 focus:ring-[#00A99D]/50 focus:border-[#00A99D] outline-none transition-all text-sm text-gray-700 cursor-pointer"
-                    value={priceRange}
-                    onChange={(e) => setPriceRange(e.target.value)}
-                  >
-                    <option value="">ทุกช่วงราคา</option>
-                    {prices.map((p) => (
-                      <option key={p} value={p}>
-                        {p} บาท
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none group-hover:text-gray-600 transition-colors" />
-                </div>
+                <PremiumSelect
+                  value={priceRange}
+                  onChange={setPriceRange}
+                  options={prices.map(p => ({ label: `${p} บาท`, value: p }))}
+                  placeholder="ทุกช่วงราคา"
+                  className="w-full"
+                />
               </div>
             </div>
 

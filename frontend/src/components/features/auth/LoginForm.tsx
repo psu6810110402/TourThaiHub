@@ -112,6 +112,7 @@ export default function LoginForm() {
               </div>
               <input
                 type="email"
+                name="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 data-testid="login-email"
@@ -144,6 +145,7 @@ export default function LoginForm() {
               </div>
               <input
                 type={showPassword ? "text" : "password"}
+                name="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 data-testid="login-password"

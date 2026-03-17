@@ -4,9 +4,10 @@
 
 import { useState, useEffect, use } from "react";
 import api from "@/lib/api";
-import { ArrowLeft, MapPin, Users, Calendar, Banknote } from "lucide-react";
+import { ArrowLeft, MapPin, Users, Calendar, Banknote, AlertCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { CancelConfirmModal } from "@/components/ui/CancelConfirmModal";
+import RefundModal from "@/components/features/booking/RefundModal";
 
 export default function BookingDetailPage({
   params,
@@ -19,6 +20,7 @@ export default function BookingDetailPage({
   const [error, setError] = useState("");
   const [isCancelModalOpen, setCancelModalOpen] = useState(false);
   const [isCanceling, setIsCanceling] = useState(false);
+  const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
 
   const handleCancel = async () => {
     setIsCanceling(true);
@@ -35,19 +37,29 @@ export default function BookingDetailPage({
     }
   };
 
-  useEffect(() => {
-    const fetchBookingDetails = async () => {
-      try {
-        const res = await api.get(`/bookings/${resolvedParams.id}`);
-        setBooking(res.data);
-      } catch (err: any) {
-        setError(err.response?.data?.message || "ไม่พบข้อมูลการจองนี้");
-      } finally {
-        setLoading(false);
-      }
-    };
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
+  const fetchBookingDetails = async () => {
+    try {
+      const res = await api.get(`/bookings/${resolvedParams.id}`);
+      setBooking(res.data);
+      setLastUpdated(new Date());
+    } catch (err: any) {
+      setError(err.response?.data?.message || "ไม่พบข้อมูลการจองนี้");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchBookingDetails();
+
+    // Auto-refresh every 15 seconds
+    const interval = setInterval(() => {
+      fetchBookingDetails();
+    }, 15_000);
+
+    return () => clearInterval(interval);
   }, [resolvedParams.id]);
 
   if (loading)
@@ -72,6 +84,14 @@ export default function BookingDetailPage({
         <ArrowLeft size={18} className="mr-2" /> กลับไปหน้ารายการ
       </Link>
 
+      {/* Auto-refresh indicator */}
+      {lastUpdated && (
+        <div className="flex items-center gap-2 text-xs text-gray-400 mb-4">
+          <RefreshCw size={12} className="animate-spin-slow" />
+          <span>อัปเดตล่าสุด: {lastUpdated.toLocaleTimeString('th-TH')} (รีเฟรชอัตโนมัติทุก 15 วินาที)</span>
+        </div>
+      )}
+
       <div className="flex flex-col lg:flex-row gap-8">
         {/* เลย์เอาต์หลัก ซ้าย: รายละเอียด, ขวา: Timeline */}
         <div className="flex-1 space-y-6">
@@ -91,12 +111,20 @@ export default function BookingDetailPage({
                     ? "bg-green-100 text-green-700"
                     : booking.status === "CANCELLED"
                       ? "bg-red-100 text-red-700"
-                      : "bg-yellow-100 text-yellow-700"
+                      : booking.status === "REFUND_REQUESTED"
+                        ? "bg-orange-100 text-orange-700 animate-pulse"
+                        : "bg-yellow-100 text-yellow-700"
                 }`}
               >
                 {booking.status === "PENDING"
                   ? "กำลังดำเนินการ"
-                  : booking.status}
+                  : booking.status === "REFUND_REQUESTED"
+                    ? "⚠️ ขอคืนเงินแล้ว"
+                    : booking.status === "CONFIRMED"
+                      ? "ยืนยันแล้ว"
+                      : booking.status === "CANCELLED" 
+                        ? "ยกเลิกแล้ว" 
+                        : booking.status}
               </span>
             </div>
 
@@ -209,19 +237,35 @@ export default function BookingDetailPage({
             booking.paymentStatus === "PAID" && (
               <div className="mt-6 space-y-3">
                 <button
-                  onClick={() =>
-                    alert(
-                      `เพื่อดำเนินการยกเลิกและขอคืนเงินสำหรับรหัสจอง ${booking.bookingCode}\nกรุณาติดต่อเจ้าหน้าที่ผ่านช่องทาง:\n- Line OA: @TourThaiHub\n- โทร: 061-XXX-XXXX\nทางเราจะตรวจสอบเงื่อนไขและดำเนินการคืนเงินให้ท่านภายใน 7-14 วันทำการ`,
-                    )
-                  }
-                  className="block w-full text-center bg-orange-50 hover:bg-orange-100 text-orange-600 font-bold py-3 rounded-xl transition-colors border border-orange-200"
+                  onClick={() => setIsRefundModalOpen(true)}
+                  className="block w-full text-center bg-rose-50 hover:bg-rose-100 text-rose-600 font-black py-4 rounded-2xl transition-all border-2 border-rose-100 shadow-sm shadow-rose-500/5 uppercase tracking-widest text-xs"
                 >
-                  แจ้งยกเลิกและขอคืนเงิน
+                  ขอคืนเงิน (Request Refund)
                 </button>
               </div>
             )}
+
+          {/* กรณี Refund Requested */}
+          {booking.status === "REFUND_REQUESTED" && (
+            <div className="mt-6 bg-rose-50 border-2 border-rose-100 p-6 rounded-[2rem] text-center">
+              <AlertCircle className="mx-auto text-rose-500 mb-2" size={24} />
+              <p className="text-rose-600 font-black text-sm uppercase tracking-widest leading-tight">อยู่ระหว่างการขอคืนเงิน</p>
+              <p className="text-rose-400 text-[10px] font-bold mt-1">เจ้าหน้าที่จะดำเนินการตรวจสอบข้อมูลของท่าน</p>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Refund Modal */}
+      <RefundModal
+        isOpen={isRefundModalOpen}
+        onClose={() => setIsRefundModalOpen(false)}
+        bookingId={booking.id}
+        bookingCode={booking.bookingCode}
+        onSuccess={() => {
+          setBooking((prev: any) => ({ ...prev, status: "REFUND_REQUESTED" }));
+        }}
+      />
 
       {/* Cancel Modal */}
       <CancelConfirmModal

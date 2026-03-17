@@ -198,10 +198,10 @@ export class AuthService {
           provider: 'GOOGLE',
           googleId: reqUser.googleId,
           role: Role.CUSTOMER,
-          status: UserStatus.INCOMPLETE,
+          status: UserStatus.ACTIVE,
         },
       });
-      this.logger.log(`New Google User Created (INCOMPLETE): ${reqUser.email}`);
+      this.logger.log(`New Google User Created (ACTIVE): ${reqUser.email}`);
     } else {
       // If user exists but doesn't have a googleId (e.g., they registered locally first)
       if (!user.googleId) {
@@ -223,19 +223,14 @@ export class AuthService {
     }
 
     // Generate JWT token
-    const isTemporary = user.status === UserStatus.INCOMPLETE;
     const payload = {
       sub: user.id,
       email: user.email,
       role: user.role,
-      isTemporary,
     };
 
-    // Registration Token (Temporary) stays for 15 mins, Real token stays for 24h (default in module)
-    const tokenOptions: any = isTemporary ? { expiresIn: '15m' } : {};
-
     return {
-      access_token: this.jwtService.sign(payload, tokenOptions),
+      access_token: this.jwtService.sign(payload),
       user: {
         id: user.id,
         email: user.email,
@@ -253,7 +248,7 @@ export class AuthService {
       data: {
         firstName: data.firstName,
         lastName: data.lastName,
-        phone: data.phone,
+        ...(data.phone ? { phone: data.phone } : {}),
         status: UserStatus.ACTIVE,
       },
     });

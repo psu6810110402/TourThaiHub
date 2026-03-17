@@ -8,7 +8,7 @@ import { useState, useMemo } from "react";
 import { PromoInput } from "./PromoInput";
 
 export const Step2TourSelection = ({ tour }: { tour: any }) => {
-  const { setStep, scheduleId, initBooking, totalPeople, promoCode, setPromo, discount } = useBookingStore();
+  const { setStep, scheduleId, initBooking, totalPeople, promoCode, setPromo, discount, attendees } = useBookingStore();
   const [currentMonth, setCurrentMonth] = useState(new Date());
   // Calendar dates logic
   const days = useMemo(() => {
@@ -216,7 +216,7 @@ export const Step2TourSelection = ({ tour }: { tour: any }) => {
         <div className="bg-[#1E293B] py-3 px-8 rounded-full inline-flex items-center gap-3 shadow-lg shadow-slate-900/10">
           <Users size={16} className="text-emerald-400" />
           <span className="text-xs font-black text-white uppercase tracking-[0.2em]">
-            {totalPeople} ผู้เดินทาง ( adult {totalPeople} )
+            {attendees.filter(a => !a.firstName.includes('[เด็กทารก]')).length || totalPeople} ผู้เดินทาง (ไม่รวมเด็กทารก)
           </span>
         </div>
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Prompt } from "next/font/google";
+import Script from "next/script";
 import "./globals.css";
 
 const prompt = Prompt({
@@ -29,6 +30,11 @@ export default function RootLayout({
       >
         <Providers>{children}</Providers>
         <CookieConsent />
+        <Script
+          // @ts-ignore Next.js Script typing issue with omise script
+          src="https://cdn.omise.co/omise.js"
+          strategy="beforeInteractive"
+        />
       </body>
     </html>
   );

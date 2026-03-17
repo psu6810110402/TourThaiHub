@@ -1,42 +1,60 @@
 "use client";
 
-import { useBookingStore, Attendee } from "@/stores/useBookingStore";
+import { useBookingStore, RawContact, RawAttendee } from "@/stores/useBookingStore";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Phone, Mail, User, ChevronRight, Plus, X, Users } from "lucide-react";
+import { Phone, Mail, User, ChevronRight, Plus, X } from "lucide-react";
 import { useEffect } from "react";
 
 const schema = z.object({
-  contactName: z.string().min(2, "กรุณากรอกชื่อผู้ติดต่อ"),
-  contactEmail: z.string().email("อีเมลไม่ถูกต้อง"),
-  contactPhone: z.string().min(9, "เบอร์โทรศัพท์ไม่ถูกต้อง"),
+  contact: z.object({
+    title: z.string().min(1, "กรุณาเลือกคำนำหน้า"),
+    thFirst: z.string().min(1, "กรุณากรอกชื่อ (ภาษาไทย)"),
+    thLast: z.string().min(1, "กรุณากรอกนามสกุล (ภาษาไทย)"),
+    email: z.string().email("อีเมลไม่ถูกต้อง"),
+    phone: z.string().min(9, "เบอร์โทรศัพท์ไม่ถูกต้อง"),
+  }),
   attendees: z.array(z.object({
-    firstName: z.string().min(1, "กรุณากรอกชื่อ"),
-    lastName: z.string().min(1, "กรุณากรอกนามสกุล"),
+    type: z.string().min(1, "กรุณาเลือกประเภท"),
+    title: z.string().min(1, "กรุณาเลือกคำนำหน้า"),
+    thFirst: z.string().min(1, "กรุณากรอกชื่อ (ภาษาไทย)"),
+    thLast: z.string().min(1, "กรุณากรอกนามสกุล (ภาษาไทย)"),
     gender: z.string().min(1, "กรุณาระบุเพศ"),
     allergyId: z.string().optional(),
   })),
 });
 
+type FormValues = z.infer<typeof schema>;
+
 export const Step1Contact = () => {
   const {
     setStep,
     totalPeople,
-    attendees,
-    contactInfo,
+    rawContact,
+    rawAttendees,
     setContactInfo,
     updateAttendees,
-    updateBookingData
+    updateBookingData,
+    setRawForm,
   } = useBookingStore();
 
-  const { register, control, handleSubmit, setValue, watch, formState: { errors } } = useForm({
+  const { register, control, handleSubmit, watch, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      contactName: contactInfo.contactName || "Customer",
-      contactEmail: contactInfo.contactEmail || "",
-      contactPhone: contactInfo.contactPhone || "",
-      attendees: attendees.length > 0 ? attendees : Array(totalPeople).fill({ firstName: "", lastName: "", gender: "MALE", allergyId: "" }),
+      contact: rawContact || {
+        title: "",
+        thFirst: "",
+        thLast: "",
+        email: "",
+        phone: "",
+      },
+      attendees: rawAttendees && rawAttendees.length > 0
+        ? rawAttendees
+        : Array(totalPeople).fill({ 
+            type: "ADULT", title: "", thFirst: "", thLast: "", 
+            gender: "MALE", allergyId: "" 
+          }),
     }
   });
 
@@ -46,27 +64,46 @@ export const Step1Contact = () => {
     updateBookingData({ totalPeople: fields.length });
   }, [fields.length, updateBookingData]);
 
-  const onSubmit = (data: any) => {
+  const onSubmit = (data: FormValues) => {
+    // 1. Save raw form data for persistence when navigating back
+    setRawForm(data.contact, data.attendees);
+
+    // 2. Serialize contact info for the existing backend schema
+    const serializedContactName = `${data.contact.title} ${data.contact.thFirst} ${data.contact.thLast}`;
+    
     setContactInfo({
-      contactName: data.contactName,
-      contactEmail: data.contactEmail,
-      contactPhone: data.contactPhone,
+      contactName: serializedContactName,
+      contactEmail: data.contact.email,
+      contactPhone: data.contact.phone,
       specialRequest: "",
     });
 
-    // 🔥 แก้ Error 400: ใส่ค่า dateOfBirth เป็นค่าสมมติถ้าไม่ได้ให้เลือก เพื่อให้ Backend ผ่าน (YYYY-MM-DD)
-    const sanitizedAttendees = data.attendees.map((a: any) => ({
-      ...a,
-      dateOfBirth: "2000-01-01" // ค่า Default เพื่อให้รันผ่าน
-    }));
+    // 3. Serialize attendees for the backend schema
+    const sanitizedAttendees = data.attendees.map((a) => {
+      const typeLabel = a.type === "INFANT" ? "[เด็กทารก]" : a.type === "CHILD" ? "[เด็ก]" : "";
+      return {
+        firstName: `${typeLabel} ${a.title} ${a.thFirst}`.trim(),
+        lastName: `${a.thLast}`,
+        gender: a.gender,
+        dateOfBirth: "2000-01-01", // Default date for DB constraints
+        allergyId: a.allergyId,
+      };
+    });
 
     updateAttendees(sanitizedAttendees);
     setStep(2);
   };
 
-  const handleAddPassenger = () => {
+  const handleAddPassenger = (type: "ADULT" | "CHILD" | "INFANT") => {
     if (fields.length < 8) {
-      append({ firstName: "", lastName: "", gender: "MALE", allergyId: "" });
+      append({ 
+        type, 
+        title: type === "INFANT" || type === "CHILD" ? "ด.ช." : "นาย", 
+        thFirst: "", 
+        thLast: "", 
+        gender: "MALE", 
+        allergyId: "" 
+      });
     }
   };
 
@@ -79,52 +116,80 @@ export const Step1Contact = () => {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-12">
       <div className="space-y-10">
-
         {/* Contact Info Header */}
         <div className="space-y-6">
           <h2 className="text-xl font-black text-[#1E293B] flex items-center gap-3">
             <div className="w-2 h-8 bg-emerald-500 rounded-full" />
             ข้อมูลผู้ติดต่อหลัก
           </h2>
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="space-y-2">
+          <div className="grid md:grid-cols-12 gap-6 bg-[#F8FAFC] p-8 border border-[#E2E8F0] rounded-[2rem]">
+            {/* Title */}
+            <div className="space-y-2 col-span-12 md:col-span-3">
               <label className="flex items-center gap-2 text-xs font-bold text-[#64748B] ml-1 uppercase tracking-widest">
-                <User size={14} className="text-[#10B981]" />
-                ชื่อผู้ติดต่อ *
+                คำนำหน้า *
+              </label>
+              <select
+                {...register("contact.title")}
+                className="w-full bg-white p-4 rounded-xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none focus:border-[#10B981] transition-all"
+              >
+                <option value="">เลือก</option>
+                <option value="นาย">นาย</option>
+                <option value="นาง">นาง</option>
+                <option value="นางสาว">นางสาว</option>
+              </select>
+              {errors.contact?.title && <p className="text-rose-500 text-[10px] font-bold ml-1">{errors.contact.title.message}</p>}
+            </div>
+
+            {/* Thai Name */}
+            <div className="space-y-2 col-span-12 md:col-span-4">
+              <label className="flex items-center gap-2 text-xs font-bold text-[#64748B] ml-1 tracking-widest">
+                ชื่อ (ภาษาไทย) *
               </label>
               <input
-                {...register("contactName")}
-                placeholder="ชื่อ-นามสกุล ของคุณ"
-                data-testid="contact-name"
-                className="w-full bg-[#F1F5F9] p-5 rounded-2xl font-bold text-[#1E293B] outline-none border-none focus:ring-4 focus:ring-[#10B981]/10 transition-all placeholder:text-[#CBD5E1]"
+                {...register("contact.thFirst")}
+                placeholder="สมชาย"
+                className="w-full bg-white p-4 rounded-xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none focus:border-[#10B981] transition-all placeholder:text-[#CBD5E1]"
               />
-              {errors.contactName && <p className="text-red-500 text-[10px] font-bold ml-2">{errors.contactName.message as string}</p>}
+              {errors.contact?.thFirst && <p className="text-rose-500 text-[10px] font-bold ml-1">{errors.contact.thFirst.message}</p>}
             </div>
-            <div className="space-y-2">
+            
+            <div className="space-y-2 col-span-12 md:col-span-5">
+              <label className="flex items-center gap-2 text-xs font-bold text-[#64748B] ml-1 tracking-widest">
+                นามสกุล (ภาษาไทย) *
+              </label>
+              <input
+                {...register("contact.thLast")}
+                placeholder="ใจดี"
+                className="w-full bg-white p-4 rounded-xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none focus:border-[#10B981] transition-all placeholder:text-[#CBD5E1]"
+              />
+              {errors.contact?.thLast && <p className="text-rose-500 text-[10px] font-bold ml-1">{errors.contact.thLast.message}</p>}
+            </div>
+
+            {/* Contact Details */}
+            <div className="space-y-2 col-span-12 md:col-span-6">
               <label className="flex items-center gap-2 text-xs font-bold text-[#64748B] ml-1 uppercase tracking-widest">
                 <Phone size={14} className="text-[#10B981]" />
                 เบอร์โทรติดต่อ *
               </label>
               <input
-                {...register("contactPhone")}
-                placeholder="0612407402"
-                data-testid="contact-phone"
-                className="w-full bg-[#F1F5F9] p-5 rounded-2xl font-bold text-[#1E293B] outline-none border-none focus:ring-4 focus:ring-[#10B981]/10 transition-all placeholder:text-[#CBD5E1]"
+                {...register("contact.phone")}
+                placeholder="0812345678"
+                className="w-full bg-white p-4 rounded-xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none focus:border-[#10B981] transition-all placeholder:text-[#CBD5E1]"
               />
-              {errors.contactPhone && <p className="text-red-500 text-[10px] font-bold ml-2">{errors.contactPhone.message as string}</p>}
+              {errors.contact?.phone && <p className="text-rose-500 text-[10px] font-bold ml-1">{errors.contact.phone.message}</p>}
             </div>
-            <div className="space-y-2 md:col-span-2">
+
+            <div className="space-y-2 col-span-12 md:col-span-6">
               <label className="flex items-center gap-2 text-xs font-bold text-[#64748B] ml-1 uppercase tracking-widest">
                 <Mail size={14} className="text-[#10B981]" />
                 อีเมล *
               </label>
               <input
-                {...register("contactEmail")}
-                placeholder="klonpk1256@gmail.com"
-                data-testid="contact-email"
-                className="w-full bg-[#F1F5F9] p-5 rounded-2xl font-bold text-[#1E293B] outline-none border-none focus:ring-4 focus:ring-[#10B981]/10 transition-all placeholder:text-[#CBD5E1]"
+                {...register("contact.email")}
+                placeholder="email@example.com"
+                className="w-full bg-white p-4 rounded-xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none focus:border-[#10B981] transition-all placeholder:text-[#CBD5E1]"
               />
-              {errors.contactEmail && <p className="text-red-500 text-[10px] font-bold ml-2">{errors.contactEmail.message as string}</p>}
+              {errors.contact?.email && <p className="text-rose-500 text-[10px] font-bold ml-1">{errors.contact.email.message}</p>}
             </div>
           </div>
         </div>
@@ -137,94 +202,127 @@ export const Step1Contact = () => {
           </h2>
 
           <div className="space-y-6">
-            {fields.map((field, index) => (
-              <div key={field.id} className="bg-[#F8FAFC] rounded-[2.5rem] border border-[#E2E8F0] overflow-hidden shadow-sm hover:shadow-md transition-shadow relative">
-                <div className="bg-[#E2E8F0]/30 px-8 py-5 flex justify-between items-center">
-                  <div className="flex items-center gap-3">
-                    <span className="text-lg">🧔</span>
-                    <span className="text-sm font-black text-[#475569] uppercase tracking-wider">ผู้เดินทางคนที่ {index + 1}</span>
+            {fields.map((field, index) => {
+              const currentType = watch(`attendees.${index}.type`);
+              const emoji = currentType === "INFANT" ? "👶" : currentType === "CHILD" ? "🧒" : "🧔";
+              const label = currentType === "INFANT" ? "เด็กทารก (0-2 ปี)" : currentType === "CHILD" ? "เด็ก (2-11 ปี)" : "ผู้ใหญ่";
+
+              return (
+                <div key={field.id} className="bg-white rounded-[2rem] border-2 border-[#E2E8F0] overflow-hidden shadow-sm hover:border-[#10B981] transition-colors relative">
+                  <div className="bg-[#F8FAFC] px-8 py-5 flex justify-between items-center border-b border-[#E2E8F0]">
+                    <div className="flex items-center gap-3">
+                      <span className="text-2xl">{emoji}</span>
+                      <span className="text-sm font-black text-[#1E293B] tracking-wide">ผู้เดินทางคนที่ {index + 1} ({label})</span>
+                    </div>
+                    {fields.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePassenger(index)}
+                        className="w-8 h-8 bg-white border border-[#E2E8F0] text-rose-500 rounded-full flex items-center justify-center hover:bg-rose-50 hover:border-rose-200 transition-all"
+                        title="ลบผู้เดินทาง"
+                      >
+                        <X size={16} strokeWidth={3} />
+                      </button>
+                    )}
                   </div>
-                  {fields.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemovePassenger(index)}
-                      className="w-8 h-8 bg-rose-500 text-white rounded-full flex items-center justify-center shadow-lg shadow-rose-200 hover:bg-rose-600 transition-all"
-                      title="ลบผู้เดินทาง"
-                    >
-                      <X size={16} strokeWidth={3} />
-                    </button>
-                  )}
+
+                  <div className="p-8 grid md:grid-cols-12 gap-6">
+                    {/* Hidden Type Input */}
+                    <input type="hidden" {...register(`attendees.${index}.type`)} />
+
+                    <div className="space-y-2 col-span-12 md:col-span-3">
+                      <label className="text-[10px] font-black text-[#94A3B8] uppercase tracking-widest ml-1">คำนำหน้า *</label>
+                      <select
+                        {...register(`attendees.${index}.title`)}
+                        className="w-full bg-[#F8FAFC] p-4 rounded-xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none edit-focus"
+                      >
+                        <option value="">เลือก</option>
+                        {currentType === "ADULT" ? (
+                          <>
+                            <option value="นาย">นาย</option>
+                            <option value="นาง">นาง</option>
+                            <option value="นางสาว">นางสาว</option>
+                          </>
+                        ) : (
+                          <>
+                            <option value="ด.ช.">เด็กชาย (ด.ช.)</option>
+                            <option value="ด.ญ.">เด็กหญิง (ด.ญ.)</option>
+                          </>
+                        )}
+                      </select>
+                      {errors.attendees?.[index]?.title && <p className="text-rose-500 text-[10px] font-bold mt-1">{errors.attendees[index]?.title?.message}</p>}
+                    </div>
+
+                    <div className="space-y-2 col-span-12 md:col-span-4">
+                      <label className="text-[10px] font-black text-[#94A3B8] uppercase tracking-widest ml-1">ชื่อ (ภาษาไทย) *</label>
+                      <input
+                        {...register(`attendees.${index}.thFirst`)}
+                        placeholder="ชื่อไทย"
+                        className="w-full bg-[#F8FAFC] p-4 rounded-xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none edit-focus placeholder:text-[#CBD5E1]"
+                      />
+                      {errors.attendees?.[index]?.thFirst && <p className="text-rose-500 text-[10px] font-bold mt-1">{errors.attendees[index]?.thFirst?.message}</p>}
+                    </div>
+
+                    <div className="space-y-2 col-span-12 md:col-span-5">
+                      <label className="text-[10px] font-black text-[#94A3B8] uppercase tracking-widest ml-1">นามสกุล (ภาษาไทย) *</label>
+                      <input
+                        {...register(`attendees.${index}.thLast`)}
+                        placeholder="นามสกุลไทย"
+                        className="w-full bg-[#F8FAFC] p-4 rounded-xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none edit-focus placeholder:text-[#CBD5E1]"
+                      />
+                      {errors.attendees?.[index]?.thLast && <p className="text-rose-500 text-[10px] font-bold mt-1">{errors.attendees[index]?.thLast?.message}</p>}
+                    </div>
+
+                    <div className="space-y-2 col-span-12 md:col-span-4">
+                      <label className="text-[10px] font-black text-[#94A3B8] uppercase tracking-widest ml-1">เพศ</label>
+                      <select
+                        {...register(`attendees.${index}.gender`)}
+                        className="w-full bg-[#F8FAFC] p-4 rounded-xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none edit-focus"
+                      >
+                        <option value="MALE">ชาย</option>
+                        <option value="FEMALE">หญิง</option>
+                        <option value="OTHER">อื่นๆ</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-2 col-span-12 md:col-span-8">
+                      <label className="text-[10px] font-black text-[#94A3B8] uppercase tracking-widest ml-1">อาหารที่แพ้ / ข้อจำกัด (ถ้ามี)</label>
+                      <input
+                        {...register(`attendees.${index}.allergyId`)}
+                        placeholder="เช่น แพ้อาหารทะเล, ทานมังสวิรัติ"
+                        className="w-full bg-[#F8FAFC] p-4 rounded-xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none edit-focus placeholder:text-[#CBD5E1]"
+                      />
+                    </div>
+                  </div>
                 </div>
-
-                <div className="p-10 grid md:grid-cols-2 gap-8">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-[#94A3B8] uppercase tracking-widest ml-1">ประเภท</label>
-                    <select className="w-full bg-white p-5 rounded-2xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none appearance-none">
-                      <option>🧔 ผู้ใหญ่ (12+)</option>
-                      <option>👶 เด็ก (2-11)</option>
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-[#94A3B8] uppercase tracking-widest ml-1">เพศ</label>
-                    <select
-                      {...register(`attendees.${index}.gender`)}
-                      className="w-full bg-white p-5 rounded-2xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none appearance-none"
-                    >
-                      <option value="MALE">🧔 ชาย</option>
-                      <option value="FEMALE">👩 หญิง</option>
-                      <option value="OTHER">🌈 อื่นๆ</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-[#94A3B8] uppercase tracking-widest ml-1">ชื่อสากล (ภาษาอังกฤษ)</label>
-                    <input
-                      {...register(`attendees.${index}.firstName`)}
-                      placeholder="First Name"
-                      data-testid={`attendee-${index}-firstname`}
-                      className="w-full bg-white p-5 rounded-2xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none focus:ring-4 focus:ring-[#10B981]/10 transition-all placeholder:text-[#CBD5E1]"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black text-[#94A3B8] uppercase tracking-widest ml-1">นามสกุลสากล (ภาษาอังกฤษ)</label>
-                    <input
-                      {...register(`attendees.${index}.lastName`)}
-                      placeholder="Last Name"
-                      data-testid={`attendee-${index}-lastname`}
-                      className="w-full bg-white p-5 rounded-2xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none focus:ring-4 focus:ring-[#10B981]/10 transition-all placeholder:text-[#CBD5E1]"
-                    />
-                  </div>
-
-                  <div className="md:col-span-2 space-y-2">
-                    <label className="text-[10px] font-black text-[#94A3B8] uppercase tracking-widest ml-1">อาหารที่แพ้ / ข้อจำกัด</label>
-                    <input
-                      {...register(`attendees.${index}.allergyId`)}
-                      placeholder="เช่น แพ้อาหารทะเล"
-                      className="w-full bg-white p-5 rounded-2xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none focus:ring-4 focus:ring-[#10B981]/10 transition-all placeholder:text-[#CBD5E1]"
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
         {/* Add Passenger Controls */}
-        <div className="bg-[#F1F5F9] p-6 rounded-[2rem] flex flex-wrap gap-4 items-center justify-center border border-[#E2E8F0]">
+        <div className="bg-[#F8FAFC] p-6 rounded-[2rem] flex flex-wrap gap-4 items-center justify-center border border-[#E2E8F0]">
           <span className="text-xs font-black text-[#94A3B8] uppercase tracking-[0.2em] mr-2">เพิ่มผู้เดินทาง:</span>
           <button
             type="button"
-            onClick={handleAddPassenger}
-            className="flex items-center gap-2 px-6 py-3 bg-[#10B981] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#059669] transition-all shadow-md shadow-emerald-100"
+            onClick={() => handleAddPassenger("ADULT")}
+            className="flex items-center gap-2 px-6 py-3 bg-white border-2 border-[#E2E8F0] text-[#1E293B] rounded-xl text-xs font-black hover:border-[#10B981] hover:text-[#10B981] transition-all"
           >
-            <Plus size={14} /> ผู้ใหญ่
+            <Plus size={14} /> ผู้ใหญ่ (12+ ปี)
           </button>
           <button
             type="button"
-            onClick={handleAddPassenger}
-            className="flex items-center gap-2 px-6 py-3 bg-[#10B981] text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-[#059669] transition-all shadow-md shadow-emerald-100"
+            onClick={() => handleAddPassenger("CHILD")}
+            className="flex items-center gap-2 px-6 py-3 bg-white border-2 border-[#E2E8F0] text-[#1E293B] rounded-xl text-xs font-black hover:border-[#10B981] hover:text-[#10B981] transition-all"
           >
-            <Plus size={14} /> เด็ก
+            <Plus size={14} /> เด็ก (2-11 ปี)
+          </button>
+          <button
+            type="button"
+            onClick={() => handleAddPassenger("INFANT")}
+            className="flex items-center gap-2 px-6 py-3 bg-white border-2 border-[#E2E8F0] text-[#1E293B] rounded-xl text-xs font-black hover:border-[#10B981] hover:text-[#10B981] transition-all"
+          >
+            <Plus size={14} /> เด็กทารก (0-2 ปี)
           </button>
         </div>
 
@@ -247,6 +345,12 @@ export const Step1Contact = () => {
           <ChevronRight size={20} className="group-hover:translate-x-1 transition-transform" />
         </button>
       </div>
+      <style>{`
+        .edit-focus:focus {
+          border-color: #10B981 !important;
+          box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1) !important;
+        }
+      `}</style>
     </form>
   );
 };

@@ -24,7 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { motion, AnimatePresence } from "framer-motion";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "../../ui/badge";
 
 interface Schedule {
   id: string;
@@ -46,14 +46,14 @@ interface Attendee {
   lastName: string;
   gender: string;
   dateOfBirth: string;
-  allergy?: { id: string; name: string } | null;
-  booking: {
-    id: string;
-    bookingCode: string;
-    contactName: string;
-    contactPhone: string;
-    paymentStatus: string;
-  };
+  allergy: string | null;
+  bookingId: string;
+  bookingCode: string;
+  contactName: string;
+  contactPhone: string;
+  paymentStatus: string;
+  netPrice: string;
+  createdAt: string;
 }
 
 interface Booking {
@@ -537,6 +537,7 @@ function ScheduleRow({
           ) : (
             <div className="flex gap-1">
               <button 
+                data-testid="expand-schedule-btn"
                 onClick={onExpand} 
                 className={`w-9 h-9 flex items-center justify-center rounded-xl transition-all ${isExpanded ? "bg-teal-50 text-teal-600 shadow-inner" : "text-slate-400 hover:bg-teal-50 hover:text-teal-600"}`}
                 title="ดูรายชื่อลูกค้า"
@@ -739,7 +740,7 @@ function CustomerRoster({ scheduleId }: { scheduleId: string }) {
                 <td className="px-6 py-4">
                   {att.allergy ? (
                     <Badge className="bg-rose-50 text-rose-600 border-rose-100 text-[10px] font-bold">
-                      ⚠️ {att.allergy.name}
+                      ⚠️ {att.allergy}
                     </Badge>
                   ) : (
                     <span className="text-xs text-slate-300 italic">—</span>
@@ -748,23 +749,23 @@ function CustomerRoster({ scheduleId }: { scheduleId: string }) {
                 <td className="px-6 py-4">
                   <div className="flex flex-col">
                     <span className="text-xs font-black text-teal-600">
-                      #{att.booking.bookingCode}
+                      #{att.bookingCode}
                     </span>
                     <span className="text-[10px] font-bold text-slate-500">
-                      👤 {att.booking.contactName}
+                      👤 {att.contactName}
                     </span>
                   </div>
                 </td>
                 <td className="px-6 py-4">
                   <Badge
                     variant="outline"
-                    className={`text-[9px] font-black uppercase tracking-wider border-none ${
-                      att.booking.paymentStatus === "PAID"
+                    className={`text-[9px] font-black uppercase tracking-widest border-none ${
+                      att.paymentStatus === "PAID"
                         ? "bg-emerald-50 text-emerald-600"
                         : "bg-amber-50 text-amber-600"
                     }`}
                   >
-                    {att.booking.paymentStatus}
+                    {att.paymentStatus}
                   </Badge>
                 </td>
               </tr>

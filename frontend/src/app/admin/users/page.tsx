@@ -134,24 +134,24 @@ export default function AdminUsersPage() {
       {/* Header Section */}
       <motion.div variants={itemVariants} className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
         <div>
-          <h1 className="text-4xl font-black text-slate-900 tracking-tight">
+          <h1 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
             จัดการผู้ใช้งาน
           </h1>
-          <p className="text-slate-500 mt-2 font-medium flex items-center gap-2">
-            <UserPlus className="w-4 h-4 text-teal-500" />
-            ตรวจสอบรายชื่อสมาชิกและบริหารจัดการสิทธิ์เข้าถึงระบบ
+          <p className="text-slate-500 mt-1 md:mt-2 font-medium flex items-center gap-2 text-xs md:text-sm">
+            <UserPlus className="w-3.5 h-3.5 md:w-4 md:h-4 text-teal-500" />
+            ตรวจสอบรายชื่อสมาชิกและบริหารจัดการสิทธิ์
           </p>
         </div>
       </motion.div>
 
       {/* Premium Search Filter Container */}
-      <motion.div variants={itemVariants} className="bg-white p-6 rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row gap-4 items-center z-20 relative">
+      <motion.div variants={itemVariants} className="bg-white p-4 md:p-6 rounded-3xl md:rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row gap-4 items-center z-20 relative">
         <div className="relative flex-1 w-full group">
-          <Search className="w-5 h-5 absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
+          <Search className="w-4 h-4 md:w-5 md:h-5 absolute left-4 md:left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
           <input
             type="text"
             placeholder="ค้นหาตามชื่อ, นามสกุล หรืออีเมล..."
-            className="w-full pl-14 pr-4 py-3.5 rounded-2xl bg-slate-50/50 border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.01)] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-500/5 focus:border-teal-500/30 text-sm font-bold text-slate-700 transition-all placeholder:font-medium placeholder:text-slate-400"
+            className="w-full pl-11 md:pl-14 pr-4 py-2.5 md:py-3.5 rounded-xl md:rounded-2xl bg-slate-50/50 border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.01)] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-500/5 focus:border-teal-500/30 text-sm font-bold text-slate-700 transition-all placeholder:font-medium placeholder:text-slate-400"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -161,9 +161,10 @@ export default function AdminUsersPage() {
         </div>
       </motion.div>
 
-      {/* Modern Table Layout */}
-      <motion.div variants={itemVariants} className="bg-white rounded-[2.5rem] shadow-[0_4px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden">
-        <div className="overflow-x-auto">
+      {/* Modern Table & Card Layout */}
+      <motion.div variants={itemVariants} className="bg-white rounded-3xl md:rounded-[2.5rem] shadow-[0_4px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden">
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50/50">
@@ -275,6 +276,77 @@ export default function AdminUsersPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-slate-50">
+          {isLoading ? (
+            <div className="px-8 py-20 text-center">
+              <Loader2 className="w-10 h-10 animate-spin mx-auto mb-4 text-teal-500 opacity-20" />
+            </div>
+          ) : data?.data.length === 0 ? (
+            <div className="px-8 py-20 text-center">
+              <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">ไม่พบข้อมูลผู้ใช้งาน</p>
+            </div>
+          ) : (
+            <div className="flex flex-col">
+              {data?.data.map((user: any) => (
+                <div key={user.id} className="p-4 space-y-3.5 hover:bg-slate-50/50 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-50 to-teal-100/50 border border-teal-100 flex items-center justify-center font-black text-sm text-teal-600 shadow-sm">
+                      {user.firstName.charAt(0)}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-slate-900 text-sm leading-tight">
+                        {user.firstName} {user.lastName}
+                      </p>
+                      <p className="text-slate-400 text-[10px] truncate flex items-center gap-1 mt-0.5">
+                        <Mail className="w-2.5 h-2.5" />
+                        {user.email}
+                      </p>
+                    </div>
+                    <div className={`shrink-0 flex items-center gap-1 px-2 py-0.5 rounded-full text-[8px] font-black uppercase tracking-widest ring-1 ${user.isActive ? "bg-emerald-50 text-emerald-600 ring-emerald-100" : "bg-rose-50 text-rose-600 ring-rose-100"}`}>
+                      <div className={`w-1 h-1 rounded-full ${user.isActive ? "bg-emerald-500" : "bg-rose-500"}`} />
+                      {user.isActive ? "ACTIVE" : "BANNED"}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="bg-slate-50/50 rounded-lg p-2 border border-slate-100">
+                      <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">POSITION</p>
+                      <button
+                        onClick={() => handleRoleChange(user.id, user.role, user.email)}
+                        className={`text-[9px] font-black flex items-center gap-1 ${user.role === "ADMIN" ? "text-indigo-600" : "text-slate-500"}`}
+                      >
+                        {user.role === "ADMIN" ? <ShieldCheck size={10} /> : <Shield size={10} />}
+                        {user.role}
+                      </button>
+                    </div>
+                    <div className="bg-slate-50/50 rounded-lg p-2 border border-slate-100">
+                      <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">JOINED</p>
+                      <p className="text-[9px] font-black text-slate-500 flex items-center gap-1">
+                        <Calendar size={10} />
+                        {new Date(user.createdAt).toLocaleDateString("th-TH")}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400">
+                      <Phone className="w-3 h-3" />
+                      {user.phoneNumber || "-"}
+                    </div>
+                    <button
+                      onClick={() => handleToggleStatus(user)}
+                      className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest transition-all border ${user.isActive ? "bg-white text-rose-500 border-rose-100 hover:bg-rose-50" : "bg-emerald-500 text-white border-transparent"}`}
+                    >
+                      {user.isActive ? "ระงับบัญชี" : "ปลดล็อก"}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Premium Pagination */}

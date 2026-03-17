@@ -133,15 +133,9 @@ export class AuthController {
         });
       }
 
-      // 4. Set Access Token Cookie (Temporary if INCOMPLETE)
+      // 4. Set Access Token Cookie
       res.cookie('access_token', result.access_token, COOKIE_OPTIONS(isProduction));
-
-      // 5. Success Redirect
-      // If user is incomplete, redirect to profile completion with token in query for frontend processing if needed
-      if (result.user.status === 'INCOMPLETE') {
-        return res.redirect(`${frontendUrl}/complete-profile?regToken=${result.access_token}`);
-      }
-
+      
       return res.redirect(`${frontendUrl}/login/success`);
 
     } catch (error: any) {
