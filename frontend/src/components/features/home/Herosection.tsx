@@ -22,7 +22,7 @@ export default function HeroSection() {
     <section className="relative w-full h-[65vh] min-h-[500px] flex items-center justify-center">
       {/* 1. Background Image */}
       <Image
-        src="/Maya.jpg"
+        src="/maya.jpg"
         alt="Beautiful Beach Hero"
         fill
         className="object-cover object-top"
