@@ -532,13 +532,17 @@ export class BookingsService {
         // Notify Admin via Telegram (if queue available)
         try {
           await this.telegramQueue.add('send-notification', {
-            topic: 'REFUND_REQUESTED',
-            bookingId: id,
-            bookingCode: booking.bookingCode,
-            userName: `${booking.user.firstName} ${booking.user.lastName || ''}`,
-            reason,
-            amount: booking.netPrice,
-            currency: booking.currency,
+            type: 'REFUND_REQUESTED',
+            entityId: id,
+            entityType: 'BOOKING',
+            data: {
+              bookingCode: booking.bookingCode,
+              userName: `${booking.user.firstName} ${booking.user.lastName || ''}`,
+              reason,
+              amount: booking.netPrice,
+              currency: booking.currency,
+            },
+            triggerSource: 'API',
           });
         } catch (err) {
           this.logger.error('Failed to queue refund notification', err);

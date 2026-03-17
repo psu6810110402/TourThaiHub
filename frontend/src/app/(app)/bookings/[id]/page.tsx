@@ -4,7 +4,7 @@
 
 import { useState, useEffect, use } from "react";
 import api from "@/lib/api";
-import { ArrowLeft, MapPin, Users, Calendar, Banknote, AlertCircle } from "lucide-react";
+import { ArrowLeft, MapPin, Users, Calendar, Banknote, AlertCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { CancelConfirmModal } from "@/components/ui/CancelConfirmModal";
 import RefundModal from "@/components/features/booking/RefundModal";
@@ -37,19 +37,29 @@ export default function BookingDetailPage({
     }
   };
 
-  useEffect(() => {
-    const fetchBookingDetails = async () => {
-      try {
-        const res = await api.get(`/bookings/${resolvedParams.id}`);
-        setBooking(res.data);
-      } catch (err: any) {
-        setError(err.response?.data?.message || "ไม่พบข้อมูลการจองนี้");
-      } finally {
-        setLoading(false);
-      }
-    };
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
+  const fetchBookingDetails = async () => {
+    try {
+      const res = await api.get(`/bookings/${resolvedParams.id}`);
+      setBooking(res.data);
+      setLastUpdated(new Date());
+    } catch (err: any) {
+      setError(err.response?.data?.message || "ไม่พบข้อมูลการจองนี้");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchBookingDetails();
+
+    // Auto-refresh every 15 seconds
+    const interval = setInterval(() => {
+      fetchBookingDetails();
+    }, 15_000);
+
+    return () => clearInterval(interval);
   }, [resolvedParams.id]);
 
   if (loading)
@@ -74,6 +84,14 @@ export default function BookingDetailPage({
         <ArrowLeft size={18} className="mr-2" /> กลับไปหน้ารายการ
       </Link>
 
+      {/* Auto-refresh indicator */}
+      {lastUpdated && (
+        <div className="flex items-center gap-2 text-xs text-gray-400 mb-4">
+          <RefreshCw size={12} className="animate-spin-slow" />
+          <span>อัปเดตล่าสุด: {lastUpdated.toLocaleTimeString('th-TH')} (รีเฟรชอัตโนมัติทุก 15 วินาที)</span>
+        </div>
+      )}
+
       <div className="flex flex-col lg:flex-row gap-8">
         {/* เลย์เอาต์หลัก ซ้าย: รายละเอียด, ขวา: Timeline */}
         <div className="flex-1 space-y-6">
@@ -93,14 +111,20 @@ export default function BookingDetailPage({
                     ? "bg-green-100 text-green-700"
                     : booking.status === "CANCELLED"
                       ? "bg-red-100 text-red-700"
-                      : "bg-yellow-100 text-yellow-700"
+                      : booking.status === "REFUND_REQUESTED"
+                        ? "bg-orange-100 text-orange-700 animate-pulse"
+                        : "bg-yellow-100 text-yellow-700"
                 }`}
               >
                 {booking.status === "PENDING"
                   ? "กำลังดำเนินการ"
                   : booking.status === "REFUND_REQUESTED"
-                    ? "ขอคืนเงินแล้ว"
-                    : booking.status}
+                    ? "⚠️ ขอคืนเงินแล้ว"
+                    : booking.status === "CONFIRMED"
+                      ? "ยืนยันแล้ว"
+                      : booking.status === "CANCELLED" 
+                        ? "ยกเลิกแล้ว" 
+                        : booking.status}
               </span>
             </div>
 

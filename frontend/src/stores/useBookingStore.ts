@@ -21,7 +21,6 @@ export interface RawContact {
   title: string;
   thFirst: string;
   thLast: string;
-  enFirst: string;
   email: string;
   phone: string;
 }

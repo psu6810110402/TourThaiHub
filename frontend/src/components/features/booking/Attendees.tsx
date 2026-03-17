@@ -12,7 +12,6 @@ const schema = z.object({
     title: z.string().min(1, "กรุณาเลือกคำนำหน้า"),
     thFirst: z.string().min(1, "กรุณากรอกชื่อ (ภาษาไทย)"),
     thLast: z.string().min(1, "กรุณากรอกนามสกุล (ภาษาไทย)"),
-    enFirst: z.string().min(1, "กรุณากรอกชื่อ (ภาษาอังกฤษ)"),
     email: z.string().email("อีเมลไม่ถูกต้อง"),
     phone: z.string().min(9, "เบอร์โทรศัพท์ไม่ถูกต้อง"),
   }),
@@ -21,22 +20,9 @@ const schema = z.object({
     title: z.string().min(1, "กรุณาเลือกคำนำหน้า"),
     thFirst: z.string().min(1, "กรุณากรอกชื่อ (ภาษาไทย)"),
     thLast: z.string().min(1, "กรุณากรอกนามสกุล (ภาษาไทย)"),
-    enFirst: z.string().optional(),
     gender: z.string().min(1, "กรุณาระบุเพศ"),
     allergyId: z.string().optional(),
-  })).superRefine((attendees, ctx) => {
-    attendees.forEach((a, index) => {
-      if (a.type === "ADULT") {
-        if (!a.enFirst || a.enFirst.trim() === "") {
-          ctx.addIssue({
-            code: z.ZodIssueCode.custom,
-            message: "กรุณากรอกชื่อ (ภาษาอังกฤษ)",
-            path: [index, "enFirst"],
-          });
-        }
-      }
-    });
-  }),
+  })),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -60,7 +46,6 @@ export const Step1Contact = () => {
         title: "",
         thFirst: "",
         thLast: "",
-        enFirst: "",
         email: "",
         phone: "",
       },
@@ -68,7 +53,7 @@ export const Step1Contact = () => {
         ? rawAttendees
         : Array(totalPeople).fill({ 
             type: "ADULT", title: "", thFirst: "", thLast: "", 
-            enFirst: "", gender: "MALE", allergyId: "" 
+            gender: "MALE", allergyId: "" 
           }),
     }
   });
@@ -84,7 +69,7 @@ export const Step1Contact = () => {
     setRawForm(data.contact, data.attendees);
 
     // 2. Serialize contact info for the existing backend schema
-    const serializedContactName = `${data.contact.title} ${data.contact.thFirst} ${data.contact.thLast} (${data.contact.enFirst})`;
+    const serializedContactName = `${data.contact.title} ${data.contact.thFirst} ${data.contact.thLast}`;
     
     setContactInfo({
       contactName: serializedContactName,
@@ -97,7 +82,7 @@ export const Step1Contact = () => {
     const sanitizedAttendees = data.attendees.map((a) => {
       const typeLabel = a.type === "INFANT" ? "[เด็กทารก]" : a.type === "CHILD" ? "[เด็ก]" : "";
       return {
-        firstName: `${typeLabel} ${a.title} ${a.thFirst} ${a.enFirst ? `(${a.enFirst})` : ''}`.trim(),
+        firstName: `${typeLabel} ${a.title} ${a.thFirst}`.trim(),
         lastName: `${a.thLast}`,
         gender: a.gender,
         dateOfBirth: "2000-01-01", // Default date for DB constraints
@@ -116,7 +101,6 @@ export const Step1Contact = () => {
         title: type === "INFANT" || type === "CHILD" ? "ด.ช." : "นาย", 
         thFirst: "", 
         thLast: "", 
-        enFirst: "", 
         gender: "MALE", 
         allergyId: "" 
       });
@@ -179,19 +163,6 @@ export const Step1Contact = () => {
                 className="w-full bg-white p-4 rounded-xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none focus:border-[#10B981] transition-all placeholder:text-[#CBD5E1]"
               />
               {errors.contact?.thLast && <p className="text-rose-500 text-[10px] font-bold ml-1">{errors.contact.thLast.message}</p>}
-            </div>
-
-            {/* English Name */}
-            <div className="space-y-2 col-span-12 md:col-span-9 md:col-start-4">
-              <label className="flex items-center gap-2 text-xs font-bold text-[#64748B] ml-1 tracking-widest">
-                ชื่อ (ภาษาอังกฤษ) *
-              </label>
-              <input
-                {...register("contact.enFirst")}
-                placeholder="Somchai"
-                className="w-full bg-white p-4 rounded-xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none focus:border-[#10B981] transition-all placeholder:text-[#CBD5E1]"
-              />
-              {errors.contact?.enFirst && <p className="text-rose-500 text-[10px] font-bold ml-1">{errors.contact.enFirst.message}</p>}
             </div>
 
             {/* Contact Details */}
@@ -301,18 +272,6 @@ export const Step1Contact = () => {
                       />
                       {errors.attendees?.[index]?.thLast && <p className="text-rose-500 text-[10px] font-bold mt-1">{errors.attendees[index]?.thLast?.message}</p>}
                     </div>
-
-                    {currentType === "ADULT" && (
-                      <div className="space-y-2 col-span-12 md:col-span-9 md:col-start-4">
-                        <label className="text-[10px] font-black text-[#94A3B8] uppercase tracking-widest ml-1">ชื่อ (ภาษาอังกฤษ) *</label>
-                        <input
-                          {...register(`attendees.${index}.enFirst`)}
-                          placeholder="First Name (Eng)"
-                          className="w-full bg-[#F8FAFC] p-4 rounded-xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none edit-focus placeholder:text-[#CBD5E1]"
-                        />
-                        {errors.attendees?.[index]?.enFirst && <p className="text-rose-500 text-[10px] font-bold mt-1">{errors.attendees[index]?.enFirst?.message}</p>}
-                      </div>
-                    )}
 
                     <div className="space-y-2 col-span-12 md:col-span-4">
                       <label className="text-[10px] font-black text-[#94A3B8] uppercase tracking-widest ml-1">เพศ</label>

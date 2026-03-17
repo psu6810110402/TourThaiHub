@@ -247,12 +247,14 @@ export default function AdminBookingsPage() {
     PENDING: "bg-amber-50 text-amber-600 border-amber-100 mb-2",
     CONFIRMED: "bg-emerald-50 text-emerald-600 border-emerald-100",
     CANCELLED: "bg-rose-50 text-rose-600 border-rose-100",
+    REFUND_REQUESTED: "bg-orange-50 text-orange-700 border-orange-200 animate-pulse",
   };
 
   const statusLabels: Record<string, string> = {
     PENDING: "รอการดำเนินการ",
     CONFIRMED: "ยืนยันแล้ว",
     CANCELLED: "ยกเลิกแล้ว",
+    REFUND_REQUESTED: "⚠️ ขอคืนเงิน",
   };
 
   const paymentColors: Record<string, string> = {
