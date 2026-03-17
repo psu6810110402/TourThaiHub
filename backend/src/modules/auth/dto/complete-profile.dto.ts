@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, IsPhoneNumber } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsPhoneNumber } from 'class-validator';
 
 export class CompleteProfileDto {
   @IsNotEmpty({ message: 'ชื่อห้ามว่าง' })
@@ -9,7 +9,7 @@ export class CompleteProfileDto {
   @IsString()
   lastName: string;
 
-  @IsNotEmpty({ message: 'เบอร์โทรศัพท์ห้ามว่าง' })
+  @IsOptional()
   @IsPhoneNumber('TH', { message: 'กรุณากรอกเบอร์โทรศัพท์ที่ถูกต้อง (ประเทศไทย)' })
-  phone: string;
+  phone?: string;
 }

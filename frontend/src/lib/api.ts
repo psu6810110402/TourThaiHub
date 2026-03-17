@@ -17,12 +17,17 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     const url = error.config?.url;
-    
+
     if (status === 401) {
       console.error(`🔴 Unauthorized (401) at ${url}:`, error.response?.data);
-      useAuthStore.getState().logout();
+      // Only redirect if NOT already on login/register page to prevent loops
       if (typeof window !== 'undefined') {
-        window.location.href = '/login';
+        const currentPath = window.location.pathname;
+        if (currentPath !== '/login' && currentPath !== '/register') {
+          // Clear local auth state without calling the guarded logout API
+          useAuthStore.setState({ user: null, isAuthenticated: false });
+          window.location.href = '/login';
+        }
       }
     } else if (status) {
       console.error(`🔴 API Error (${status}) at ${url}:`, error.response?.data);
@@ -59,7 +64,7 @@ export const authApi = {
     const response = await api.post('/auth/forgot-password', { email });
     return response.data;
   },
-  completeProfile: async (data: { firstName: string; lastName: string; phone: string }, token?: string) => {
+  completeProfile: async (data: { firstName: string; lastName: string; phone?: string }, token?: string) => {
     const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
     const response = await api.post('/auth/complete-profile', data, config);
     return response.data;

@@ -110,7 +110,7 @@ export class AuthController {
     // 1. Try to get registration data from cookie
     let registrationData: CompleteProfileDto | undefined;
     const regDataCookie = req.cookies?.['google_reg_data'];
-    
+
     if (regDataCookie) {
       try {
         registrationData = JSON.parse(regDataCookie);

@@ -248,7 +248,7 @@ export class AuthService {
       data: {
         firstName: data.firstName,
         lastName: data.lastName,
-        phone: data.phone,
+        ...(data.phone ? { phone: data.phone } : {}),
         status: UserStatus.ACTIVE,
       },
     });

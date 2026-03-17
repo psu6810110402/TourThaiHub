@@ -8,6 +8,8 @@ import { motion, AnimatePresence, PanInfo } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { toursApi } from "@/lib/api";
 import { getImageUrl } from "@/lib/utils";
+import { THAI_PROVINCES } from "@/lib/thai-provinces";
+import { TourCard } from "@/components/features/tours/TourCard";
 
 function getSeatInfo(tour: any) {
     const schedules = tour.schedules || [];
@@ -208,7 +210,7 @@ export default function FeaturedTours() {
 
                         <div className="flex items-center flex-wrap gap-4 mb-6 text-white/80">
                             <div className="flex items-center gap-1.5 text-sm font-bold">
-                                <MapPin className="w-4 h-4 text-[#00A99D]" /> {currentTour.province || currentTour.location}
+                                <MapPin className="w-4 h-4 text-[#00A99D]" /> {THAI_PROVINCES.find(p => p.value === currentTour.province)?.name || currentTour.province || currentTour.location}
                             </div>
                             <div className="flex items-center gap-1.5 text-sm font-bold">
                                 <Clock className="w-4 h-4 text-[#00A99D]" /> {currentTour.duration}
@@ -251,47 +253,9 @@ export default function FeaturedTours() {
 
                 {/* ===== ฝั่งขวา: Grid Cards ===== */}
                 <div className="w-full lg:w-1/2 grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    {gridTours.map((tour: any) => {
-                        const img = getImageUrl(tour.images);
-                        const { hasSchedules: hs, seatColor: sc } = getSeatInfo(tour);
-                        const r = tour.averageRating || 0;
-                        const rc = tour.reviewCount || 0;
-
-                        return (
-                            <Link href={`/tours/${tour.id}`} key={tour.id} className="group bg-white rounded-[2.5rem] p-4 border border-gray-100 shadow-sm hover:shadow-xl hover:border-[#00A99D]/20 transition-all duration-500 flex flex-col h-full">
-                                <div className="relative h-44 rounded-[2rem] overflow-hidden mb-4">
-                                    <Image src={img} alt={tour.name} fill className="object-cover transition-transform duration-700 group-hover:scale-110" />
-                                    <div className="absolute top-4 right-4 bg-white/90 backdrop-blur-md p-2.5 rounded-full text-gray-400 hover:text-red-500 transition-colors shadow-sm">
-                                        <Heart className="w-3.5 h-3.5" />
-                                    </div>
-                                    <div className="absolute bottom-3 left-3 bg-black/60 backdrop-blur-sm px-3 py-1 rounded-full">
-                                        <span className="text-white text-[10px] font-black">{Number(tour.price).toLocaleString()} ฿</span>
-                                    </div>
-                                </div>
-
-                                <div className="px-2 flex flex-col flex-1">
-                                    <h4 className="font-bold text-gray-900 leading-tight group-hover:text-[#00A99D] transition-colors line-clamp-1 mb-1">{tour.name}</h4>
-
-                                    <div className="flex items-center gap-1.5 mb-2">
-                                        <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                                        <span className="text-[10px] font-black text-gray-900">{r.toFixed(1)}</span>
-                                        <span className="text-[10px] text-gray-400 font-bold">({rc} รีวิว)</span>
-                                    </div>
-
-                                    <div className="flex items-center gap-1.5 text-gray-400 text-[10px] font-bold uppercase tracking-tight mt-auto pt-2">
-                                        <MapPin className="w-3 h-3 text-[#00A99D]" /> {tour.province || tour.location}
-                                    </div>
-
-                                    {hs && (
-                                        <div className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9px] font-bold w-fit mt-2 ${sc.bg} ${sc.border} ${sc.text}`}>
-                                            <Users className="w-2.5 h-2.5" />
-                                            <span>{sc.label}</span>
-                                        </div>
-                                    )}
-                                </div>
-                            </Link>
-                        );
-                    })}
+                    {gridTours.map((tour: any) => (
+                        <TourCard key={tour.id} tour={tour} />
+                    ))}
                 </div>
             </div>
         </section>
