@@ -9,6 +9,7 @@ import { getImageUrl } from "@/lib/utils";
 import { useWishlist } from "@/hooks/useWishlist";
 import { useUser } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
+import { THAI_PROVINCES } from "@/lib/thai-provinces";
 
 export interface Tour {
   id: string;
@@ -137,7 +138,7 @@ export function TourCard({ tour }: TourCardProps) {
         <div className="mt-auto space-y-2">
           <div className="flex items-center gap-1.5 text-gray-500 text-[11px] font-semibold">
             <MapPin className="w-3.5 h-3.5 text-[#00A99D]" /> 
-            {tour.province || tour.location}
+            {THAI_PROVINCES.find(p => p.value === tour.province)?.name || tour.province || tour.location}
           </div>
           <div className="flex items-center gap-1.5 text-gray-500 text-[11px] font-semibold">
             <Clock className="w-3.5 h-3.5 text-[#00A99D]" /> 

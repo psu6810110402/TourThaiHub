@@ -37,6 +37,7 @@ import { getImageUrl } from "@/lib/utils";
 import ReviewSection from "./ReviewSection";
 import { useWishlist } from "@/hooks/useWishlist";
 import { useUser } from "@/hooks/useUser";
+import { THAI_PROVINCES } from "@/lib/thai-provinces";
 
 interface ItineraryItem {
   time: string;
@@ -300,7 +301,7 @@ export function TourDetails({ tour }: TourDetailsProps) {
               <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg">
                 <MapPin className="w-4 h-4 text-emerald-600" />
                 <span className="font-medium">
-                  {tour.province || tour.location}{" "}
+                  {THAI_PROVINCES.find(p => p.value === tour.province)?.name || tour.province || tour.location}{" "}
                   {tour.region ? `(${tour.region})` : ""}
                 </span>
               </div>
