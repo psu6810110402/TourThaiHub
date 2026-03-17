@@ -17,6 +17,27 @@ export interface ScheduleDetails {
   availableSeats: number;
 }
 
+export interface RawContact {
+  title: string;
+  thFirst: string;
+  thLast: string;
+  enFirst: string;
+  enLast: string;
+  email: string;
+  phone: string;
+}
+
+export interface RawAttendee {
+  type: string;
+  title: string;
+  thFirst: string;
+  thLast: string;
+  enFirst: string;
+  enLast: string;
+  gender: string;
+  allergyId?: string;
+}
+
 interface BookingState {
   step: number;
   scheduleId: string | null;
@@ -30,17 +51,20 @@ interface BookingState {
     contactPhone: string;
     specialRequest: string;
   };
+  rawContact: RawContact | null;
+  rawAttendees: RawAttendee[] | null;
   promoCode: string;
   discount: number;
   idempotencyKey: string | null;
-  paymentMethod: string; // เพิ่มฟิลด์นี้
+  paymentMethod: string;
 
   setStep: (step: number) => void;
   initBooking: (scheduleId: string, details: ScheduleDetails) => void;
   updateAttendees: (attendees: Attendee[]) => void;
   setContactInfo: (info: { contactName: string; contactEmail: string; contactPhone: string; specialRequest: string; }) => void;
+  setRawForm: (rawContact: RawContact, rawAttendees: RawAttendee[]) => void;
   setPromo: (code: string, discount: number) => void;
-  setPaymentMethod: (method: string) => void; // เพิ่มฟังก์ชันนี้
+  setPaymentMethod: (method: string) => void;
   reset: () => void;
 }
 
@@ -57,6 +81,8 @@ export const useBookingStore = create<BookingState>((set) => ({
     contactPhone: '',
     specialRequest: '',
   },
+  rawContact: null,
+  rawAttendees: null,
   promoCode: '',
   discount: 0,
   idempotencyKey: null,
@@ -70,6 +96,7 @@ export const useBookingStore = create<BookingState>((set) => ({
   })),
   updateAttendees: (attendees) => set({ attendees }),
   setContactInfo: (contactInfo) => set({ contactInfo }),
+  setRawForm: (rawContact, rawAttendees) => set({ rawContact, rawAttendees }),
   setPromo: (promoCode, discount) => set({ promoCode, discount }),
   setPaymentMethod: (paymentMethod) => set({ paymentMethod }),
   reset: () => set({
@@ -81,6 +108,8 @@ export const useBookingStore = create<BookingState>((set) => ({
     promoCode: '',
     discount: 0,
     contactInfo: { contactName: '', contactEmail: '', contactPhone: '', specialRequest: '' },
+    rawContact: null,
+    rawAttendees: null,
     idempotencyKey: null,
     paymentMethod: 'PROMPTPAY'
   }),

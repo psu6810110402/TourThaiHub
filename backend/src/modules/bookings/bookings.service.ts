@@ -121,14 +121,21 @@ export class BookingsService {
               );
             }
 
+            // S5: Count payable people (Exclude infants if their first name contains '[เด็กทารก]')
+            const payablePeople = attendees.filter(a => !a.firstName.includes('[เด็กทารก]')).length;
+            
+            // Allow totalPeople to be passed as the number of payable people OR total including infants.
+            // But for seats and pricing, we strictly use payablePeople.
+            const totalPayablePeople = payablePeople > 0 ? payablePeople : totalPeople;
+
             // ── S6: Atomic Seat Reservation ──
             const seatResult = await tx.tourSchedule.updateMany({
               where: {
                 id: scheduleId,
-                bookedSeats: { lte: schedule.maxSeats - totalPeople },
+                bookedSeats: { lte: schedule.maxSeats - totalPayablePeople },
               },
               data: {
-                bookedSeats: { increment: totalPeople },
+                bookedSeats: { increment: totalPayablePeople },
                 version: { increment: 1 },
               },
             });
@@ -143,7 +150,7 @@ export class BookingsService {
             // ── S1: Server-side Price Calculation (Decimal-safe) ──
             // Use schedule-specific price if available, otherwise fall back to tour price
             const pricePerPerson: Decimal = schedule.price ?? schedule.tour.price;
-            const totalPrice: Decimal = pricePerPerson.mul(totalPeople).toDecimalPlaces(2);
+            const totalPrice: Decimal = pricePerPerson.mul(totalPayablePeople).toDecimalPlaces(2);
 
             // ── Apply Promotion (if provided) ──
             let discountAmount = new Decimal(0);

@@ -468,7 +468,11 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
 
   if (!selectedScheduleDetails) return null;
 
-  const subtotal = selectedScheduleDetails.price * totalPeople;
+  // S5: Count payable people (Exclude infants if their first name contains '[เด็กทารก]')
+  const payablePeople = attendees.filter(a => !a.firstName.includes('[เด็กทารก]')).length;
+  const totalPayablePeople = payablePeople > 0 ? payablePeople : totalPeople;
+
+  const subtotal = selectedScheduleDetails.price * totalPayablePeople;
   const netPrice = subtotal - discount;
 
   const paymentMethods = [
