@@ -280,71 +280,72 @@ export default function AdminBookingsPage() {
     >
       {/* Header */}
       <motion.div variants={itemVariants} className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
-        <div>
-          <h1 className="text-4xl font-black text-slate-900 tracking-tight">
-            การจองทัวร์ทั้งหมด
+        <div className="flex flex-col">
+          <h1 className="text-2xl md:text-4xl font-black text-slate-900 tracking-tight">
+            การจองวันนี้
           </h1>
-          <p className="text-slate-500 mt-2 font-medium flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-teal-500" />
-            จัดการรายการจอง ตรวจสอบการชำระเงิน และอนุมัติสิทธิ์เข้าถึง
+          <p className="text-slate-500 mt-1 font-semibold flex items-center gap-1.5 text-[10px] md:text-sm">
+            <CheckCircle className="w-3.5 h-3.5 text-teal-500" />
+            ตรวจสอบและอนุมัติรายการล่าสุด
           </p>
         </div>
       </motion.div>
 
       {/* Filters */}
-      <motion.div variants={itemVariants} className="bg-white p-6 rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row gap-4 items-center z-20 relative">
-        <div className="relative flex-1 w-full min-w-[250px] group">
-          <Search className="w-5 h-5 absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
+      <motion.div variants={itemVariants} className="bg-white p-4 md:p-6 rounded-3xl md:rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row gap-4 items-center z-20 relative">
+        <div className="relative flex-1 w-full group">
+          <Search className="w-4 h-4 md:w-5 md:h-5 absolute left-4 md:left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
           <input
             type="text"
-            placeholder="ค้นหารหัสจอง, ชื่อลูกค้า, หรือทัวร์..."
-            className="w-full pl-14 pr-4 py-3.5 rounded-2xl bg-slate-50/50 border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.01)] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-500/5 focus:border-teal-500/30 text-sm font-bold text-slate-700 transition-all placeholder:font-medium placeholder:text-slate-400"
+            placeholder="ค้นหา..."
+            className="w-full pl-11 md:pl-14 pr-4 py-2.5 md:py-3.5 rounded-xl md:rounded-2xl bg-slate-50/50 border border-slate-100 focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-500/5 text-[11px] md:text-sm font-bold text-slate-700 transition-all placeholder:text-slate-400"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
 
-        <div className="flex gap-4 w-full md:w-auto">
-          <PremiumSelect
-            value={tourFilter}
-            onChange={setTourFilter}
-            options={[
-              { label: "ทัวร์ทั้งหมด", value: "" },
-              ...(toursData?.data?.map((tour: { id: string; name: string }) => ({
-                label: tour.name,
-                value: tour.id,
-              })) || []),
-            ]}
-          />
-
+        <div className="grid grid-cols-2 md:flex md:flex-row gap-2 md:gap-4 w-full md:w-auto">
+          <div className="col-span-2 md:col-auto">
+            <PremiumSelect
+              value={tourFilter}
+              onChange={setTourFilter}
+              options={[
+                { label: "ทัวร์ทั้งหมด", value: "" },
+                ...(toursData?.data?.map((tour: { id: string; name: string }) => ({
+                  label: tour.name,
+                  value: tour.id,
+                })) || []),
+              ]}
+            />
+          </div>
           <PremiumSelect
             value={statusFilter}
             onChange={setStatusFilter}
             options={[
-              { label: "การจอง (ทั้งหมด)", value: "" },
-              { label: "รอการดำเนินการ", value: "PENDING" },
+              { label: "การจอง", value: "" },
+              { label: "ดำเนินการ", value: "PENDING" },
               { label: "ยืนยันแล้ว", value: "CONFIRMED" },
               { label: "ยกเลิกแล้ว", value: "CANCELLED" },
             ]}
           />
-
           <PremiumSelect
             value={paymentStatusFilter}
             onChange={setPaymentStatusFilter}
             options={[
-              { label: "การเงิน (ทั้งหมด)", value: "" },
-              { label: "รอตรวจสอบสลิป", value: "PENDING_VERIFICATION" },
-              { label: "ชำระเงินแล้ว", value: "PAID" },
-              { label: "ยังไม่ชำระเงิน", value: "UNPAID" },
-              { label: "ถูกปฏิเสธ", value: "REJECTED" },
+              { label: "การเงิน", value: "" },
+              { label: "รอสลิป", value: "PENDING_VERIFICATION" },
+              { label: "ชำระแล้ว", value: "PAID" },
+              { label: "ค้างชำระ", value: "UNPAID" },
+              { label: "ปฏิเสธ", value: "REJECTED" },
             ]}
           />
         </div>
       </motion.div>
 
-      {/* Table Container */}
-      <motion.div variants={itemVariants} className="bg-white rounded-[2.5rem] shadow-[0_4px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden">
-        <div className="overflow-x-auto min-h-[500px]">
+      {/* Table & Card Container */}
+      <motion.div variants={itemVariants} className="bg-white rounded-3xl md:rounded-[2.5rem] shadow-[0_4px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden">
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto min-h-[500px]">
           <table className="w-full text-sm text-left whitespace-nowrap">
             <thead className="bg-slate-50/50 text-slate-400 font-bold uppercase text-xs tracking-wider border-b border-slate-100">
               <tr>
@@ -401,7 +402,7 @@ export default function AdminBookingsPage() {
                               : booking.contactName || "ไม่ระบุชื่อ"}
                           </span>
                           <span className="text-sm font-medium text-slate-400 mt-0.5">
-                            {booking.user.email}
+                            {booking.user?.email || booking.contactEmail}
                           </span>
                         </div>
                       </td>
@@ -448,7 +449,6 @@ export default function AdminBookingsPage() {
                       </td>
                       <td className="px-8 py-6">
                         <div className="flex justify-center gap-1.5 flex-wrap w-full items-center">
-                          {/* 1. Approve Button */}
                           <button
                             disabled={
                               booking.paymentStatus !== "PENDING_VERIFICATION" &&
@@ -462,7 +462,6 @@ export default function AdminBookingsPage() {
                             <span className="hidden xl:inline">อนุมัติ</span>
                           </button>
 
-                          {/* 2. Reject Button */}
                           <button
                             disabled={
                               booking.paymentStatus !== "PENDING_VERIFICATION" &&
@@ -478,7 +477,6 @@ export default function AdminBookingsPage() {
 
                           <div className="w-px h-6 bg-slate-100 mx-1 self-center" />
 
-                          {/* 3. Cancel Button */}
                           <button
                             disabled={booking.status === "CANCELLED"}
                             onClick={() => handleCancelAction(booking)}
@@ -488,7 +486,6 @@ export default function AdminBookingsPage() {
                             <CalendarX2 size={16} className="stroke-[2px]" />
                           </button>
 
-                          {/* 4. Hard Delete Button */}
                           <button
                             onClick={() => handleHardDelete(booking)}
                             className="w-10 h-10 flex items-center justify-center rounded-full bg-slate-50/50 text-slate-300 hover:bg-red-500 hover:text-white transition-all group/trash shadow-sm"
@@ -504,6 +501,118 @@ export default function AdminBookingsPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Card View */}
+        <div className="md:hidden divide-y divide-slate-50">
+          {isLoading ? (
+            <div className="py-20 text-center">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto text-teal-500 opacity-20" />
+            </div>
+          ) : data?.data?.length === 0 ? (
+            <div className="py-20 text-center text-slate-400 font-medium">
+              ไม่พบข้อมูลการจอง
+            </div>
+          ) : (
+            <div className="flex flex-col">
+              {data?.data?.map((booking: any) => (
+                <div key={booking.id} className="p-3.5 space-y-3 hover:bg-slate-50/50 transition-colors">
+                  <div className="flex justify-between items-start">
+                    <div className="flex flex-col">
+                      <span className="text-[9px] font-black text-teal-600 mb-0.5 tracking-wider uppercase bg-teal-50 px-1.5 py-0.5 rounded w-fit">
+                        #{booking.bookingCode}
+                      </span>
+                      <span className="font-bold text-slate-900 text-[15px] leading-tight">
+                        {booking.user?.firstName && booking.user?.lastName
+                          ? `${booking.user.firstName} ${booking.user.lastName}`
+                          : booking.contactName || "ไม่ระบุชื่อ"}
+                      </span>
+                      <span className="text-[10px] font-medium text-slate-400">
+                        {booking.user?.email || booking.contactEmail}
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => {
+                        setSelectedBooking(booking);
+                        setModalType("DETAILS");
+                      }}
+                      className={`px-2 py-1 rounded-md text-[8px] font-black uppercase tracking-wider border border-white/20 ${statusColors[booking.status]}`}
+                    >
+                      {statusLabels[booking.status]}
+                    </button>
+                  </div>
+
+                  <div className="bg-slate-50/60 rounded-xl p-3 space-y-1.5 border border-slate-100/50">
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="text-[10px] font-bold text-slate-700 truncate flex-1">
+                        {booking.schedule.tour.name}
+                      </span>
+                      <span className="text-[8px] text-slate-400 font-bold whitespace-nowrap">
+                        📅 {new Date(booking.schedule.startDate).toLocaleDateString("th-TH")}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-end">
+                      <div className="flex flex-col">
+                        <span className="text-[8px] text-slate-400 font-bold uppercase tracking-widest leading-none mb-0.5">ยอดรวม</span>
+                        <span className="font-black text-emerald-600 text-base tracking-tight">
+                          ฿{booking.totalPrice.toLocaleString()}
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setSelectedBooking(booking);
+                          setModalType("VERIFY");
+                        }}
+                        className={`px-2.5 py-1 rounded-md text-[8px] font-black uppercase tracking-wider border border-white/10 ${paymentColors[booking.paymentStatus]}`}
+                      >
+                        {paymentLabels[booking.paymentStatus]}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      disabled={
+                        booking.paymentStatus !== "PENDING_VERIFICATION" &&
+                        booking.paymentStatus !== "UNPAID"
+                      }
+                      onClick={() => handleApprove(booking)}
+                      className="flex items-center justify-center gap-1 py-2 rounded-lg bg-emerald-50 text-emerald-600 font-black text-[9px] uppercase tracking-wider disabled:opacity-30 border border-emerald-100/50"
+                    >
+                      <CheckCircle size={11} strokeWidth={3} />
+                      อนุมัติ
+                    </button>
+                    <button
+                      disabled={
+                        booking.paymentStatus !== "PENDING_VERIFICATION" &&
+                        booking.paymentStatus !== "UNPAID"
+                      }
+                      onClick={() => handleRejectAction(booking)}
+                      className="flex items-center justify-center gap-1 py-2 rounded-lg bg-orange-50 text-orange-600 font-black text-[9px] uppercase tracking-wider disabled:opacity-30 border border-orange-100/50"
+                    >
+                      <XCircle size={11} strokeWidth={3} />
+                      ปฏิเสธ
+                    </button>
+                    <button
+                      disabled={booking.status === "CANCELLED"}
+                      onClick={() => handleCancelAction(booking)}
+                      className="flex items-center justify-center gap-1 py-2 rounded-lg bg-slate-50 text-slate-500 font-bold text-[9px] uppercase tracking-wider disabled:opacity-30 border border-slate-200/50"
+                    >
+                      <CalendarX2 size={11} strokeWidth={2.5} />
+                      ยกเลิกจอง
+                    </button>
+                    <button
+                      onClick={() => handleHardDelete(booking)}
+                      className="flex items-center justify-center gap-1 py-2 rounded-lg bg-red-50 text-red-500 font-bold text-[9px] uppercase tracking-wider border border-red-100/50"
+                    >
+                      <Trash2 size={11} strokeWidth={2.5} />
+                      ลบถาวร
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Premium Pagination */}

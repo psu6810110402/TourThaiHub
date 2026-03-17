@@ -15,19 +15,23 @@ const api = axios.create({
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    const status = error.response?.status;
+    const url = error.config?.url;
+    const method = error.config?.method?.toUpperCase();
+
     // Log cleaner error on server to avoid Next.js serialization issues
     if (typeof window === 'undefined') {
-      const status = error.response?.status;
       const message = error.response?.data?.message || error.message;
-      console.error(`[API Error] ${error.config?.method?.toUpperCase()} ${error.config?.url}: ${status} - ${message}`);
+      console.error(`[API Error] ${method} ${url}: ${status} - ${message}`);
     }
 
-    if (error.response?.status === 401) {
-      // Only redirect if NOT already on login/register page to prevent loops
+    if (status === 401) {
       if (typeof window !== 'undefined') {
+        console.error(`🔴 Unauthorized (401) at ${url}:`, error.response?.data);
         const currentPath = window.location.pathname;
+        // Only redirect if NOT already on login/register page to prevent loops
         if (currentPath !== '/login' && currentPath !== '/register') {
-          // Clear local auth state without calling the guarded logout API
+          // Clear local auth state without calling the guarded logout API (to avoid 401 loops)
           useAuthStore.setState({ user: null, isAuthenticated: false });
           window.location.href = '/login';
         }
