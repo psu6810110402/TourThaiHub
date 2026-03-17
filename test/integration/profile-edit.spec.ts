@@ -50,9 +50,9 @@ test.describe('#45 INT — แก้ไข Profile ผู้ใช้', () => {
 
   test('should load and display initial profile values', async ({ page }) => {
     await page.goto('/profile');
-    await expect(page.getByText('สมชาย')).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText('ใจดี')).toBeVisible();
-    await expect(page.getByText('somchai@example.com')).toBeVisible();
+    // Use getByRole to be more specific and avoid strict mode violations
+    await expect(page.getByRole('heading', { name: /สมชาย/ })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('somchai@example.com').first()).toBeVisible();
   });
 
   test('should enter edit mode and save successfully', async ({ page }) => {
@@ -62,12 +62,13 @@ test.describe('#45 INT — แก้ไข Profile ผู้ใช้', () => {
     // Click edit button
     await page.getByText('แก้ไข').click();
 
-    // Find and fill the ชื่อ input
-    const firstNameInput = page.locator('input').first();
+    // Find the firstName input — it's the first input in edit mode
+    const inputs = page.locator('input');
+    const firstNameInput = inputs.first();
     await firstNameInput.clear();
     await firstNameInput.fill('สมศรี');
 
-    const lastNameInput = page.locator('input').nth(1);
+    const lastNameInput = inputs.nth(1);
     await lastNameInput.clear();
     await lastNameInput.fill('มีสุข');
 
@@ -93,7 +94,7 @@ test.describe('#45 INT — แก้ไข Profile ผู้ใช้', () => {
     // Click cancel
     await page.getByText('ยกเลิก').click();
 
-    // Original name should still be displayed (view mode)
-    await expect(page.getByText('สมชาย')).toBeVisible();
+    // Original name should still be displayed (heading in view mode)
+    await expect(page.getByRole('heading', { name: /สมชาย/ })).toBeVisible();
   });
 });
