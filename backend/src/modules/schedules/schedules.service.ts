@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ConflictException,
+  BadRequestException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -28,33 +29,39 @@ export class SchedulesService {
   /**
    * Create a single schedule for a tour.
    */
-  async create(data: CreateScheduleDto) {
-    // Verify tour exists and is active
-    const tour = await this.prisma.tour.findFirst({
-      where: { id: data.tourId, isActive: true, deletedAt: null },
-      select: { id: true },
-    });
+  async create(dto: CreateScheduleDto) {
+    try {
+      const tour = await this.prisma.tour.findUnique({
+        where: { id: dto.tourId },
+      });
 
-    if (!tour) {
-      throw new NotFoundException('ไม่พบทัวร์ หรือทัวร์ถูกปิดใช้งาน');
+      if (!tour) {
+        throw new NotFoundException('Tour not found');
+      }
+
+      if (!tour.isActive) {
+        throw new BadRequestException('Cannot add schedule to inactive tour');
+      }
+
+      const result = await this.prisma.tourSchedule.create({
+        data: {
+          tourId: dto.tourId,
+          startDate: new Date(dto.startDate),
+          endDate: dto.endDate ? new Date(dto.endDate) : null,
+          timeSlotName: dto.timeSlotName,
+          startTime: dto.startTime,
+          endTime: dto.endTime,
+          maxSeats: dto.maxSeats,
+          price: dto.price ?? tour.price,
+          status: ScheduleStatus.AVAILABLE,
+        },
+      });
+      await this.invalidateTourCache(dto.tourId);
+      return result;
+    } catch (error) {
+      this.logger.error(`Error creating schedule: ${error.message}`, error.stack);
+      throw error;
     }
-
-    const result = await this.prisma.tourSchedule.create({
-      data: {
-        tourId: data.tourId,
-        startDate: new Date(data.startDate),
-        endDate: data.endDate ? new Date(data.endDate) : null,
-        timeSlotName: data.timeSlotName ?? null,
-        startTime: data.startTime ?? null,
-        endTime: data.endTime ?? null,
-        maxSeats: data.maxSeats,
-        price: data.price ?? null,
-        bookedSeats: 0,
-      },
-    });
-
-    await this.invalidateTourCache(data.tourId);
-    return result;
   }
 
   /**
@@ -62,34 +69,37 @@ export class SchedulesService {
    * Uses Prisma transaction for atomicity.
    */
   async bulkCreate(dto: BulkCreateSchedulesDto) {
-    // Verify tour exists
-    const tour = await this.prisma.tour.findFirst({
-      where: { id: dto.tourId, isActive: true, deletedAt: null },
-      select: { id: true },
-    });
+    try {
+      const tour = await this.prisma.tour.findUnique({
+        where: { id: dto.tourId },
+      });
 
-    if (!tour) {
-      throw new NotFoundException('ไม่พบทัวร์ หรือทัวร์ถูกปิดใช้งาน');
+      if (!tour) {
+        throw new NotFoundException('Tour not found');
+      }
+
+      const data = dto.schedules.map((s) => ({
+        tourId: dto.tourId,
+        startDate: new Date(s.startDate),
+        endDate: s.endDate ? new Date(s.endDate) : null,
+        timeSlotName: s.timeSlotName,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        maxSeats: s.maxSeats,
+        price: s.price ?? tour.price,
+        status: ScheduleStatus.AVAILABLE,
+      }));
+
+      const result = await this.prisma.tourSchedule.createMany({
+        data,
+      });
+      this.logger.log(`Bulk created ${result.count} schedules for tour ${dto.tourId}`);
+      await this.invalidateTourCache(dto.tourId);
+      return { created: result.count };
+    } catch (error) {
+      this.logger.error(`Error bulk creating schedules: ${error.message}`, error.stack);
+      throw error;
     }
-
-    const data = dto.schedules.map((s) => ({
-      tourId: dto.tourId,
-      startDate: new Date(s.startDate),
-      endDate: s.endDate ? new Date(s.endDate) : null,
-      timeSlotName: s.timeSlotName ?? null,
-      startTime: s.startTime ?? null,
-      endTime: s.endTime ?? null,
-      maxSeats: s.maxSeats,
-      price: s.price ?? null,
-      bookedSeats: 0,
-    }));
-
-    const result = await this.prisma.tourSchedule.createMany({ data });
-
-    this.logger.log(`Bulk created ${result.count} schedules for tour ${dto.tourId}`);
-
-    await this.invalidateTourCache(dto.tourId);
-    return { created: result.count };
   }
 
   /**

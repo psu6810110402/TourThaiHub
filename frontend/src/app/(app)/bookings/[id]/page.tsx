@@ -4,9 +4,10 @@
 
 import { useState, useEffect, use } from "react";
 import api from "@/lib/api";
-import { ArrowLeft, MapPin, Users, Calendar, Banknote } from "lucide-react";
+import { ArrowLeft, MapPin, Users, Calendar, Banknote, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { CancelConfirmModal } from "@/components/ui/CancelConfirmModal";
+import RefundModal from "@/components/features/booking/RefundModal";
 
 export default function BookingDetailPage({
   params,
@@ -19,6 +20,7 @@ export default function BookingDetailPage({
   const [error, setError] = useState("");
   const [isCancelModalOpen, setCancelModalOpen] = useState(false);
   const [isCanceling, setIsCanceling] = useState(false);
+  const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
 
   const handleCancel = async () => {
     setIsCanceling(true);
@@ -96,7 +98,9 @@ export default function BookingDetailPage({
               >
                 {booking.status === "PENDING"
                   ? "กำลังดำเนินการ"
-                  : booking.status}
+                  : booking.status === "REFUND_REQUESTED"
+                    ? "ขอคืนเงินแล้ว"
+                    : booking.status}
               </span>
             </div>
 
@@ -209,19 +213,35 @@ export default function BookingDetailPage({
             booking.paymentStatus === "PAID" && (
               <div className="mt-6 space-y-3">
                 <button
-                  onClick={() =>
-                    alert(
-                      `เพื่อดำเนินการยกเลิกและขอคืนเงินสำหรับรหัสจอง ${booking.bookingCode}\nกรุณาติดต่อเจ้าหน้าที่ผ่านช่องทาง:\n- Line OA: @TourThaiHub\n- โทร: 061-XXX-XXXX\nทางเราจะตรวจสอบเงื่อนไขและดำเนินการคืนเงินให้ท่านภายใน 7-14 วันทำการ`,
-                    )
-                  }
-                  className="block w-full text-center bg-orange-50 hover:bg-orange-100 text-orange-600 font-bold py-3 rounded-xl transition-colors border border-orange-200"
+                  onClick={() => setIsRefundModalOpen(true)}
+                  className="block w-full text-center bg-rose-50 hover:bg-rose-100 text-rose-600 font-black py-4 rounded-2xl transition-all border-2 border-rose-100 shadow-sm shadow-rose-500/5 uppercase tracking-widest text-xs"
                 >
-                  แจ้งยกเลิกและขอคืนเงิน
+                  ขอคืนเงิน (Request Refund)
                 </button>
               </div>
             )}
+
+          {/* กรณี Refund Requested */}
+          {booking.status === "REFUND_REQUESTED" && (
+            <div className="mt-6 bg-rose-50 border-2 border-rose-100 p-6 rounded-[2rem] text-center">
+              <AlertCircle className="mx-auto text-rose-500 mb-2" size={24} />
+              <p className="text-rose-600 font-black text-sm uppercase tracking-widest leading-tight">อยู่ระหว่างการขอคืนเงิน</p>
+              <p className="text-rose-400 text-[10px] font-bold mt-1">เจ้าหน้าที่จะดำเนินการตรวจสอบข้อมูลของท่าน</p>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Refund Modal */}
+      <RefundModal
+        isOpen={isRefundModalOpen}
+        onClose={() => setIsRefundModalOpen(false)}
+        bookingId={booking.id}
+        bookingCode={booking.bookingCode}
+        onSuccess={() => {
+          setBooking((prev: any) => ({ ...prev, status: "REFUND_REQUESTED" }));
+        }}
+      />
 
       {/* Cancel Modal */}
       <CancelConfirmModal

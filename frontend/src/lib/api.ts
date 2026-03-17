@@ -15,11 +15,19 @@ const api = axios.create({
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status;
+    const url = error.config?.url;
+    
+    if (status === 401) {
+      console.error(`🔴 Unauthorized (401) at ${url}:`, error.response?.data);
       useAuthStore.getState().logout();
       if (typeof window !== 'undefined') {
         window.location.href = '/login';
       }
+    } else if (status) {
+      console.error(`🔴 API Error (${status}) at ${url}:`, error.response?.data);
+    } else {
+      console.error(`🔴 Network/Unknown Error:`, error.message);
     }
     return Promise.reject(error);
   }

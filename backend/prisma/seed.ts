@@ -32,14 +32,26 @@ async function main() {
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Booking`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `TourSchedule`;');
   await prisma.$executeRawUnsafe('TRUNCATE TABLE `Tour`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `User`;');
+  // We skip truncating the User table to preserve sessions and dev account IDs
+  // await prisma.$executeRawUnsafe('TRUNCATE TABLE `User`;');
   await prisma.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1;');
 
   const adminHash = await bcrypt.hash(ADMIN_PASSWORD, SALT_ROUNDS);
   const userHash = await bcrypt.hash(USER_PASSWORD, SALT_ROUNDS);
 
-  const admin = await prisma.user.create({
-    data: {
+  const admin = await prisma.user.upsert({
+    where: { email: 'admin@tourthaihub.com' },
+    update: {
+      password: adminHash,
+      firstName: 'Admin',
+      lastName: 'ผู้ดูแลระบบ',
+      role: 'ADMIN',
+      phone: '0812345678',
+      status: 'ACTIVE',
+      isActive: true,
+    },
+    create: {
+      id: '00000000-0000-0000-0000-000000000001',
       email: 'admin@tourthaihub.com',
       password: adminHash,
       firstName: 'Admin',
@@ -47,18 +59,49 @@ async function main() {
       role: 'ADMIN',
       phone: '0812345678',
       status: 'ACTIVE',
+      isActive: true,
     },
   });
 
   const firstNames = ['ปิติ', 'ชูใจ', 'วีระ', 'ธนา', 'ณัฐพล', 'พลอย', 'ศิริพร', 'สุดา', 'พัชทรี', 'กิตติ', 'วารี', 'ณกานต์', 'อารียา', 'สุรชัย', 'พิมพ์จันทร์', 'จิรายุ', 'ชลธร', 'สุพรรณษา', 'เกรียงไกร', 'วรรณา'];
   const lastNames = ['เดชอุดม', 'สิริวรรณ', 'วงศ์สว่าง', 'พิทักษ์', 'เจริญรุ่ง', 'อัศวิน', 'รักเรียน', 'เพียรทำ', 'นำชัย', 'วิไลวรรณ', 'ทองประเสริฐ', 'สุขเกษม', 'ยอดเยี่ยม', 'คงกระพัน', 'บุญรักษา'];
   
-  const customerPromises = [
-    prisma.user.create({ data: { email: 'somchai@gmail.com', password: userHash, firstName: 'สมชาย', lastName: 'ใจดี', role: 'CUSTOMER', phone: '0891234567', status: 'ACTIVE' } }),
-    prisma.user.create({ data: { email: 'somying@gmail.com', password: userHash, firstName: 'สมหญิง', lastName: 'รักไทย', role: 'CUSTOMER', phone: '0867654321', status: 'ACTIVE' } }),
-    prisma.user.create({ data: { email: 'wichai@gmail.com', password: userHash, firstName: 'วิชัย', lastName: 'สุขใจ', role: 'CUSTOMER', phone: '0934567890', status: 'ACTIVE' } }),
-    prisma.user.create({ data: { email: 'manee@gmail.com', password: userHash, firstName: 'มานี', lastName: 'มีสุข', role: 'CUSTOMER', phone: '0956789012', status: 'ACTIVE' } }),
+  const customerEmails = ['somchai@gmail.com', 'somying@gmail.com', 'wichai@gmail.com', 'manee@gmail.com'];
+  const customerInfos = [
+    { email: 'somchai@gmail.com', firstName: 'สมชาย', lastName: 'ใจดี' },
+    { email: 'somying@gmail.com', firstName: 'สมหญิง', lastName: 'รักไทย' },
+    { email: 'wichai@gmail.com', firstName: 'วิชัย', lastName: 'สุขใจ' },
+    { email: 'manee@gmail.com', firstName: 'มานี', lastName: 'มีสุข' },
   ];
+
+  const customerPasswords = {
+    'somchai@gmail.com': '395ec065-797c-4051-a8bf-af8bac9a101f',
+  };
+
+  const customerPromises = customerInfos.map(info => 
+    prisma.user.upsert({
+       where: { email: info.email },
+       update: { 
+         password: userHash, 
+         firstName: info.firstName, 
+         lastName: info.lastName, 
+         role: 'CUSTOMER', 
+         status: 'ACTIVE',
+         isActive: true,
+       },
+       create: { 
+         id: (customerPasswords as any)[info.email] || undefined,
+         email: info.email, 
+         password: userHash, 
+         firstName: info.firstName, 
+         lastName: info.lastName, 
+         role: 'CUSTOMER', 
+         phone: '08' + Math.floor(10000000 + Math.random() * 90000000), 
+         status: 'ACTIVE',
+         isActive: true,
+       }
+    })
+  );
 
   for (let i = 1; i <= 50; i++) {
     const fName = firstNames[Math.floor(Math.random() * firstNames.length)];
@@ -66,8 +109,16 @@ async function main() {
     const phone = `08${Math.floor(10000000 + Math.random() * 90000000)}`;
     
     customerPromises.push(
-      prisma.user.create({
-        data: {
+      prisma.user.upsert({
+        where: { email: `customer${i}@gmail.com` },
+        update: {
+          password: userHash,
+          firstName: fName,
+          lastName: lName,
+          role: 'CUSTOMER',
+          status: 'ACTIVE'
+        },
+        create: {
           email: `customer${i}@gmail.com`,
           password: userHash,
           firstName: fName,

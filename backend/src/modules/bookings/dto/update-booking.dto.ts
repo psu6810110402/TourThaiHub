@@ -13,3 +13,11 @@ export class RejectBookingDto {
   @MaxLength(255)
   reason: string;
 }
+
+export class RequestRefundDto {
+  @ApiProperty({ description: 'Reason for refund request', example: 'เปลี่ยนใจไม่ไปแล้ว' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  reason: string;
+}

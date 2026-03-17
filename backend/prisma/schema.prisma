@@ -145,6 +145,7 @@ enum BookingStatus {
   CANCELLED
   COMPLETED
   REFUNDED
+  REFUND_REQUESTED
 }
 
 enum PaymentStatus {

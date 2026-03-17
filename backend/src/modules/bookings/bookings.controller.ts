@@ -17,7 +17,7 @@ import {
 } from '@nestjs/common';
 import { BookingsService } from './bookings.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
-import { RejectBookingDto } from './dto/update-booking.dto';
+import { RejectBookingDto, RequestRefundDto } from './dto/update-booking.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -136,6 +136,19 @@ export class BookingsController {
   ) {
     await this.bookingsService.customerCancel(id, req.user.userId);
     return { message: 'Booking cancelled successfully' };
+  }
+
+  // ── Customer: Request Refund ──
+  @Post(':id/refund')
+  @Roles(Role.CUSTOMER, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Request a refund for a confirmed booking' })
+  async requestRefund(
+    @Param('id') id: string,
+    @Body() dto: RequestRefundDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.bookingsService.requestRefund(id, dto, req.user.userId);
   }
 
   // ── Customer: Upload Payment Slip ──

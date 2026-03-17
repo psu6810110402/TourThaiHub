@@ -98,7 +98,7 @@ async function main() {
 
         // Add Attendees
         for (let j = 0; j < totalPeople; j++) {
-          let fName: string = (customer.firstName || 'Guest') as string;
+          let fName: string = (customer.firstName || 'Customer') as string;
           let lName: string = (customer.lastName || '') as string;
 
           if (j > 0) {
