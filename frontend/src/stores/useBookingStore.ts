@@ -22,7 +22,6 @@ export interface RawContact {
   thFirst: string;
   thLast: string;
   enFirst: string;
-  enLast: string;
   email: string;
   phone: string;
 }
@@ -32,8 +31,7 @@ export interface RawAttendee {
   title: string;
   thFirst: string;
   thLast: string;
-  enFirst: string;
-  enLast: string;
+  enFirst?: string;
   gender: string;
   allergyId?: string;
 }
