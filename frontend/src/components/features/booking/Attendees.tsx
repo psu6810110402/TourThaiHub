@@ -95,6 +95,7 @@ export const Step1Contact = () => {
               <input
                 {...register("contactName")}
                 placeholder="ชื่อ-นามสกุล ของคุณ"
+                data-testid="contact-name"
                 className="w-full bg-[#F1F5F9] p-5 rounded-2xl font-bold text-[#1E293B] outline-none border-none focus:ring-4 focus:ring-[#10B981]/10 transition-all placeholder:text-[#CBD5E1]"
               />
               {errors.contactName && <p className="text-red-500 text-[10px] font-bold ml-2">{errors.contactName.message as string}</p>}
@@ -107,6 +108,7 @@ export const Step1Contact = () => {
               <input
                 {...register("contactPhone")}
                 placeholder="0612407402"
+                data-testid="contact-phone"
                 className="w-full bg-[#F1F5F9] p-5 rounded-2xl font-bold text-[#1E293B] outline-none border-none focus:ring-4 focus:ring-[#10B981]/10 transition-all placeholder:text-[#CBD5E1]"
               />
               {errors.contactPhone && <p className="text-red-500 text-[10px] font-bold ml-2">{errors.contactPhone.message as string}</p>}
@@ -119,6 +121,7 @@ export const Step1Contact = () => {
               <input
                 {...register("contactEmail")}
                 placeholder="klonpk1256@gmail.com"
+                data-testid="contact-email"
                 className="w-full bg-[#F1F5F9] p-5 rounded-2xl font-bold text-[#1E293B] outline-none border-none focus:ring-4 focus:ring-[#10B981]/10 transition-all placeholder:text-[#CBD5E1]"
               />
               {errors.contactEmail && <p className="text-red-500 text-[10px] font-bold ml-2">{errors.contactEmail.message as string}</p>}
@@ -178,6 +181,7 @@ export const Step1Contact = () => {
                     <input
                       {...register(`attendees.${index}.firstName`)}
                       placeholder="First Name"
+                      data-testid={`attendee-${index}-firstname`}
                       className="w-full bg-white p-5 rounded-2xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none focus:ring-4 focus:ring-[#10B981]/10 transition-all placeholder:text-[#CBD5E1]"
                     />
                   </div>
@@ -186,6 +190,7 @@ export const Step1Contact = () => {
                     <input
                       {...register(`attendees.${index}.lastName`)}
                       placeholder="Last Name"
+                      data-testid={`attendee-${index}-lastname`}
                       className="w-full bg-white p-5 rounded-2xl font-bold text-[#1E293B] border border-[#E2E8F0] outline-none focus:ring-4 focus:ring-[#10B981]/10 transition-all placeholder:text-[#CBD5E1]"
                     />
                   </div>
@@ -235,6 +240,7 @@ export const Step1Contact = () => {
       <div className="flex justify-end items-center pt-10 border-t border-[#F1F5F9]">
         <button
           type="submit"
+          data-testid="attendees-submit"
           className="flex items-center gap-3 px-12 py-5 bg-[#10B981] text-white rounded-2xl font-black text-lg uppercase tracking-widest hover:bg-[#059669] transition-all shadow-xl shadow-emerald-500/20 group"
         >
           ถัดไป

@@ -1,0 +1,786 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - navigation [ref=e2]:
+    - generic [ref=e3]:
+      - link "TourThaiHub Logo TourThaiHub" [ref=e4] [cursor=pointer]:
+        - /url: /
+        - img "TourThaiHub Logo" [ref=e5]
+        - generic [ref=e6]: TourThaiHub
+      - generic [ref=e7]:
+        - list [ref=e8]:
+          - listitem [ref=e9]:
+            - link "หน้าหลัก" [ref=e10] [cursor=pointer]:
+              - /url: /
+          - listitem [ref=e11]:
+            - link "เกี่ยวกับเรา" [ref=e12] [cursor=pointer]:
+              - /url: /about
+          - listitem [ref=e13]:
+            - link "ติดต่อเรา" [ref=e14] [cursor=pointer]:
+              - /url: /contact
+          - listitem [ref=e15]:
+            - link "รายการโปรด" [ref=e16] [cursor=pointer]:
+              - /url: /wishlist
+        - button "U" [ref=e19]:
+          - generic [ref=e20]: U
+          - img [ref=e21]
+  - main [ref=e23]:
+    - main [ref=e24]:
+      - generic [ref=e25]:
+        - img "Beautiful Beach Hero" [ref=e26]
+        - generic [ref=e29]:
+          - heading "TourThaiHub" [level=1] [ref=e30]
+          - paragraph [ref=e31]: ค้นพบประสบการณ์การเดินทางที่น่าประทับใจไปกับเรา
+          - button "เริ่มค้นหาทัวร์เลย" [ref=e32]
+      - generic [ref=e35]:
+        - generic [ref=e36]:
+          - img [ref=e38]
+          - heading "ค้นหาทัวร์" [level=2] [ref=e40]
+        - generic [ref=e41]:
+          - generic [ref=e42]:
+            - img [ref=e43]
+            - textbox "พิมพ์ชื่อสถานที่, จังหวัด หรือชื่อทัวร์ที่ต้องการ..." [ref=e46]
+          - generic [ref=e47]:
+            - generic [ref=e48]:
+              - generic [ref=e49]:
+                - img [ref=e50]
+                - text: Category
+              - generic [ref=e53]:
+                - combobox [ref=e54] [cursor=pointer]:
+                  - option "ประเภททั้งหมด" [selected]
+                  - option "ทริป 1 วัน"
+                  - option "ทริปแพ็คเกจ"
+                - img
+            - generic [ref=e55]:
+              - generic [ref=e56]:
+                - img [ref=e57]
+                - text: Region
+              - generic [ref=e59]:
+                - combobox [ref=e60] [cursor=pointer]:
+                  - option "ทุกภูมิภาค" [selected]
+                  - option "ภาคกลาง"
+                  - option "ภาคเหนือ"
+                  - option "ภาคอีสาน"
+                  - option "ภาคใต้"
+                - img
+            - generic [ref=e61]:
+              - generic [ref=e62]:
+                - img [ref=e63]
+                - text: Province
+              - generic [ref=e66]:
+                - combobox [ref=e67] [cursor=pointer]:
+                  - option "ทุกจังหวัด" [selected]
+                  - option "กรุงเทพมหานคร"
+                  - option "กระบี่"
+                  - option "กาญจนบุรี"
+                  - option "กาฬสินธุ์"
+                  - option "กำแพงเพชร"
+                  - option "ขอนแก่น"
+                  - option "จันทบุรี"
+                  - option "ฉะเชิงเทรา"
+                  - option "ชัยนาท"
+                  - option "ชัยภูมิ"
+                  - option "ชุมพร"
+                  - option "ชลบุรี"
+                  - option "เชียงใหม่"
+                  - option "เชียงราย"
+                  - option "ตรัง"
+                  - option "ตราด"
+                  - option "ตาก"
+                  - option "นครนายก"
+                  - option "นครปฐม"
+                  - option "นครพนม"
+                  - option "นครราชสีมา"
+                  - option "นครศรีธรรมราช"
+                  - option "นครสวรรค์"
+                  - option "นราธิวาส"
+                  - option "น่าน"
+                  - option "นนทบุรี"
+                  - option "บึงกาฬ"
+                  - option "บุรีรัมย์"
+                  - option "ประจวบคีรีขันธ์"
+                  - option "ปทุมธานี"
+                  - option "ปราจีนบุรี"
+                  - option "ปัตตานี"
+                  - option "พะเยา"
+                  - option "พระนครศรีอยุธยา"
+                  - option "พังงา"
+                  - option "พิจิตร"
+                  - option "พิษณุโลก"
+                  - option "เพชรบุรี"
+                  - option "เพชรบูรณ์"
+                  - option "แพร่"
+                  - option "พัทลุง"
+                  - option "ภูเก็ต"
+                  - option "มหาสารคาม"
+                  - option "มุกดาหาร"
+                  - option "แม่ฮ่องสอน"
+                  - option "ยโสธร"
+                  - option "ยะลา"
+                  - option "ร้อยเอ็ด"
+                  - option "ระนอง"
+                  - option "ระยอง"
+                  - option "ราชบุรี"
+                  - option "ลพบุรี"
+                  - option "ลำปาง"
+                  - option "ลำพูน"
+                  - option "เลย"
+                  - option "ศรีสะเกษ"
+                  - option "สกลนคร"
+                  - option "สงขลา"
+                  - option "สมุทรสาคร"
+                  - option "สมุทรปราการ"
+                  - option "สมุทรสงคราม"
+                  - option "สระแก้ว"
+                  - option "สระบุรี"
+                  - option "สิงห์บุรี"
+                  - option "สุโขทัย"
+                  - option "สุพรรณบุรี"
+                  - option "สุราษฎร์ธานี"
+                  - option "สุรินทร์"
+                  - option "สตูล"
+                  - option "หนองคาย"
+                  - option "หนองบัวลำภู"
+                  - option "อำนาจเจริญ"
+                  - option "อุดรธานี"
+                  - option "อุตรดิตถ์"
+                  - option "อุทัยธานี"
+                  - option "อุบลราชธานี"
+                  - option "อ่างทอง"
+                - img
+            - generic [ref=e68]:
+              - generic [ref=e69]:
+                - img [ref=e70]
+                - text: Budget
+              - generic [ref=e73]:
+                - combobox [ref=e74] [cursor=pointer]:
+                  - option "ทุกช่วงราคา" [selected]
+                  - option "0 - 1,000 บาท"
+                  - option "1,001 - 3,000 บาท"
+                  - option "3,001 - 5,000 บาท"
+                  - option "มากกว่า 5,000 บาท"
+                - img
+          - button "ค้นหาทัวร์" [ref=e76]:
+            - img [ref=e77]
+            - text: ค้นหาทัวร์
+      - generic [ref=e81]:
+        - generic [ref=e82]:
+          - generic [ref=e83]: Why Choose Us
+          - heading "ทำไมถึงต้องเป็น TOUR THAI HUB" [level=2] [ref=e84]
+        - generic [ref=e86]:
+          - generic [ref=e87]:
+            - img [ref=e90]
+            - heading "ราคาคุ้มค่า" [level=3] [ref=e93]
+            - paragraph [ref=e94]: ดีลที่ดีที่สุดจากพาร์ทเนอร์ทั่วไทย มั่นใจได้ในราคาที่ยุติธรรม
+          - generic [ref=e95]:
+            - img [ref=e98]
+            - heading "ทีมมืออาชีพ" [level=3] [ref=e103]
+            - paragraph [ref=e104]: ไกด์ผู้เชี่ยวชาญพร้อมดูแลคุณตลอดการเดินทางอย่างใกล้ชิด
+          - generic [ref=e105]:
+            - img [ref=e108]
+            - heading "จองง่าย" [level=3] [ref=e110]
+            - paragraph [ref=e111]: ระบบจองที่รวดเร็วและปลอดภัย พร้อมยืนยันการจองทันที
+          - generic [ref=e112]:
+            - img [ref=e115]
+            - heading "ปลอดภัย" [level=3] [ref=e118]
+            - paragraph [ref=e119]: มาตรฐานความปลอดภัยระดับสากล และประกันภัยการเดินทางครบวงจร
+      - generic [ref=e120]:
+        - generic [ref=e121]:
+          - generic [ref=e122]:
+            - generic [ref=e123]: Top Destinations
+            - heading "ทัวร์แนะนำยอดฮิต" [level=2] [ref=e124]
+          - paragraph [ref=e125]: คัดสรรประสบการณ์การเดินทางที่มียอดจองสูงสุดเพื่อคุณโดยเฉพาะ
+        - generic [ref=e126]:
+          - generic [ref=e127]:
+            - generic [ref=e129]:
+              - img "เกาะเต่าสวรรค์คนรักการดำน้ำ - คอร์สดำน้ำเบื้องต้น"
+            - generic [ref=e132]: Hot Pick
+            - button [ref=e133]:
+              - img [ref=e134]
+            - button [ref=e136]:
+              - img [ref=e137]
+            - generic [ref=e139]:
+              - heading "เกาะเต่าสวรรค์คนรักการดำน้ำ - คอร์สดำน้ำเบื้องต้น" [level=3] [ref=e140]
+              - generic [ref=e141]:
+                - img [ref=e142]
+                - generic [ref=e144]: "5.0"
+                - generic [ref=e145]: (3 รีวิว)
+              - generic [ref=e146]:
+                - generic [ref=e147]:
+                  - img [ref=e148]
+                  - text: SURAT_THANI
+                - generic [ref=e151]:
+                  - img [ref=e152]
+                  - text: 4 วัน 3 คืน
+                - generic [ref=e155]:
+                  - img [ref=e156]
+                  - generic [ref=e161]: เหลือ 20 ที่
+              - generic [ref=e162]:
+                - generic [ref=e163]:
+                  - paragraph [ref=e164]: เริ่มต้นเพียง
+                  - paragraph [ref=e165]: 12,500 ฿
+                - link "จองตอนนี้" [ref=e166] [cursor=pointer]:
+                  - /url: /tours/49d5fc3f-c5a9-4862-b261-2845a1af8c4a
+                  - text: จองตอนนี้
+                  - img [ref=e167]
+            - generic [ref=e169]:
+              - button [ref=e170]
+              - button [ref=e171]
+              - button [ref=e172]
+          - generic [ref=e173]:
+            - link "แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก 8,500 ฿ แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก 4.3 (3 รีวิว) MAE_HONG_SON เหลือ 20 ที่" [ref=e174] [cursor=pointer]:
+              - /url: /tours/260be21c-acb9-4d93-b31d-50df5909d2f2
+              - generic [ref=e175]:
+                - img "แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก" [ref=e176]
+                - img [ref=e178]
+                - generic [ref=e181]: 8,500 ฿
+              - generic [ref=e182]:
+                - heading "แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก" [level=4] [ref=e183]
+                - generic [ref=e184]:
+                  - img [ref=e185]
+                  - generic [ref=e187]: "4.3"
+                  - generic [ref=e188]: (3 รีวิว)
+                - generic [ref=e189]:
+                  - img [ref=e190]
+                  - text: MAE_HONG_SON
+                - generic [ref=e193]:
+                  - img [ref=e194]
+                  - generic [ref=e199]: เหลือ 20 ที่
+            - link "อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด 990 ฿ อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด 4.3 (3 รีวิว) PHRA_NAKHON_SI_AYUTTHAYA เหลือ 30 ที่" [ref=e200] [cursor=pointer]:
+              - /url: /tours/251b6540-c938-4de7-8b12-273e151f868b
+              - generic [ref=e201]:
+                - img "อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด" [ref=e202]
+                - img [ref=e204]
+                - generic [ref=e207]: 990 ฿
+              - generic [ref=e208]:
+                - heading "อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด" [level=4] [ref=e209]
+                - generic [ref=e210]:
+                  - img [ref=e211]
+                  - generic [ref=e213]: "4.3"
+                  - generic [ref=e214]: (3 รีวิว)
+                - generic [ref=e215]:
+                  - img [ref=e216]
+                  - text: PHRA_NAKHON_SI_AYUTTHAYA
+                - generic [ref=e219]:
+                  - img [ref=e220]
+                  - generic [ref=e225]: เหลือ 30 ที่
+            - link "กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ 2,800 ฿ กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ 4.4 (5 รีวิว) KRABI เหลือ 30 ที่" [ref=e226] [cursor=pointer]:
+              - /url: /tours/765c1c02-0884-46e6-9e58-a2174213dce5
+              - generic [ref=e227]:
+                - img "กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ" [ref=e228]
+                - img [ref=e230]
+                - generic [ref=e233]: 2,800 ฿
+              - generic [ref=e234]:
+                - heading "กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ" [level=4] [ref=e235]
+                - generic [ref=e236]:
+                  - img [ref=e237]
+                  - generic [ref=e239]: "4.4"
+                  - generic [ref=e240]: (5 รีวิว)
+                - generic [ref=e241]:
+                  - img [ref=e242]
+                  - text: KRABI
+                - generic [ref=e245]:
+                  - img [ref=e246]
+                  - generic [ref=e251]: เหลือ 30 ที่
+            - link "พัทยา ผจญภัยเกาะล้าน - เจ็ตสกี & พาราเซล 3,200 ฿ พัทยา ผจญภัยเกาะล้าน - เจ็ตสกี & พาราเซล 4.4 (5 รีวิว) CHONBURI เหลือ 30 ที่" [ref=e252] [cursor=pointer]:
+              - /url: /tours/dc9d265e-d1c4-479b-bb5f-81be8fc75d5e
+              - generic [ref=e253]:
+                - img "พัทยา ผจญภัยเกาะล้าน - เจ็ตสกี & พาราเซล" [ref=e254]
+                - img [ref=e256]
+                - generic [ref=e259]: 3,200 ฿
+              - generic [ref=e260]:
+                - heading "พัทยา ผจญภัยเกาะล้าน - เจ็ตสกี & พาราเซล" [level=4] [ref=e261]
+                - generic [ref=e262]:
+                  - img [ref=e263]
+                  - generic [ref=e265]: "4.4"
+                  - generic [ref=e266]: (5 รีวิว)
+                - generic [ref=e267]:
+                  - img [ref=e268]
+                  - text: CHONBURI
+                - generic [ref=e271]:
+                  - img [ref=e272]
+                  - generic [ref=e277]: เหลือ 30 ที่
+      - generic [ref=e278]:
+        - generic [ref=e279]:
+          - generic [ref=e280]: สำรวจประเทศไทย
+          - heading "เที่ยวไทยตามภาค" [level=2] [ref=e281]
+          - paragraph [ref=e282]: ค้นพบประสบการณ์ใหม่ในแต่ละภูมิภาคของประเทศไทย จัดเต็มทั้งเหนือ จรดใต้
+        - generic [ref=e283]:
+          - button "ภาคเหนือ" [ref=e284]
+          - button "ภาคใต้" [ref=e285]
+          - button "ภาคกลาง" [ref=e286]
+          - button "ภาคอีสาน" [ref=e287]
+        - generic [ref=e288]:
+          - link "แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก 4.3 (3 รีวิว) บ้านรักไทย, จ.แม่ฮ่องสอน 3 วัน 2 คืน เริ่มต้น ฿8500 เหลือ 20 ที่" [ref=e289] [cursor=pointer]:
+            - /url: /tours/260be21c-acb9-4d93-b31d-50df5909d2f2
+            - generic [ref=e290]:
+              - img "แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก" [ref=e291]
+              - img [ref=e293]
+            - generic [ref=e295]:
+              - heading "แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก" [level=4] [ref=e296]
+              - generic [ref=e297]:
+                - img [ref=e298]
+                - generic [ref=e300]: "4.3"
+                - generic [ref=e301]: (3 รีวิว)
+              - generic [ref=e302]:
+                - generic [ref=e303]:
+                  - img [ref=e304]
+                  - text: บ้านรักไทย, จ.แม่ฮ่องสอน
+                - generic [ref=e307]:
+                  - img [ref=e308]
+                  - text: 3 วัน 2 คืน
+              - generic [ref=e311]:
+                - generic [ref=e312]:
+                  - paragraph [ref=e313]: เริ่มต้น
+                  - paragraph [ref=e314]: ฿8500
+                - generic [ref=e315]:
+                  - img [ref=e316]
+                  - generic [ref=e321]: เหลือ 20 ที่
+          - link "เชียงใหม่ ยอดดอยอินทนนท์ - วัดพระธาตุดอยสุเทพ เชียงใหม่ ยอดดอยอินทนนท์ - วัดพระธาตุดอยสุเทพ 4.4 (5 รีวิว) จ.เชียงใหม่ 1 วัน เริ่มต้น ฿4500 เหลือ 30 ที่" [ref=e322] [cursor=pointer]:
+            - /url: /tours/c9cf844d-bdd5-4b3c-9f05-735aff229f7a
+            - generic [ref=e323]:
+              - img "เชียงใหม่ ยอดดอยอินทนนท์ - วัดพระธาตุดอยสุเทพ" [ref=e324]
+              - img [ref=e326]
+            - generic [ref=e328]:
+              - heading "เชียงใหม่ ยอดดอยอินทนนท์ - วัดพระธาตุดอยสุเทพ" [level=4] [ref=e329]
+              - generic [ref=e330]:
+                - img [ref=e331]
+                - generic [ref=e333]: "4.4"
+                - generic [ref=e334]: (5 รีวิว)
+              - generic [ref=e335]:
+                - generic [ref=e336]:
+                  - img [ref=e337]
+                  - text: จ.เชียงใหม่
+                - generic [ref=e340]:
+                  - img [ref=e341]
+                  - text: 1 วัน
+              - generic [ref=e344]:
+                - generic [ref=e345]:
+                  - paragraph [ref=e346]: เริ่มต้น
+                  - paragraph [ref=e347]: ฿4500
+                - generic [ref=e348]:
+                  - img [ref=e349]
+                  - generic [ref=e354]: เหลือ 30 ที่
+        - link "ดูทัวร์ทั้งหมดในภูมิภาคนี้" [ref=e356] [cursor=pointer]:
+          - /url: /tours?region=NORTH
+      - generic [ref=e357]:
+        - generic [ref=e358]:
+          - img [ref=e360]
+          - heading "โปรโมชันปัจจุบัน" [level=2] [ref=e363]
+        - generic [ref=e364]:
+          - generic [ref=e367]:
+            - generic [ref=e368]:
+              - generic [ref=e369]:
+                - text: 20%
+                - paragraph [ref=e370]: Discount OFF
+              - generic [ref=e371]:
+                - img [ref=e372]
+                - text: 31 มี.ค. 67
+            - paragraph [ref=e374]: ส่วนลดรับซัมเมอร์สำหรับทัวร์ทะเล
+            - generic [ref=e375]:
+              - code [ref=e376]: SUMMER20
+              - button "คัดลอกโค้ด" [ref=e377]:
+                - img [ref=e378]
+                - text: คัดลอกโค้ด
+          - generic [ref=e383]:
+            - generic [ref=e384]:
+              - generic [ref=e385]:
+                - text: 500฿
+                - paragraph [ref=e386]: Discount OFF
+              - generic [ref=e387]:
+                - img [ref=e388]
+                - text: ไม่มีวันหมดอายุ
+            - paragraph [ref=e390]: ส่วนลดสำหรับลูกค้าใหม่จองครั้งแรก
+            - generic [ref=e391]:
+              - code [ref=e392]: THAIHUBNEW
+              - button "คัดลอกโค้ด" [ref=e393]:
+                - img [ref=e394]
+                - text: คัดลอกโค้ด
+      - generic [ref=e397]:
+        - generic [ref=e398]:
+          - heading "ทัวร์ยอดนิยม" [level=2] [ref=e399]
+          - paragraph [ref=e400]: ทัวร์ที่มียอดจองสูงสุดในขณะนี้
+        - generic [ref=e401]:
+          - link "อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด 4.3 (3 รีวิว) PHRA_NAKHON_SI_AYUTTHAYA 1 วัน 990 ฿ เหลือ 30 ที่" [ref=e402] [cursor=pointer]:
+            - /url: /tours/251b6540-c938-4de7-8b12-273e151f868b
+            - generic [ref=e403]:
+              - img "อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด" [ref=e404]
+              - img [ref=e406]
+            - generic [ref=e408]:
+              - heading "อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด" [level=3] [ref=e409]
+              - generic [ref=e410]:
+                - img [ref=e411]
+                - generic [ref=e413]: "4.3"
+                - generic [ref=e414]: (3 รีวิว)
+              - generic [ref=e415]:
+                - img [ref=e416]
+                - text: PHRA_NAKHON_SI_AYUTTHAYA
+              - generic [ref=e419]:
+                - generic [ref=e420]:
+                  - generic [ref=e421]:
+                    - img [ref=e422]
+                    - text: 1 วัน
+                  - generic [ref=e425]: 990 ฿
+                - generic [ref=e426]:
+                  - img [ref=e427]
+                  - generic [ref=e432]: เหลือ 30 ที่
+          - link "แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก 4.3 (3 รีวิว) MAE_HONG_SON 3 วัน 2 คืน 8,500 ฿ เหลือ 20 ที่" [ref=e433] [cursor=pointer]:
+            - /url: /tours/260be21c-acb9-4d93-b31d-50df5909d2f2
+            - generic [ref=e434]:
+              - img "แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก" [ref=e435]
+              - img [ref=e437]
+            - generic [ref=e439]:
+              - heading "แม่ฮ่องสอน ภูโคลน - บ้านรักไทย พักกายกลางสายหมอก" [level=3] [ref=e440]
+              - generic [ref=e441]:
+                - img [ref=e442]
+                - generic [ref=e444]: "4.3"
+                - generic [ref=e445]: (3 รีวิว)
+              - generic [ref=e446]:
+                - img [ref=e447]
+                - text: MAE_HONG_SON
+              - generic [ref=e450]:
+                - generic [ref=e451]:
+                  - generic [ref=e452]:
+                    - img [ref=e453]
+                    - text: 3 วัน 2 คืน
+                  - generic [ref=e456]: 8,500 ฿
+                - generic [ref=e457]:
+                  - img [ref=e458]
+                  - generic [ref=e463]: เหลือ 20 ที่
+          - link "เขาใหญ่ ฟาร์มโชคชัย - ปากช่อง ผจญภัยธรรมชาติ เขาใหญ่ ฟาร์มโชคชัย - ปากช่อง ผจญภัยธรรมชาติ 4.3 (3 รีวิว) NAKHON_RATCHASIMA 2 วัน 1 คืน 5,800 ฿ เหลือ 20 ที่" [ref=e464] [cursor=pointer]:
+            - /url: /tours/27d46312-a6c2-47c7-a408-a5895e2c59f3
+            - generic [ref=e465]:
+              - img "เขาใหญ่ ฟาร์มโชคชัย - ปากช่อง ผจญภัยธรรมชาติ" [ref=e466]
+              - img [ref=e468]
+            - generic [ref=e470]:
+              - heading "เขาใหญ่ ฟาร์มโชคชัย - ปากช่อง ผจญภัยธรรมชาติ" [level=3] [ref=e471]
+              - generic [ref=e472]:
+                - img [ref=e473]
+                - generic [ref=e475]: "4.3"
+                - generic [ref=e476]: (3 รีวิว)
+              - generic [ref=e477]:
+                - img [ref=e478]
+                - text: NAKHON_RATCHASIMA
+              - generic [ref=e481]:
+                - generic [ref=e482]:
+                  - generic [ref=e483]:
+                    - img [ref=e484]
+                    - text: 2 วัน 1 คืน
+                  - generic [ref=e487]: 5,800 ฿
+                - generic [ref=e488]:
+                  - img [ref=e489]
+                  - generic [ref=e494]: เหลือ 20 ที่
+          - link "ผ้าไหมขอนแก่น - ทอเสื่อท้องถิ่น สัมผัสวิถีอีสาน ผ้าไหมขอนแก่น - ทอเสื่อท้องถิ่น สัมผัสวิถีอีสาน 4.3 (3 รีวิว) KHON_KAEN 1 วัน 1,500 ฿ เหลือ 30 ที่" [ref=e495] [cursor=pointer]:
+            - /url: /tours/48c1e259-9a79-4b10-9541-61be8da99202
+            - generic [ref=e496]:
+              - img "ผ้าไหมขอนแก่น - ทอเสื่อท้องถิ่น สัมผัสวิถีอีสาน" [ref=e497]
+              - img [ref=e499]
+            - generic [ref=e501]:
+              - heading "ผ้าไหมขอนแก่น - ทอเสื่อท้องถิ่น สัมผัสวิถีอีสาน" [level=3] [ref=e502]
+              - generic [ref=e503]:
+                - img [ref=e504]
+                - generic [ref=e506]: "4.3"
+                - generic [ref=e507]: (3 รีวิว)
+              - generic [ref=e508]:
+                - img [ref=e509]
+                - text: KHON_KAEN
+              - generic [ref=e512]:
+                - generic [ref=e513]:
+                  - generic [ref=e514]:
+                    - img [ref=e515]
+                    - text: 1 วัน
+                  - generic [ref=e518]: 1,500 ฿
+                - generic [ref=e519]:
+                  - img [ref=e520]
+                  - generic [ref=e525]: เหลือ 30 ที่
+          - link "เกาะเต่าสวรรค์คนรักการดำน้ำ - คอร์สดำน้ำเบื้องต้น เกาะเต่าสวรรค์คนรักการดำน้ำ - คอร์สดำน้ำเบื้องต้น 5.0 (3 รีวิว) SURAT_THANI 4 วัน 3 คืน 12,500 ฿ เหลือ 20 ที่" [ref=e526] [cursor=pointer]:
+            - /url: /tours/49d5fc3f-c5a9-4862-b261-2845a1af8c4a
+            - generic [ref=e527]:
+              - img "เกาะเต่าสวรรค์คนรักการดำน้ำ - คอร์สดำน้ำเบื้องต้น" [ref=e528]
+              - img [ref=e530]
+            - generic [ref=e532]:
+              - heading "เกาะเต่าสวรรค์คนรักการดำน้ำ - คอร์สดำน้ำเบื้องต้น" [level=3] [ref=e533]
+              - generic [ref=e534]:
+                - img [ref=e535]
+                - generic [ref=e537]: "5.0"
+                - generic [ref=e538]: (3 รีวิว)
+              - generic [ref=e539]:
+                - img [ref=e540]
+                - text: SURAT_THANI
+              - generic [ref=e543]:
+                - generic [ref=e544]:
+                  - generic [ref=e545]:
+                    - img [ref=e546]
+                    - text: 4 วัน 3 คืน
+                  - generic [ref=e549]: 12,500 ฿
+                - generic [ref=e550]:
+                  - img [ref=e551]
+                  - generic [ref=e556]: เหลือ 20 ที่
+          - link "สมุย พูลวิลล่าหรู & สปาระดับ 5 ดาว สมุย พูลวิลล่าหรู & สปาระดับ 5 ดาว 4.3 (3 รีวิว) SURAT_THANI 3 วัน 2 คืน 45,000 ฿ เหลือ 20 ที่" [ref=e557] [cursor=pointer]:
+            - /url: /tours/4fef7b75-d01d-469d-a6db-c55d2859def5
+            - generic [ref=e558]:
+              - img "สมุย พูลวิลล่าหรู & สปาระดับ 5 ดาว" [ref=e559]
+              - img [ref=e561]
+            - generic [ref=e563]:
+              - heading "สมุย พูลวิลล่าหรู & สปาระดับ 5 ดาว" [level=3] [ref=e564]
+              - generic [ref=e565]:
+                - img [ref=e566]
+                - generic [ref=e568]: "4.3"
+                - generic [ref=e569]: (3 รีวิว)
+              - generic [ref=e570]:
+                - img [ref=e571]
+                - text: SURAT_THANI
+              - generic [ref=e574]:
+                - generic [ref=e575]:
+                  - generic [ref=e576]:
+                    - img [ref=e577]
+                    - text: 3 วัน 2 คืน
+                  - generic [ref=e580]: 45,000 ฿
+                - generic [ref=e581]:
+                  - img [ref=e582]
+                  - generic [ref=e587]: เหลือ 20 ที่
+          - link "กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ 4.4 (5 รีวิว) KRABI 1 วัน 2,800 ฿ เหลือ 30 ที่" [ref=e588] [cursor=pointer]:
+            - /url: /tours/765c1c02-0884-46e6-9e58-a2174213dce5
+            - generic [ref=e589]:
+              - img "กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ" [ref=e590]
+              - img [ref=e592]
+            - generic [ref=e594]:
+              - heading "กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ" [level=3] [ref=e595]
+              - generic [ref=e596]:
+                - img [ref=e597]
+                - generic [ref=e599]: "4.4"
+                - generic [ref=e600]: (5 รีวิว)
+              - generic [ref=e601]:
+                - img [ref=e602]
+                - text: KRABI
+              - generic [ref=e605]:
+                - generic [ref=e606]:
+                  - generic [ref=e607]:
+                    - img [ref=e608]
+                    - text: 1 วัน
+                  - generic [ref=e611]: 2,800 ฿
+                - generic [ref=e612]:
+                  - img [ref=e613]
+                  - generic [ref=e618]: เหลือ 30 ที่
+          - link "ภูเก็ต - พีพี - กระบี่ 4 วัน 3 คืน ภูเก็ต - พีพี - กระบี่ 4 วัน 3 คืน 4.5 (6 รีวิว) PHUKET 4 วัน 3 คืน 25,800 ฿ เหลือ 20 ที่" [ref=e619] [cursor=pointer]:
+            - /url: /tours/8ab74f45-aa52-4113-9006-00c90c23563a
+            - generic [ref=e620]:
+              - img "ภูเก็ต - พีพี - กระบี่ 4 วัน 3 คืน" [ref=e621]
+              - img [ref=e623]
+            - generic [ref=e625]:
+              - heading "ภูเก็ต - พีพี - กระบี่ 4 วัน 3 คืน" [level=3] [ref=e626]
+              - generic [ref=e627]:
+                - img [ref=e628]
+                - generic [ref=e630]: "4.5"
+                - generic [ref=e631]: (6 รีวิว)
+              - generic [ref=e632]:
+                - img [ref=e633]
+                - text: PHUKET
+              - generic [ref=e636]:
+                - generic [ref=e637]:
+                  - generic [ref=e638]:
+                    - img [ref=e639]
+                    - text: 4 วัน 3 คืน
+                  - generic [ref=e642]: 25,800 ฿
+                - generic [ref=e643]:
+                  - img [ref=e644]
+                  - generic [ref=e649]: เหลือ 20 ที่
+      - generic [ref=e653]:
+        - img "Phuket Thailand" [ref=e659]
+        - generic [ref=e660]:
+          - generic [ref=e661]: แพ็คเกจแนะนำพิเศษ
+          - heading "ภูเก็ต" [level=2] [ref=e662]
+          - generic [ref=e663]:
+            - generic [ref=e664]:
+              - img [ref=e665]
+              - generic [ref=e668]: ภูเก็ต, ประเทศไทย
+            - generic [ref=e669]:
+              - img [ref=e670]
+              - img [ref=e672]
+              - img [ref=e674]
+              - img [ref=e676]
+              - img [ref=e678]
+              - generic [ref=e680]: 4.9 (300 รีวิว)
+          - paragraph [ref=e681]: สัมผัสความมหัศจรรย์ของ "ไข่มุกแห่งอันดามัน" ล่องเรือยอร์ชสุดหรูชมพระอาทิตย์ตก และพักผ่อนในรีสอร์ทระดับ 5 ดาวที่คัดสรรมาเพื่อคุณโดยเฉพาะ
+          - generic [ref=e682]:
+            - button "Book Now" [ref=e683]
+            - button [ref=e684]:
+              - img [ref=e685]
+      - generic [ref=e687]:
+        - generic [ref=e688]:
+          - generic [ref=e689]:
+            - heading "ทริปเพิ่มเติม" [level=2] [ref=e690]
+            - paragraph [ref=e691]: ค้นหาทัวร์น่าสนใจ จัดราคาโดนใจสำหรับคุณ
+          - generic [ref=e692]:
+            - button [ref=e693]:
+              - img [ref=e694]
+            - button [ref=e696]:
+              - img [ref=e697]
+        - generic [ref=e699]:
+          - link "อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด 4.3 (3 รีวิว) PHRA_NAKHON_SI_AYUTTHAYA 1 วัน เหลือ 30 ที่ ราคาเริ่มต้น 990 ฿" [ref=e700] [cursor=pointer]:
+            - /url: /tours/251b6540-c938-4de7-8b12-273e151f868b
+            - generic [ref=e701]:
+              - img "อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด" [ref=e702]
+              - img [ref=e704]
+            - generic [ref=e706]:
+              - heading "อยุธยา ปั่นจักรยานชมกรุงเก่า - ไหว้พระ 9 วัด" [level=3] [ref=e707]
+              - generic [ref=e708]:
+                - img [ref=e709]
+                - generic [ref=e711]: "4.3"
+                - generic [ref=e712]: (3 รีวิว)
+              - generic [ref=e713]:
+                - img [ref=e714]
+                - generic [ref=e717]: PHRA_NAKHON_SI_AYUTTHAYA
+              - generic [ref=e718]:
+                - img [ref=e719]
+                - generic [ref=e722]: 1 วัน
+              - generic [ref=e723]:
+                - img [ref=e724]
+                - generic [ref=e729]: เหลือ 30 ที่
+              - generic [ref=e730]:
+                - generic [ref=e731]: ราคาเริ่มต้น
+                - generic [ref=e732]: 990 ฿
+          - link "กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ 4.4 (5 รีวิว) KRABI 1 วัน เหลือ 30 ที่ ราคาเริ่มต้น 2,800 ฿" [ref=e733] [cursor=pointer]:
+            - /url: /tours/765c1c02-0884-46e6-9e58-a2174213dce5
+            - generic [ref=e734]:
+              - img "กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ" [ref=e735]
+              - img [ref=e737]
+            - generic [ref=e739]:
+              - heading "กระบี่ ปีนผาอ่าวไร่เลย์ - พายคายัคทะลุถ้ำ" [level=3] [ref=e740]
+              - generic [ref=e741]:
+                - img [ref=e742]
+                - generic [ref=e744]: "4.4"
+                - generic [ref=e745]: (5 รีวิว)
+              - generic [ref=e746]:
+                - img [ref=e747]
+                - generic [ref=e750]: KRABI
+              - generic [ref=e751]:
+                - img [ref=e752]
+                - generic [ref=e755]: 1 วัน
+              - generic [ref=e756]:
+                - img [ref=e757]
+                - generic [ref=e762]: เหลือ 30 ที่
+              - generic [ref=e763]:
+                - generic [ref=e764]: ราคาเริ่มต้น
+                - generic [ref=e765]: 2,800 ฿
+          - link "พัทยา ผจญภัยเกาะล้าน - เจ็ตสกี & พาราเซล พัทยา ผจญภัยเกาะล้าน - เจ็ตสกี & พาราเซล 4.4 (5 รีวิว) CHONBURI 1 วัน เหลือ 30 ที่ ราคาเริ่มต้น 3,200 ฿" [ref=e766] [cursor=pointer]:
+            - /url: /tours/dc9d265e-d1c4-479b-bb5f-81be8fc75d5e
+            - generic [ref=e767]:
+              - img "พัทยา ผจญภัยเกาะล้าน - เจ็ตสกี & พาราเซล" [ref=e768]
+              - img [ref=e770]
+            - generic [ref=e772]:
+              - heading "พัทยา ผจญภัยเกาะล้าน - เจ็ตสกี & พาราเซล" [level=3] [ref=e773]
+              - generic [ref=e774]:
+                - img [ref=e775]
+                - generic [ref=e777]: "4.4"
+                - generic [ref=e778]: (5 รีวิว)
+              - generic [ref=e779]:
+                - img [ref=e780]
+                - generic [ref=e783]: CHONBURI
+              - generic [ref=e784]:
+                - img [ref=e785]
+                - generic [ref=e788]: 1 วัน
+              - generic [ref=e789]:
+                - img [ref=e790]
+                - generic [ref=e795]: เหลือ 30 ที่
+              - generic [ref=e796]:
+                - generic [ref=e797]: ราคาเริ่มต้น
+                - generic [ref=e798]: 3,200 ฿
+          - link "เขาใหญ่ ฟาร์มโชคชัย - ปากช่อง ผจญภัยธรรมชาติ เขาใหญ่ ฟาร์มโชคชัย - ปากช่อง ผจญภัยธรรมชาติ 4.3 (3 รีวิว) NAKHON_RATCHASIMA 2 วัน 1 คืน เหลือ 20 ที่ ราคาเริ่มต้น 5,800 ฿" [ref=e799] [cursor=pointer]:
+            - /url: /tours/27d46312-a6c2-47c7-a408-a5895e2c59f3
+            - generic [ref=e800]:
+              - img "เขาใหญ่ ฟาร์มโชคชัย - ปากช่อง ผจญภัยธรรมชาติ" [ref=e801]
+              - img [ref=e803]
+            - generic [ref=e805]:
+              - heading "เขาใหญ่ ฟาร์มโชคชัย - ปากช่อง ผจญภัยธรรมชาติ" [level=3] [ref=e806]
+              - generic [ref=e807]:
+                - img [ref=e808]
+                - generic [ref=e810]: "4.3"
+                - generic [ref=e811]: (3 รีวิว)
+              - generic [ref=e812]:
+                - img [ref=e813]
+                - generic [ref=e816]: NAKHON_RATCHASIMA
+              - generic [ref=e817]:
+                - img [ref=e818]
+                - generic [ref=e821]: 2 วัน 1 คืน
+              - generic [ref=e822]:
+                - img [ref=e823]
+                - generic [ref=e828]: เหลือ 20 ที่
+              - generic [ref=e829]:
+                - generic [ref=e830]: ราคาเริ่มต้น
+                - generic [ref=e831]: 5,800 ฿
+  - contentinfo [ref=e832]:
+    - generic [ref=e833]:
+      - generic [ref=e834]:
+        - link "TourThaiHub Logo TourThaiHub" [ref=e835] [cursor=pointer]:
+          - /url: /
+          - img "TourThaiHub Logo" [ref=e837]
+          - generic [ref=e838]: TourThaiHub
+        - paragraph [ref=e839]:
+          - text: บริษัททัวร์ชั้นนำของประเทศไทย
+          - text: ให้บริการมากกว่า 15 ปี
+      - generic [ref=e840]:
+        - heading "เมนู" [level=4] [ref=e841]
+        - list [ref=e842]:
+          - listitem [ref=e843]:
+            - link "หน้าหลัก" [ref=e844] [cursor=pointer]:
+              - /url: /
+          - listitem [ref=e845]:
+            - link "เกี่ยวกับเรา" [ref=e846] [cursor=pointer]:
+              - /url: /about
+          - listitem [ref=e847]:
+            - link "ติดต่อเรา" [ref=e848] [cursor=pointer]:
+              - /url: /contact
+      - generic [ref=e849]:
+        - heading "หมวดหมู่" [level=4] [ref=e850]
+        - list [ref=e851]:
+          - listitem [ref=e852]:
+            - link "ทริป 1 วัน" [ref=e853] [cursor=pointer]:
+              - /url: /tours?type=1day
+          - listitem [ref=e854]:
+            - link "แพ็กเกจทริป" [ref=e855] [cursor=pointer]:
+              - /url: /tours?type=package
+      - generic [ref=e856]:
+        - heading "ติดต่อ" [level=4] [ref=e857]
+        - list [ref=e858]:
+          - listitem [ref=e859]:
+            - generic [ref=e860]: 📞
+            - generic [ref=e861]: 02-XXX-XXXX
+          - listitem [ref=e862]:
+            - generic [ref=e863]: ✉️
+            - generic [ref=e864]: info@tourthaihub.co.th
+          - listitem [ref=e865]:
+            - generic [ref=e866]: 📍
+            - generic [ref=e867]: ประเทศไทย
+    - generic [ref=e869]:
+      - generic [ref=e870]: Copyright © 2026 TourThaiHub. All Rights Reserved
+      - generic [ref=e871]:
+        - link "f" [ref=e872] [cursor=pointer]:
+          - /url: "#"
+          - generic [ref=e873]: f
+        - link "X" [ref=e874] [cursor=pointer]:
+          - /url: "#"
+          - generic [ref=e875]: X
+        - link "IG" [ref=e876] [cursor=pointer]:
+          - /url: "#"
+          - generic [ref=e877]: IG
+  - button "Open Next.js Dev Tools" [ref=e883] [cursor=pointer]:
+    - img [ref=e884]
+  - alert [ref=e887]: TourThaiHub
+  - generic [ref=e892]:
+    - generic [ref=e893]:
+      - generic [ref=e894]:
+        - img [ref=e896]
+        - heading "เราใช้คุกกี้เพื่อคุณ" [level=3] [ref=e898]
+      - button [ref=e899]:
+        - img [ref=e900]
+    - paragraph [ref=e903]: เราใช้คุกกี้เพื่อเพิ่มประสิทธิภาพ และประสบการณ์ที่ดีในการใช้งานเว็บไซต์ คุณสามารถเลือกกลุ่มคุกกี้ที่ต้องการอนุญาตได้
+    - generic [ref=e904]:
+      - button "ยอมรับทั้งหมด" [ref=e905]
+      - button "ปฏิเสธ" [ref=e906]
+    - generic [ref=e907] [cursor=pointer]:
+      - img [ref=e908]
+      - link "อ่านนโยบายคุกกี้เพิ่มเติม" [ref=e910]:
+        - /url: /privacy-policy
+```

@@ -93,7 +93,7 @@ export default function LoginForm() {
             className="bg-red-50 text-red-600 p-4 rounded-xl text-sm font-medium flex items-center gap-3 border border-red-100/50"
           >
             <div className="w-1.5 h-1.5 rounded-full bg-red-600"></div>
-            {error}
+            <span data-testid="login-error">{error}</span>
           </motion.div>
         )}
 
@@ -114,6 +114,7 @@ export default function LoginForm() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                data-testid="login-email"
                 className="block w-full pl-9 pr-3 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
                 placeholder="name@example.com"
                 required
@@ -145,6 +146,7 @@ export default function LoginForm() {
                 type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                data-testid="login-password"
                 className="block w-full pl-9 pr-10 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
                 placeholder="••••••••"
                 required
@@ -168,6 +170,7 @@ export default function LoginForm() {
         <motion.button
           type="submit"
           disabled={isLoading}
+          data-testid="login-submit"
           whileHover={{ scale: 1.01 }}
           whileTap={{ scale: 0.99 }}
           className="w-full flex justify-center items-center gap-2 py-2.5 px-4 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 transition-all disabled:opacity-70 disabled:cursor-not-allowed shadow-lg shadow-slate-900/20 mt-2"

@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
 import LoginForm from "@/components/features/auth/LoginForm";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
 
 const Login: React.FC = () => {
@@ -77,7 +77,13 @@ const Login: React.FC = () => {
         <div className="absolute bottom-[-10%] left-[-5%] w-96 h-96 bg-blue-400/10 blur-[100px] rounded-full pointer-events-none"></div>
 
         <div className="w-full max-w-md relative z-10">
-          <LoginForm />
+          <Suspense fallback={
+            <div className="flex justify-center p-12">
+              <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+            </div>
+          }>
+            <LoginForm />
+          </Suspense>
         </div>
       </div>
     </div>

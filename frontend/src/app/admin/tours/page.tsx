@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { adminApi } from "@/lib/admin.api";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
@@ -42,7 +42,7 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 }
 };
 
-export default function AdminToursPage() {
+function AdminToursContent() {
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const urlSearch = searchParams.get("search");
@@ -428,5 +428,17 @@ export default function AdminToursPage() {
         verificationCode={modalState.verificationCode}
       />
     </motion.div>
+  );
+}
+
+export default function AdminToursPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex justify-center items-center py-40">
+        <Loader2 className="w-10 h-10 animate-spin text-teal-500 opacity-20" />
+      </div>
+    }>
+      <AdminToursContent />
+    </Suspense>
   );
 }

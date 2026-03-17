@@ -1,0 +1,56 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e1]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - img "Login Background - Thailand Temple" [ref=e7]
+      - generic [ref=e9]:
+        - link "กลับสู่หน้าหลัก" [ref=e10] [cursor=pointer]:
+          - /url: /
+          - img [ref=e11]
+          - generic [ref=e13]: กลับสู่หน้าหลัก
+        - generic [ref=e14]:
+          - heading "ค้นพบสิ่งที่ยังไม่เคยเห็น ความงามของเมืองไทย" [level=1] [ref=e15]:
+            - text: ค้นพบสิ่งที่ยังไม่เคยเห็น
+            - text: ความงามของเมืองไทย
+          - paragraph [ref=e16]: เข้าสู่ระบบเพื่อจัดการการจอง ค้นหาแพ็คเกจสุดพิเศษ และเริ่มต้นการเดินทางครั้งต่อไปของคุณ
+    - generic [ref=e19]:
+      - generic [ref=e20]:
+        - img [ref=e22]
+        - heading "ยินดีต้อนรับกลับมา" [level=2] [ref=e24]
+        - paragraph [ref=e25]: กรอกข้อมูลเพื่อเข้าสู่ระบบ TourThaiHub
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - generic [ref=e28]:
+            - generic [ref=e29]: อีเมล
+            - generic [ref=e30]:
+              - generic:
+                - img
+              - textbox "name@example.com" [ref=e31]: user@com
+          - generic [ref=e32]:
+            - generic [ref=e33]:
+              - generic [ref=e34]: รหัสผ่าน
+              - link "ลืมรหัสผ่าน?" [ref=e35] [cursor=pointer]:
+                - /url: /forgot-password
+            - generic [ref=e36]:
+              - generic:
+                - img
+              - textbox "••••••••" [active] [ref=e37]
+              - button [ref=e38]:
+                - img [ref=e39]
+        - button "เข้าสู่ระบบ" [ref=e42]:
+          - text: เข้าสู่ระบบ
+          - img [ref=e43]
+        - generic [ref=e47]: หรือเข้าสู่ระบบด้วย
+        - button "Google" [ref=e49]:
+          - img [ref=e50]
+          - text: Google
+        - paragraph [ref=e55]:
+          - text: ยังไม่มีบัญชี?
+          - link "สมัครสมาชิก" [ref=e56] [cursor=pointer]:
+            - /url: /register
+  - button "Open Next.js Dev Tools" [ref=e62] [cursor=pointer]:
+    - img [ref=e63]
+  - alert [ref=e66]
+```

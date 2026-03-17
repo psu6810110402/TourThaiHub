@@ -30,7 +30,7 @@ import { ContactModule } from './modules/contact/contact.module';
     ThrottlerModule.forRoot([
       {
         ttl: 60000,  // 1 minute window
-        limit: 100,  // 100 requests per minute per IP
+        limit: 1000, // Increased limit for development/debugging
       },
     ]),
 

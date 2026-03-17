@@ -87,7 +87,7 @@ export function RegisterForm() {
             className="bg-red-50 text-red-600 p-3 rounded-xl text-sm font-medium flex items-center gap-3 border border-red-100/50"
           >
             <div className="w-1.5 h-1.5 rounded-full bg-red-600 shrink-0"></div>
-            <span>{error}</span>
+            <span data-testid="register-error">{error}</span>
           </motion.div>
         )}
 
@@ -139,7 +139,8 @@ export function RegisterForm() {
               type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="block w-full pl-10 pr-10 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white"
+              data-testid="register-password"
+              className="block w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white"
               placeholder="ตัวพิมพ์ใหญ่ + เล็ก + อักขระพิเศษ (8+)"
               required
             />
@@ -161,6 +162,7 @@ export function RegisterForm() {
               type={showPassword ? "text" : "password"}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
+              data-testid="register-confirm-password"
               className="block w-full pl-10 pr-10 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white"
               placeholder="กรอกรหัสผ่านอีกครั้ง"
               required
@@ -174,6 +176,7 @@ export function RegisterForm() {
             type="checkbox"
             checked={tosAccepted}
             onChange={(e) => setTosAccepted(e.target.checked)}
+            data-testid="register-tos"
             className="mt-0.5 w-3.5 h-3.5 text-slate-900 border-slate-300 rounded focus:ring-teal-500/30 accent-slate-900"
           />
           <label htmlFor="tos" className="text-xs text-slate-600 select-none cursor-pointer">
@@ -187,6 +190,7 @@ export function RegisterForm() {
         <motion.button
           type="submit"
           disabled={isLoading}
+          data-testid="register-submit"
           whileHover={{ scale: 1.01 }}
           whileTap={{ scale: 0.99 }}
           className="w-full py-2.5 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 transition-all shadow-lg flex items-center justify-center gap-2 mt-2"

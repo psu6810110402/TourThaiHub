@@ -5,12 +5,11 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMont
 import { th } from "date-fns/locale";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Gift, Sparkles, Users } from "lucide-react";
 import { useState, useMemo } from "react";
+import { PromoInput } from "./PromoInput";
 
 export const Step2TourSelection = ({ tour }: { tour: any }) => {
   const { setStep, scheduleId, initBooking, totalPeople, promoCode, setPromo, discount } = useBookingStore();
   const [currentMonth, setCurrentMonth] = useState(new Date());
-  const [inputPromo, setInputPromo] = useState(promoCode);
-
   // Calendar dates logic
   const days = useMemo(() => {
     const start = startOfWeek(startOfMonth(currentMonth));
@@ -222,36 +221,16 @@ export const Step2TourSelection = ({ tour }: { tour: any }) => {
         </div>
 
         {/* Promo Section */}
-        <div className="bg-slate-50 p-8 rounded-[2.5rem] border border-slate-100 space-y-4">
-          <div className="flex items-center gap-3 text-[#1E293B] ml-1">
-            <Gift size={18} className="text-[#F59E0B]" />
-            <span className="font-bold text-sm uppercase tracking-widest">โค้ดส่วนลด</span>
-          </div>
-          <div className="flex gap-4">
-            <input
-              type="text"
-              value={inputPromo}
-              onChange={(e) => setInputPromo(e.target.value)}
-              placeholder="กรอกโค้ดส่วนลด"
-              className="flex-1 bg-white border-none p-5 rounded-2xl font-bold text-[#1E293B] outline-none focus:ring-4 focus:ring-[#10B981]/10 transition-all placeholder:text-[#CBD5E1] shadow-sm"
-            />
-            <button
-              type="button"
-              className="px-10 bg-[#10B981] text-white rounded-2xl font-black uppercase tracking-widest hover:bg-[#059669] transition-all shadow-lg shadow-emerald-500/10 active:scale-95"
-              onClick={() => {
-                setPromo(inputPromo, inputPromo ? 500 : 0);
-              }}
-            >
-              ใช้โค้ด
-            </button>
-          </div>
-          {discount > 0 && (
-            <div className="flex items-center gap-2 text-emerald-600 animate-bounce ml-2">
-              <Sparkles size={14} />
-              <span className="text-xs font-black uppercase">✓ ยินดีด้วย! คุณประหยัดไป ฿{discount.toLocaleString()}</span>
-            </div>
-          )}
-        </div>
+        <PromoInput
+          initialCode={promoCode}
+          discount={discount}
+          onApply={(code) => {
+            setPromo(code, code ? 500 : 0);
+          }}
+          onCancel={() => {
+            setPromo("", 0);
+          }}
+        />
       </div>
 
       {/* Navigation */}
