@@ -74,7 +74,7 @@ export class AdminController {
   async getScheduleAttendees(
     @Param('id') scheduleId: string,
     @Query('page') page: string = '1',
-    @Query('limit') limit: string = '10',
+    @Query('limit') limit: string = '20',
   ) {
     return this.adminService.getScheduleAttendees(scheduleId, parseInt(page, 10), parseInt(limit, 10));
   }

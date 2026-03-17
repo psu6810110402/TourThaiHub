@@ -1,0 +1,72 @@
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - img "Login Background - Thailand Temple" [ref=e7]
+      - generic [ref=e9]:
+        - link "กลับสู่หน้าหลัก" [ref=e10] [cursor=pointer]:
+          - /url: /
+          - img [ref=e11]
+          - generic [ref=e13]: กลับสู่หน้าหลัก
+        - generic [ref=e14]:
+          - heading "ค้นพบสิ่งที่ยังไม่เคยเห็น ความงามของเมืองไทย" [level=1] [ref=e15]:
+            - text: ค้นพบสิ่งที่ยังไม่เคยเห็น
+            - text: ความงามของเมืองไทย
+          - paragraph [ref=e16]: เข้าสู่ระบบเพื่อจัดการการจอง ค้นหาแพ็คเกจสุดพิเศษ และเริ่มต้นการเดินทางครั้งต่อไปของคุณ
+    - generic [ref=e19]:
+      - generic [ref=e20]:
+        - img [ref=e22]
+        - heading "ยินดีต้อนรับกลับมา" [level=2] [ref=e24]
+        - paragraph [ref=e25]: กรอกข้อมูลเพื่อเข้าสู่ระบบ TourThaiHub
+      - generic [ref=e26]:
+        - generic [ref=e27]: การเข้าสู่ระบบล้มเหลว กรุณาตรวจสอบอีเมลและรหัสผ่าน
+        - generic [ref=e29]:
+          - generic [ref=e30]:
+            - generic [ref=e31]: อีเมล
+            - generic [ref=e32]:
+              - generic:
+                - img
+              - textbox "name@example.com" [ref=e33]: admin@tourthaihub.com
+          - generic [ref=e34]:
+            - generic [ref=e35]:
+              - generic [ref=e36]: รหัสผ่าน
+              - link "ลืมรหัสผ่าน?" [ref=e37] [cursor=pointer]:
+                - /url: /forgot-password
+            - generic [ref=e38]:
+              - generic:
+                - img
+              - textbox "••••••••" [ref=e39]: Admin@1234
+              - button [ref=e40]:
+                - img [ref=e41]
+        - button "เข้าสู่ระบบ" [ref=e44]:
+          - text: เข้าสู่ระบบ
+          - img [ref=e45]
+        - generic [ref=e49]: หรือเข้าสู่ระบบด้วย
+        - button "Google" [ref=e51]:
+          - img [ref=e52]
+          - text: Google
+        - paragraph [ref=e57]:
+          - text: ยังไม่มีบัญชี?
+          - link "สมัครสมาชิก" [ref=e58] [cursor=pointer]:
+            - /url: /register
+  - button "Open Next.js Dev Tools" [ref=e64] [cursor=pointer]:
+    - img [ref=e65]
+  - alert [ref=e68]
+  - generic [ref=e73]:
+    - generic [ref=e74]:
+      - generic [ref=e75]:
+        - img [ref=e77]
+        - heading "เราใช้คุกกี้เพื่อคุณ" [level=3] [ref=e79]
+      - button [ref=e80]:
+        - img [ref=e81]
+    - paragraph [ref=e84]: เราใช้คุกกี้เพื่อเพิ่มประสิทธิภาพ และประสบการณ์ที่ดีในการใช้งานเว็บไซต์ คุณสามารถเลือกกลุ่มคุกกี้ที่ต้องการอนุญาตได้
+    - generic [ref=e85]:
+      - button "ยอมรับทั้งหมด" [ref=e86]
+      - button "ปฏิเสธ" [ref=e87]
+    - generic [ref=e88] [cursor=pointer]:
+      - img [ref=e89]
+      - link "อ่านนโยบายคุกกี้เพิ่มเติม" [ref=e91]:
+        - /url: /privacy-policy
+```

@@ -1,7 +1,7 @@
 
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PassportStrategy } from '@nestjs/passport';
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Role } from '@prisma/client';
@@ -23,6 +23,8 @@ export interface RequestUser {
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
+  private readonly logger = new Logger(JwtStrategy.name);
+
   constructor(
     private configService: ConfigService,
     private prisma: PrismaService,
@@ -64,16 +66,19 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     // Fail-Safe: deny if user not found
     if (!user) {
+      this.logger.warn(`Auth failed: User not found in DB (ID: ${payload.sub}, Email: ${payload.email})`);
       throw new UnauthorizedException('ไม่พบผู้ใช้');
     }
 
     // Security: banned users' tokens are immediately invalid
     if (!user.isActive) {
+      this.logger.warn(`Auth failed: Account in-active (Email: ${user.email})`);
       throw new UnauthorizedException('บัญชีถูกระงับ');
     }
 
     // Security: deleted users' tokens are immediately invalid
     if (user.deletedAt) {
+      this.logger.warn(`Auth failed: Account deleted (Email: ${user.email})`);
       throw new UnauthorizedException('บัญชีถูกลบ');
     }
 

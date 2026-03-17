@@ -115,6 +115,10 @@ export default function AdminToursPage() {
     },
   });
 
+  const [selectedSchedule, setSelectedSchedule] = useState<any>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelStatus, setCancelStatus] = useState<string | null>(null);
+  const [cancelProgress, setCancelProgress] = useState<number | null>(null);
   const softDeleteMutation = useMutation({
     mutationFn: (id: string) => adminApi.softDeleteTour(id),
     onSuccess: () => {
@@ -140,23 +144,55 @@ export default function AdminToursPage() {
       toast.error(err.response?.data?.message || "โคลนทัวร์ล้มเหลว"),
   });
 
-  const fetchCustomerList = async (sch: any, tourName: string) => {
-    try {
-      const response = await adminApi.getScheduleAttendees(sch.id);
-      setCustomerListFor({ ...sch, tourName, customers: response.data || [] });
-    } catch (err: any) {
-      toast.error(err.response?.data?.message || "ไม่สามารถดึงข้อมูลลูกค้าได้");
-    }
-  };
+  const deleteScheduleMutation = useMutation({
+    mutationFn: (id: string) => adminApi.deleteSchedule(id),
+    onSuccess: () => {
+      toast.success("ลบรอบการเดินทางเรียบร้อยแล้ว");
+      queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
+      queryClient.refetchQueries({ queryKey: ["admin", "tours"] });
+    },
+    onError: (err: any) =>
+      toast.error(err.response?.data?.message || "ไม่สามารถลบรอบการเดินทางได้"),
+  });
 
-  const handleSaveAttendee = async (attendeeId: string) => {
+
+  const startMassCancel = async () => {
+    if (!selectedSchedule || !cancelReason)
+      return toast.error("กรุณาระบุเหตุผลในการยกเลิก");
+
     try {
-      await adminApi.updateAttendee(attendeeId, editForm);
-      toast.success("บันทึกข้อมูลสำเร็จ");
-      setEditingAttendee(null);
-      if (customerListFor) fetchCustomerList(customerListFor, customerListFor.tourName);
+      setCancelStatus("STARTING");
+      setCancelProgress(0);
+      await adminApi.massCancelSchedule(selectedSchedule.id, cancelReason);
+
+      const eventSource = new EventSource(
+        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api"}/schedules/${selectedSchedule.id}/cancel-progress`,
+      );
+
+      eventSource.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data?.data) {
+          setCancelProgress(data.data.progress);
+          setCancelStatus(data.data.state);
+          if (data.data.state === "completed" || data.data.progress >= 100) {
+            eventSource.close();
+            toast.success("ยกเลิกและคืนเงินสำเร็จ!");
+            setTimeout(() => {
+              setSelectedSchedule(null);
+              setCancelProgress(null);
+              setCancelStatus(null);
+              setCancelReason("");
+              queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
+            }, 2000);
+          }
+        }
+      };
+
+      eventSource.onerror = () => eventSource.close();
     } catch (err: any) {
-      toast.error(err.response?.data?.message || "ไม่สามารถบันทึกข้อมูลได้");
+      toast.error(err.response?.data?.message || "ไม่สามารถยกเลิกได้");
+      setCancelStatus(null);
+      setCancelProgress(null);
     }
   };
 
@@ -296,48 +332,77 @@ export default function AdminToursPage() {
 
                     <div className="hidden md:block w-px h-6 bg-slate-100 mx-1" />
 
-                    <button
-                      onClick={() => setExpandedTour(expandedTour === tour.id ? null : tour.id)}
-                      className={`w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-full transition-all ${expandedTour === tour.id ? 'bg-slate-900 text-white' : 'bg-slate-50 text-slate-400 hover:bg-slate-100'}`}
-                    >
-                      {expandedTour === tour.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                    </button>
+                    <div className="flex items-center gap-1 md:gap-2">
+                       {/* 1. Expand/Collapse Control */}
+                      <button
+                        onClick={() => setExpandedTour(expandedTour === tour.id ? null : tour.id)}
+                        className={`w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-full transition-all ${expandedTour === tour.id ? 'bg-slate-900 text-white shadow-lg' : 'bg-slate-50 text-slate-400 hover:bg-slate-100'}`}
+                        title={expandedTour === tour.id ? "ยอ" : "ขยาย"}
+                      >
+                        {expandedTour === tour.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
 
-                    <button
-                      onClick={() => {
-                        setCloneModalFor(tour);
-                        setCloneForm({ name: `${tour.name} (Copy)`, price: String(tour.price), type: tour.type });
-                      }}
-                      className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-slate-50 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 rounded-full transition-all"
-                      title="คัดลอกทัวร์"
-                    >
-                      <Copy size={13} />
-                    </button>
+                      <div className="hidden md:block w-px h-6 bg-slate-100 mx-1" />
 
-                    <Link
-                      href={`/admin/tours/edit/${tour.id}`}
-                      className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-slate-50 text-slate-400 hover:bg-blue-50 hover:text-blue-600 rounded-full transition-all"
-                      title="แก้ไขทัวร์"
-                    >
-                      <Pencil size={13} />
-                    </Link>
+                      {/* 2. Schedule Management (Quick Access) */}
+                      <button
+                        onClick={() => setExpandedTour(expandedTour === tour.id ? null : tour.id)}
+                        className={`w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-full transition-all ${expandedTour === tour.id ? 'bg-emerald-50 text-emerald-600 shadow-sm' : 'bg-slate-50 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600'}`}
+                        title="จัดการรอบ"
+                      >
+                        <Calendar size={14} />
+                      </button>
 
-                    <button
-                      onClick={() => setModalState({
-                        isOpen: true,
-                        title: "ลบทัวร์?",
-                        description: `คุณต้องการลบทัวร์ "${tour.name}" ใช่หรือไม่?`,
-                        onConfirm: () => softDeleteMutation.mutate(tour.id),
-                        type: "danger",
-                        confirmText: "ยืนยันการลบ",
-                        requireCode: true,
-                        verificationCode: tour.name,
-                      })}
-                      className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-slate-50 text-slate-400 hover:bg-rose-50 hover:text-rose-600 rounded-full transition-all"
-                      title="ลบทัวร์"
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                      {/* 3. Clone Tour with full data mapping */}
+                      <button
+                        onClick={() => {
+                          setCloneModalFor(tour);
+                          setCloneForm({
+                            name: `${tour.name} (คัดลอก)`,
+                            price: String(tour.price),
+                            category: tour.category || "",
+                            location: tour.location || "",
+                            type: tour.type,
+                            startDate: tour.startDate ? new Date(tour.startDate).toISOString().split("T")[0] : "",
+                            endDate: tour.endDate ? new Date(tour.endDate).toISOString().split("T")[0] : "",
+                            startTime: tour.startTime || "08:00",
+                            endTime: tour.endTime || "17:00",
+                          });
+                        }}
+                        className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-slate-50 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 rounded-full transition-all"
+                        title="โคลนทัวร์"
+                      >
+                        <Copy size={13} />
+                      </button>
+
+                      {/* 4. Edit Base Data */}
+                      <Link
+                        href={`/admin/tours/edit/${tour.id}`}
+                        className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-slate-50 text-slate-400 hover:bg-blue-50 hover:text-blue-600 rounded-full transition-all"
+                        title="แก้ไขข้อมูลหลัก"
+                      >
+                        <Pencil size={13} />
+                      </Link>
+
+                      {/* 5. Delete with verification */}
+                      <button
+                        onClick={() => setModalState({
+                          isOpen: true,
+                          title: "ยืนยันการลบทัวร์",
+                          description: `คุณต้องการลบทัวร์ "${tour.name}" ใช่หรือไม่? ข้อมูลจะถูกย้ายไปถังขยะและกู้คืนได้ภายหลัง`,
+                          onConfirm: () => softDeleteMutation.mutate(tour.id),
+                          type: "danger",
+                          confirmText: "ยืนยันการลบ",
+                          requireCode: true,
+                          verificationCode: tour.name,
+                        })}
+                        disabled={softDeleteMutation.isPending}
+                        className="w-8 h-8 md:w-10 md:h-10 flex items-center justify-center bg-slate-50 text-slate-400 hover:bg-rose-50 hover:text-rose-600 rounded-full transition-all disabled:opacity-50"
+                        title="ลบ"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -354,6 +419,7 @@ export default function AdminToursPage() {
                           <ScheduleManager tourId={tour.id} tourName={tour.name} />
                         </div>
                       </div>
+
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -363,51 +429,116 @@ export default function AdminToursPage() {
         )}
       </motion.div>
 
+
+      {/* ═══ Modal: Mass Cancel ════════════════════════════════ */}
       <AnimatePresence>
-        {customerListFor && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        {selectedSchedule && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => { setCustomerListFor(null); setEditingAttendee(null); }}
-              className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-2xl bg-white rounded-[40px] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+              initial={{ opacity: 0, y: 50 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 50 }}
+              className="bg-white rounded-[3rem] shadow-2xl w-full max-w-lg overflow-hidden relative border border-rose-100"
             >
-              <div className="p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                <h3 className="text-2xl font-black text-slate-900">รายชื่อลูกค้า</h3>
-                <button onClick={() => { setCustomerListFor(null); setEditingAttendee(null); }} className="p-2 hover:bg-white rounded-full transition-colors font-bold text-slate-400 hover:text-red-500"><X size={20} /></button>
-              </div>
-              <div className="p-8 overflow-y-auto space-y-4">
-                {customerListFor.customers?.map((booking: any, idx: number) => (
-                  <div key={booking.id || idx} className="bg-slate-50 rounded-2xl border border-slate-100 overflow-hidden">
-                    <button onClick={() => setExpandedBooking(expandedBooking === booking.id ? null : booking.id)} className="w-full flex items-center justify-between p-4 hover:bg-slate-100/50 transition-colors">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-black text-sm">{booking.totalPeople}</div>
-                        <div><p className="font-bold text-slate-800">{booking.contactName}</p><p className="text-xs text-slate-400">{booking.contactEmail}</p></div>
-                      </div>
-                      <ChevronRight className={`w-5 h-5 transition-transform ${expandedBooking === booking.id ? "rotate-90" : ""}`} />
-                    </button>
-                    {expandedBooking === booking.id && (
-                      <div className="p-4 border-t border-slate-100 bg-white space-y-3">
-                        {booking.attendees?.map((att: any, attIdx: number) => (
-                          <div key={att.id} className="bg-slate-50 rounded-xl p-4 border border-slate-100 flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-xs font-black">{attIdx + 1}</div>
-                              <div><p className="font-bold text-sm">{att.firstName} {att.lastName}</p><span className="text-xs text-slate-400">{att.gender}</span></div>
-                            </div>
-                            <button onClick={() => { setEditingAttendee(att.id); setEditForm({ firstName: att.firstName, lastName: att.lastName }); }} className="p-2 text-slate-400 hover:text-blue-600"><Pencil size={14} /></button>
-                          </div>
-                        ))}
-                      </div>
+              <div className="p-10 text-center space-y-6">
+                <div className="w-24 h-24 bg-rose-50 rounded-[2rem] flex items-center justify-center mx-auto shadow-inner">
+                  <AlertCircle className="w-12 h-12 text-rose-500" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-3xl font-black text-slate-900 tracking-tighter">
+                    ยกเลิกรอบการเดินทาง
+                  </h3>
+                  <p className="text-slate-500 font-bold px-4">
+                    คุณกำลังจะพยายามยกเลิกรอบทัวร์{" "}
+                    <span className="text-slate-900">
+                      {selectedSchedule.tourName}
+                    </span>{" "}
+                    วันที่{" "}
+                    {new Date(selectedSchedule.startDate).toLocaleDateString(
+                      "th-TH",
                     )}
+                    <br />
+                    <span className="text-rose-600 text-xs">
+                      ระบบจะพยายามคืนเงินให้ลูกค้าทั้ง{" "}
+                      {selectedSchedule.bookedSeats} ท่าน
+                    </span>
+                  </p>
+                </div>
+
+                <div className="bg-slate-50 p-6 rounded-3xl space-y-4">
+                  <div className="text-left">
+                    <label className="text-xs font-black text-slate-400 uppercase tracking-widest ml-1 mb-2 block">
+                      เหตุผลประกอบการยกเลิก
+                    </label>
+                    <input
+                      className="w-full bg-white border border-slate-200 rounded-2xl p-4 text-slate-900 font-bold focus:ring-4 focus:ring-rose-500/10 transition-all outline-none"
+                      placeholder="เช่น สภาพอากาศรุนแรง / ปัญหาเทคนิค"
+                      value={cancelReason}
+                      onChange={(e) => setCancelReason(e.target.value)}
+                      disabled={cancelStatus !== null}
+                    />
                   </div>
-                ))}
+
+                  {cancelStatus !== null && (
+                    <div className="animate-in fade-in zoom-in duration-300">
+                      <div className="flex justify-between items-center mb-2 px-1">
+                        <span className="text-xs font-black text-rose-600 uppercase tracking-widest">
+                          {cancelStatus}
+                        </span>
+                        <span className="text-xs font-black text-slate-400">
+                          {cancelProgress || 0}%
+                        </span>
+                      </div>
+                      <div className="h-3 bg-slate-200 rounded-full overflow-hidden shadow-inner w-full border border-slate-200/50">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${cancelProgress}%` }}
+                          className="h-full bg-gradient-to-r from-rose-400 to-rose-600 rounded-full shadow-[0_0_12px_rgba(244,63,94,0.4)]"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex justify-center gap-3 pt-6">
+                  {cancelStatus === null ? (
+                    <>
+                      <button
+                        onClick={() => setSelectedSchedule(null)}
+                        className="px-8 py-3.5 rounded-2xl font-black text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-all"
+                      >
+                        ยกเลิก
+                      </button>
+                      <button
+                        onClick={startMassCancel}
+                        disabled={!cancelReason.trim()}
+                        className="px-8 py-3.5 rounded-2xl font-black bg-rose-500 hover:bg-rose-600 text-white shadow-lg shadow-rose-500/30 transition-all active:scale-95 disabled:opacity-50 disabled:active:scale-100 flex items-center gap-2"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                        ยืนยันและคืนเงิน
+                      </button>
+                    </>
+                  ) : cancelStatus === "completed" ? (
+                    <button
+                      onClick={() => {
+                        setSelectedSchedule(null);
+                        setCancelProgress(null);
+                        setCancelStatus(null);
+                        setCancelReason("");
+                        queryClient.invalidateQueries({ queryKey: ["admin", "tours"] });
+                      }}
+                      className="w-full px-8 py-4 rounded-2xl font-black bg-slate-900 hover:bg-black text-white shadow-xl shadow-slate-900/20 transition-all active:scale-95 flex justify-center items-center gap-2"
+                    >
+                      ปิดหน้าต่าง
+                    </button>
+                  ) : null}
+                </div>
               </div>
             </motion.div>
           </div>

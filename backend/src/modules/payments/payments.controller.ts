@@ -1,5 +1,6 @@
 import { Body, Controller, Post, Param, Get, Headers, BadRequestException, Logger } from '@nestjs/common';
 import { OmiseService } from './omise.service';
+import { PaymentsService } from './payments.service';
 import { Decimal } from '@prisma/client/runtime/library';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BookingStatus, PaymentStatus, Prisma } from '@prisma/client';
@@ -10,6 +11,7 @@ export class PaymentsController {
 
   constructor(
     private readonly omiseService: OmiseService,
+    private readonly paymentsService: PaymentsService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -22,24 +24,29 @@ export class PaymentsController {
 
   @Post('charge')
   async createCharge(
-    @Body() body: { amount: number; sourceOrToken: string; isToken: boolean; bookingId: string }
+    @Body() body: { amount: number; sourceOrToken: string; isToken: boolean; bookingId: string },
+    @Headers('x-idempotency-key') idempotencyKey: string
   ) {
+    if (!idempotencyKey) {
+      throw new BadRequestException('X-Idempotency-Key header is required');
+    }
+    
     if (!body.amount || !body.sourceOrToken || !body.bookingId) {
       throw new BadRequestException('Missing required charge parameters');
     }
-    const chargeInfo = await this.omiseService.createCharge(
-      new Decimal(body.amount),
-      body.sourceOrToken,
-      body.isToken,
-      body.bookingId
-    );
-    return chargeInfo;
+
+    return await this.paymentsService.createCharge(idempotencyKey, body);
   }
 
   @Get('charge/:chargeId')
   async getChargeStatus(@Param('chargeId') chargeId: string) {
     const chargeInfo = await this.omiseService.getCharge(chargeId);
     return chargeInfo;
+  }
+  
+  @Get('sync-status/:chargeId')
+  async syncStatus(@Param('chargeId') chargeId: string) {
+    return await this.paymentsService.syncPaymentStatus(chargeId);
   }
 
   /**
@@ -165,5 +172,46 @@ export class PaymentsController {
       }
       throw err;
     }
+  }
+
+  /**
+   * DEV ONLY: Simulate successful payment for a booking
+   * This mimics a successful webhook callback without requiring a real bank transaction.
+   */
+  @Post('simulate-success/:bookingId')
+  async simulateSuccess(@Param('bookingId') bookingId: string) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new BadRequestException('Simulation not allowed in production');
+    }
+
+    this.logger.log(`[Dev] Simulating success for booking: ${bookingId}`);
+
+    return await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+      // 1. Create a dummy payment record
+      await tx.payment.create({
+        data: {
+          bookingId,
+          providerChargeId: `sim_${Date.now()}`,
+          amount: new Decimal(0), // Amount is irrelevant for simulation
+          currency: 'THB',
+          status: 'SUCCESS',
+          method: 'PROMPTPAY',
+          rawResponse: { simulated: true },
+        },
+      });
+
+      // 2. Update booking
+      await tx.booking.update({
+        where: { id: bookingId },
+        data: {
+          status: BookingStatus.CONFIRMED,
+          paymentStatus: PaymentStatus.PAID,
+          confirmedAt: new Date(),
+          paymentVerifiedAt: new Date(),
+        },
+      });
+
+      return { success: true, message: 'Simulated payment success' };
+    });
   }
 }

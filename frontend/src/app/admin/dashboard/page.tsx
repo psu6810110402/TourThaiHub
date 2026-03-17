@@ -395,9 +395,8 @@ export default function AdminDashboardPage() {
               <Activity className="w-4 h-4" />
             </div>
           </div>
-          
           <div className="h-40 md:h-48 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <AreaChart data={funnel} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
@@ -437,7 +436,7 @@ export default function AdminDashboardPage() {
             กลุ่มลูกค้า
           </h3>
           <div className="h-40 md:h-48 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
               <PieChart>
                 <Pie
                   data={demographics}

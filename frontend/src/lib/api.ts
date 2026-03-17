@@ -36,6 +36,10 @@ api.interceptors.response.use(
           window.location.href = '/login';
         }
       }
+    } else if (status) {
+      console.error(`🔴 API Error (${status}) at ${url}:`, error.response?.data);
+    } else {
+      console.error(`🔴 Network/Unknown Error:`, error.message);
     }
     return Promise.reject(error);
   }
@@ -67,7 +71,7 @@ export const authApi = {
     const response = await api.post('/auth/forgot-password', { email });
     return response.data;
   },
-  completeProfile: async (data: { firstName: string; lastName: string; phone: string }, token?: string) => {
+  completeProfile: async (data: { firstName: string; lastName: string; phone?: string }, token?: string) => {
     const config = token ? { headers: { Authorization: `Bearer ${token}` } } : {};
     const response = await api.post('/auth/complete-profile', data, config);
     return response.data;

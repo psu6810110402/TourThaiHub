@@ -247,12 +247,14 @@ export default function AdminBookingsPage() {
     PENDING: "bg-amber-50 text-amber-600 border-amber-100 mb-2",
     CONFIRMED: "bg-emerald-50 text-emerald-600 border-emerald-100",
     CANCELLED: "bg-rose-50 text-rose-600 border-rose-100",
+    REFUND_REQUESTED: "bg-orange-50 text-orange-700 border-orange-200 animate-pulse",
   };
 
   const statusLabels: Record<string, string> = {
     PENDING: "รอการดำเนินการ",
     CONFIRMED: "ยืนยันแล้ว",
     CANCELLED: "ยกเลิกแล้ว",
+    REFUND_REQUESTED: "⚠️ ขอคืนเงิน",
   };
 
   const paymentColors: Record<string, string> = {
@@ -437,29 +439,46 @@ export default function AdminBookingsPage() {
                         </div>
                       </td>
                       <td className="px-8 py-6">
-                        <button
-                          onClick={() => {
-                            setSelectedBooking(booking);
-                            setModalType("VERIFY");
-                          }}
-                          className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all shadow-sm group-hover:shadow-md border border-white/10 ${paymentColors[booking.paymentStatus]}`}
-                        >
-                          {paymentLabels[booking.paymentStatus]}
-                        </button>
+                        <div className="flex flex-col gap-1 items-center">
+                          <button
+                            onClick={() => {
+                              setSelectedBooking(booking);
+                              setModalType("VERIFY");
+                            }}
+                            className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all shadow-sm group-hover:shadow-md border border-white/10 ${paymentColors[booking.paymentStatus]}`}
+                          >
+                            {paymentLabels[booking.paymentStatus]}
+                          </button>
+                          {booking.payments && booking.payments.length > 0 && (
+                            <span className="text-[10px] text-slate-400 font-bold mt-1 tracking-wide">
+                              {booking.payments[0].method === "PROMPTPAY"
+                                ? "คิวอาร์พร้อมเพย์"
+                                : booking.payments[0].method === "CARD"
+                                ? "บัตรเครดิต/เดบิต"
+                                : "โอนแนบสลิป"}
+                            </span>
+                          )}
+                          {!booking.payments?.length && booking.paymentSlipKey && (
+                            <span className="text-[10px] text-slate-400 font-bold mt-1 tracking-wide">
+                              โอนแนบสลิป
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-8 py-6">
-                        <div className="flex justify-center gap-1.5 flex-wrap w-full items-center">
+                        <div className="flex justify-center gap-2 items-center flex-nowrap w-full">
+                          {/* 1. Approve Button */}
                           <button
                             disabled={
                               booking.paymentStatus !== "PENDING_VERIFICATION" &&
                               booking.paymentStatus !== "UNPAID"
                             }
                             onClick={() => handleApprove(booking)}
-                            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-all font-black text-xs disabled:opacity-30 disabled:grayscale disabled:pointer-events-none"
+                            className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-500 hover:text-white transition-all font-black text-xs disabled:opacity-30 disabled:grayscale disabled:pointer-events-none whitespace-nowrap"
                             title="อนุมัติ"
                           >
                             <CheckCircle size={14} className="stroke-[3px]" />
-                            <span className="hidden xl:inline">อนุมัติ</span>
+                            <span className="hidden xl:inline tracking-wide font-bold">อนุมัติ</span>
                           </button>
 
                           <button
@@ -468,11 +487,11 @@ export default function AdminBookingsPage() {
                               booking.paymentStatus !== "UNPAID"
                             }
                             onClick={() => handleRejectAction(booking)}
-                            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-full bg-orange-50 text-orange-600 hover:bg-orange-500 hover:text-white transition-all font-black text-xs disabled:opacity-30 disabled:grayscale disabled:pointer-events-none"
+                            className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-orange-50 text-orange-600 hover:bg-orange-500 hover:text-white transition-all font-black text-xs disabled:opacity-30 disabled:grayscale disabled:pointer-events-none whitespace-nowrap"
                             title="ปฏิเสธ"
                           >
                             <XCircle size={14} className="stroke-[3px]" />
-                            <span className="hidden xl:inline">ปฏิเสธ</span>
+                            <span className="hidden xl:inline tracking-wide font-bold">ปฏิเสธ</span>
                           </button>
 
                           <div className="w-px h-6 bg-slate-100 mx-1 self-center" />
@@ -480,7 +499,7 @@ export default function AdminBookingsPage() {
                           <button
                             disabled={booking.status === "CANCELLED"}
                             onClick={() => handleCancelAction(booking)}
-                            className="w-10 h-10 flex items-center justify-center rounded-full bg-slate-50/50 text-slate-400 hover:bg-rose-50 hover:text-rose-500 transition-all disabled:opacity-30 disabled:grayscale disabled:pointer-events-none"
+                            className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-50/50 text-slate-400 hover:bg-rose-50 hover:text-rose-500 transition-all disabled:opacity-30 disabled:grayscale disabled:pointer-events-none whitespace-nowrap flex-shrink-0"
                             title="ยกเลิกการจอง"
                           >
                             <CalendarX2 size={16} className="stroke-[2px]" />
@@ -488,7 +507,7 @@ export default function AdminBookingsPage() {
 
                           <button
                             onClick={() => handleHardDelete(booking)}
-                            className="w-10 h-10 flex items-center justify-center rounded-full bg-slate-50/50 text-slate-300 hover:bg-red-500 hover:text-white transition-all group/trash shadow-sm"
+                            className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-50/50 text-slate-300 hover:bg-red-500 hover:text-white transition-all group/trash shadow-sm flex-shrink-0"
                             title="ลบข้อมูลถาวร"
                           >
                             <Trash2 size={16} className="stroke-[2.5px] group-hover/trash:animate-bounce" />

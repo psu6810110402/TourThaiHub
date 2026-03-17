@@ -9,10 +9,11 @@ import { BookingCreatedTemplate } from '../../../shared/telegram/templates/booki
 import { PaymentUploadedTemplate } from '../../../shared/telegram/templates/payment-uploaded.template';
 import { BookingStatusTemplate } from '../../../shared/telegram/templates/booking-status.template';
 import { ContactInquiryTemplate } from '../../../shared/telegram/templates/contact-inquiry.template';
+import { RefundRequestedTemplate } from '../../../shared/telegram/templates/refund-requested.template';
 import * as crypto from 'crypto';
 
 export interface TelegramJobPayload {
-  type: 'BOOKING_CREATED' | 'PAYMENT_UPLOADED' | 'BOOKING_APPROVED' | 'BOOKING_REJECTED' | 'CONTACT_INQUIRY';
+  type: 'BOOKING_CREATED' | 'PAYMENT_UPLOADED' | 'BOOKING_APPROVED' | 'BOOKING_REJECTED' | 'CONTACT_INQUIRY' | 'REFUND_REQUESTED';
   entityId: string;
   entityType: 'BOOKING' | 'CONTACT';
   data: any;
@@ -28,6 +29,7 @@ export class TelegramProcessor extends WorkerHost {
     BOOKING_APPROVED: new BookingStatusTemplate('BOOKING_APPROVED'),
     BOOKING_REJECTED: new BookingStatusTemplate('BOOKING_REJECTED'),
     CONTACT_INQUIRY: new ContactInquiryTemplate(),
+    REFUND_REQUESTED: new RefundRequestedTemplate(),
   };
 
   constructor(

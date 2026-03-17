@@ -6,8 +6,6 @@ import {
   Phone,
   Mail,
   User,
-  Landmark,
-  MapPin,
   Calendar,
   Clock,
   Edit3,
@@ -20,6 +18,8 @@ import {
   RefreshCw,
   X,
   Timer,
+  Loader2,
+  Send,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
@@ -28,6 +28,14 @@ import api from "@/lib/api";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { getImageUrl } from "@/lib/utils";
+import toast from "react-hot-toast";
+import { TestCardSelector } from "./test/TestCardSelector";
+
+declare global {
+  interface Window {
+    Omise: any;
+  }
+}
 
 const SummaryBlock = ({
   title,
@@ -78,9 +86,46 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [bookingSuccessData, setBookingSuccessData] = useState<any>(null);
   const [errorMessage, setErrorMessage] = useState("");
+  const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
+  const [chargeId, setChargeId] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const [currentBookingId, setCurrentBookingId] = useState<string | null>(null);
+  const [currentBookingVersion, setCurrentBookingVersion] = useState<number>(0);
+
+  // Hydrate QR state on mount
+  useEffect(() => {
+    const pending = sessionStorage.getItem('pending_payment');
+    if (pending) {
+      try {
+        const parsed = JSON.parse(pending);
+        // Ensure it's the same booking
+        if (parsed.bookingId && (parsed.bookingId === currentBookingId)) {
+          if (parsed.qrCodeUrl) setQrCodeUrl(parsed.qrCodeUrl);
+          if (parsed.chargeId) setChargeId(parsed.chargeId);
+        }
+      } catch (e) {
+        console.error("Failed to hydrate pending payment:", e);
+      }
+    }
+  }, [currentBookingId]);
+
+  // Credit Card States
+  const [card, setCard] = useState({
+    name: "",
+    number: "",
+    expiry: "",
+    cvv: "",
+  });
 
   // 15 Minutes Countdown Timer
   const [timeLeft, setTimeLeft] = useState(900); // 15 minutes = 900 seconds
+
+  useEffect(() => {
+    if (window.Omise) {
+      window.Omise.setPublicKey(process.env.NEXT_PUBLIC_OMISE_PUBLIC_KEY);
+    }
+  }, []);
 
   useEffect(() => {
     if (bookingSuccessData) return; // Stop timer if booked
@@ -112,10 +157,99 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
   }, [idempotencyKey, updateBookingData]);
 
   const handleConfirm = async () => {
+    // 0. Branch: If PromptPay and QR is already shown, handle SLIP UPLOAD
+    if (paymentMethod === "PROMPTPAY" && qrCodeUrl && slipFile) {
+      if (!currentBookingId) return;
+      setIsSubmitting(true);
+      setErrorMessage("");
+      try {
+        const formData = new FormData();
+        formData.append("slip", slipFile);
+        formData.append("version", currentBookingVersion.toString());
+
+        await api.post(`/bookings/${currentBookingId}/payment`, formData, {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        });
+
+        toast.success("ส่งหลักฐานสำเร็จ! เราเดี๋ยวดำเนินการตรวจสอบ");
+        // Transition to completion page (or show success state)
+        router.push(`/bookings/${currentBookingId}/payment/complete`);
+        return;
+      } catch (error: any) {
+        console.error("Slip upload failed:", error);
+        setErrorMessage(error.response?.data?.message || "อัปโหลดสลิปลงเหลว");
+        return;
+      } finally {
+        setIsSubmitting(false);
+      }
+    }
+
+    // 1. Validation for Credit Card
+    if (paymentMethod === "CREDIT") {
+      if (!window.Omise) {
+        setErrorMessage("ระบบชำระเงินกำลังโหลด... กรุณารอสักครู่");
+        return;
+      }
+      const pKey = process.env.NEXT_PUBLIC_OMISE_PUBLIC_KEY;
+      if (!pKey) {
+        setErrorMessage("ระบบขัดข้อง: ไม่พบ App Configuration (PKey)");
+        return;
+      }
+      window.Omise.setPublicKey(pKey);
+
+      if (!card.number || !card.expiry || !card.cvv) {
+        setErrorMessage("กรุณาระบุข้อมูลบัตรเครดิตให้ครบถ้วน");
+        return;
+      }
+    }
+
     setIsSubmitting(true);
     setErrorMessage("");
     try {
-      // Minimalist sanitized attendees - removing allergyId to avoid UUID validation error since it's just text
+      let sourceOrToken = "";
+      let isToken = false;
+
+      // 1. Tokenization / Source Creation
+      if (paymentMethod === "CREDIT") {
+        const [expiry_month, expiry_year] = card.expiry.split("/");
+        
+        sourceOrToken = await new Promise((resolve, reject) => {
+          window.Omise.createToken(
+            "card",
+            {
+              name: card.name || contactInfo.contactName,
+              number: card.number.replace(/\s/g, ""),
+              expiration_month: parseInt(expiry_month),
+              expiration_year: parseInt("20" + expiry_year),
+              security_code: card.cvv,
+            },
+            (statusCode: number, response: any) => {
+              if (statusCode === 200) {
+                resolve(response.id);
+              } else {
+                console.error("Omise Token Search Error:", response);
+                const msg = response.message === "number is invalid" ? "หมายเลขบัตรไม่ถูกต้อง" : 
+                            response.message === "expiration_month is invalid" ? "เดือนที่หมดอายุไม่ถูกต้อง" :
+                            response.message === "expiration_year is invalid" ? "ปีที่หมดอายุไม่ถูกต้อง" :
+                            response.message === "security_code is invalid" ? "รหัส CVC/CVV ไม่ถูกต้อง" :
+                            response.message;
+                reject(new Error(msg || "Tokenization failed"));
+              }
+            }
+          );
+        });
+        isToken = true;
+      } else if (paymentMethod === "PROMPTPAY") {
+        const sourceRes = await api.post("/payments/promptpay/source", {
+           amount: netPrice 
+        });
+        sourceOrToken = sourceRes.data.id;
+        isToken = false;
+      }
+
+      // 2. Create Booking First
       const sanitizedAttendees = attendees.map((a) => ({
         firstName: a.firstName,
         lastName: a.lastName,
@@ -123,17 +257,12 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
         dateOfBirth: a.dateOfBirth || "2000-01-01",
       }));
 
-      // Collect all extra info into specialRequest
       const extraInfo = [
         contactInfo.specialRequest,
-        ...attendees
-          .filter((a) => a.allergyId)
-          .map((a) => `Allergy(${a.firstName}): ${a.allergyId}`),
-      ]
-        .filter(Boolean)
-        .join(" | ");
+        ...attendees.filter(a => a.allergyId).map(a => `Allergy(${a.firstName}): ${a.allergyId}`)
+      ].filter(Boolean).join(" | ");
 
-      const payload: any = {
+      const bookingRes = await api.post("/bookings", {
         idempotencyKey,
         scheduleId,
         totalPeople,
@@ -143,52 +272,114 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
         contactPhone: contactInfo.contactPhone,
         specialRequest: extraInfo || undefined,
         promotionCode: promoCode || undefined,
-      };
+      });
 
-      const res = await api.post("/bookings", payload);
+      const bookingId = bookingRes.data.id;
+      const bookingVer = bookingRes.data.version ?? 0;
+      setCurrentBookingId(bookingId);
+      setCurrentBookingVersion(bookingVer);
 
-      // Upload the slip if present
-      if (slipFile && paymentMethod === "PROMPTPAY") {
-        console.log(
-          "Uploading slip file:",
-          slipFile.name,
-          slipFile.size,
-          slipFile.type,
-        );
-        const formData = new FormData();
-        formData.append("slip", slipFile);
-        formData.append("version", String(res.data.version || 0));
+      // 3. Create Charge
+      const chargeRes = await api.post("/payments/charge", {
+        amount: netPrice,
+        sourceOrToken,
+        isToken,
+        bookingId,
+      }, {
+        headers: {
+          'X-Idempotency-Key': idempotencyKey
+        }
+      });
 
-        await api.post(`/bookings/${res.data.id}/payment`, formData, {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        });
-        console.log("Slip upload successful");
+      // 4. Handle Result
+      if (chargeRes.data.authorize_uri && paymentMethod !== "PROMPTPAY") {
+        sessionStorage.setItem('pending_payment', JSON.stringify({
+           bookingId,
+           chargeId: chargeRes.data.id,
+           expiresAt: Date.now() + 15 * 60 * 1000,
+           status: 'PENDING_REDIRECT'
+        }));
+        window.location.href = chargeRes.data.authorize_uri;
+        return;
       }
 
-      setBookingSuccessData(res.data);
+      if (paymentMethod === "PROMPTPAY") {
+        console.log("[Debug] Charge Response for PromptPay:", chargeRes.data);
+        const qrUrl = chargeRes.data.download_uri || 
+                     chargeRes.data.source?.scannable_code?.image?.download_uri;
+        
+        if (qrUrl) {
+          setQrCodeUrl(qrUrl);
+          setChargeId(chargeRes.data.id);
+          
+          // PERSIST: Store QR and Charge ID so they survive refresh
+          sessionStorage.setItem('pending_payment', JSON.stringify({
+            bookingId,
+            chargeId: chargeRes.data.id,
+            qrCodeUrl: qrUrl,
+            expiresAt: Date.now() + 15 * 60 * 1000,
+            status: 'PENDING_SLIP'
+          }));
+
+          toast.success("สร้าง QR Code สำเร็จ กรุณาสแกนเพื่อชำระเงิน หรือแนบสลิปด้านล่าง");
+          return;
+        } else {
+          console.error("[Debug] CRITICAL: download_uri is MISSING", chargeRes.data);
+          setErrorMessage("ไม่สามารถดึงข้อมูล QR Code ได้ในขณะนี้ (Missing download_uri)");
+          return; // Stop here if QR fails, don't show success view!
+        }
+      }
+
+      setBookingSuccessData(bookingRes.data);
+      toast.success("การจองทัวร์สำเร็จ!");
+
     } catch (error: any) {
-      console.error("Booking failed:", error);
-      console.error("Exact backend error:", error.response?.data);
-
-      // If the booking fails (e.g., 409 Conflict), the current idempotency key is burned.
-      // Generate a new one so the user can try again immediately.
+      console.error("Payment/Booking failed:", error);
+      const msg = error.response?.data?.message || error.message || "การจองล้มเหลว";
+      setErrorMessage(Array.isArray(msg) ? msg.join(", ") : msg);
       updateBookingData({ idempotencyKey: crypto.randomUUID() });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
-      const msg = error.response?.data?.message;
-      const fullMsg = Array.isArray(msg)
-        ? msg.join(", ")
-        : msg || "การจองล้มเหลว";
-      setErrorMessage(fullMsg);
+  const handleSyncStatus = async () => {
+    const effectiveChargeId = chargeId || JSON.parse(sessionStorage.getItem('pending_payment') || '{}').chargeId;
+    if (!effectiveChargeId || isSyncing) return;
 
-      // If it's a conflict (409), suggest refreshing the key
-      if (error.response?.status === 409) {
-        setErrorMessage(
-          (prev) =>
-            prev + " (รหัสการทำรายการซ้ำ กรุณากดปุ่มลองใหม่เพื่อสร้างรหัสใหม่)",
-        );
+    setIsSyncing(true);
+    try {
+      console.log(`[Sync] Requesting manual sync for charge: ${effectiveChargeId}`);
+      const res = await api.get(`/payments/sync-status/${effectiveChargeId}`);
+      console.log(`[Sync] Response:`, res.data);
+      
+      if (res.data.status === 'synced' || res.data.status === 'already_paid') {
+        toast.success("ยืนยันการชำระเงินสำเร็จ!");
+        // Refresh booking data or redirect
+        const bookingRes = await api.get(`/bookings/${currentBookingId || res.data.bookingId}`);
+        setBookingSuccessData(bookingRes.data);
+        sessionStorage.removeItem('pending_payment');
+      } else {
+        toast.error(`สถานะปัจจุบัน: ${res.data.status || 'ยังไม่พบรายการชำระเงิน'}`);
       }
+    } catch (err: any) {
+      console.error("[Sync] Error:", err);
+      toast.error("ไม่สามารถตรวจสอบสถานะได้ในขณะนี้");
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleSimulateSuccess = async () => {
+    if (!currentBookingId) return;
+    setIsSubmitting(true);
+    try {
+      await api.post(`/payments/simulate-success/${currentBookingId}`);
+      toast.success("จำลองการชำระเงินสำเร็จ!");
+      router.push(`/bookings/${currentBookingId}/payment/complete`);
+    } catch (error) {
+      console.error("Simulation failed", error);
+      toast.error("การจำลองล้มเหลว");
     } finally {
       setIsSubmitting(false);
     }
@@ -277,21 +468,12 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
 
   if (!selectedScheduleDetails) return null;
 
-  const subtotal = selectedScheduleDetails.price * totalPeople;
-  const netPrice = subtotal - discount;
+  // S5: Count payable people (Exclude infants if their first name contains '[เด็กทารก]')
+  const payablePeople = attendees.filter(a => !a.firstName.includes('[เด็กทารก]')).length;
+  const totalPayablePeople = payablePeople > 0 ? payablePeople : totalPeople;
 
-  const getPaymentLabel = (id: string) => {
-    switch (id) {
-      case "PROMPTPAY":
-        return "พร้อมเพย์";
-      case "CREDIT":
-        return "บัตรเครดิต/เดบิต";
-      case "BANK":
-        return "โอนผ่านธนาคาร";
-      default:
-        return "อื่นๆ";
-    }
-  };
+  const subtotal = selectedScheduleDetails.price * totalPayablePeople;
+  const netPrice = subtotal - discount;
 
   const paymentMethods = [
     {
@@ -425,7 +607,6 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
 
         <SummaryBlock title="เลือกช่องทางการชำระเงิน">
           <div className="flex flex-col gap-6">
-            {/* Inline Payment Selection */}
             <div className="grid grid-cols-2 gap-4">
               {paymentMethods.map((method) => (
                 <button
@@ -453,27 +634,88 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
               ))}
             </div>
 
-            {/* Detailed Payment Info */}
             {paymentMethod === "PROMPTPAY" && (
-              <div className="bg-white p-8 rounded-3xl border border-dashed border-slate-300 flex flex-col items-center gap-4">
-                <p className="text-xs font-black text-[#64748B] uppercase tracking-widest">
-                  สแกนเพื่อชำระเงิน
-                </p>
-                <div className="w-64 h-64 bg-slate-100 rounded-2xl overflow-hidden border-4 border-white shadow-xl flex items-center justify-center">
-                  <img
-                    src="https://placehold.co/400x400/eeeeee/333333?text=QR+Code"
-                    alt="Scan to pay via PromptPay"
-                    className="w-full h-full object-contain"
-                  />
+              <div className="bg-white rounded-[2.5rem] border-2 border-slate-100 overflow-hidden shadow-sm">
+                <div className="bg-[#1E293B] p-6 text-center text-white relative">
+                   <div className="absolute top-0 right-0 p-4 opacity-10">
+                      <ScanQrCode size={80} />
+                   </div>
+                   <img 
+                    src="https://upload.wikimedia.org/wikipedia/commons/c/c5/PromptPay_logo.png" 
+                    alt="PromptPay" 
+                    className="h-8 mx-auto mb-3 brightness-0 invert"
+                   />
+                   <p className="text-xs font-black uppercase tracking-[0.2em] opacity-80">
+                      Scan with your Bank App
+                   </p>
                 </div>
-                <div className="text-center space-y-1">
-                  <p className="text-sm font-black text-[#1E293B]">
-                    บริษัท ทัวร์ไทย ฮับ จำกัด
-                  </p>
-                  <p className="text-xs font-bold text-emerald-600">
-                    ยอดชำระ: ฿{netPrice.toLocaleString()}
-                  </p>
+
+                <div className="p-10 flex flex-col items-center gap-8">
+                  <div className="relative group">
+                    <div className="absolute -inset-4 bg-emerald-500/5 rounded-[2.5rem] blur-2xl group-hover:bg-emerald-500/10 transition-all duration-700" />
+                    <div className="w-64 h-64 bg-white rounded-3xl overflow-hidden border-4 border-white shadow-2xl flex items-center justify-center relative z-10">
+                      <img
+                        src={qrCodeUrl || "https://placehold.co/400x400/f8fafc/334155?text=PROMPTPAY+QR"}
+                        alt="Scan to pay via PromptPay"
+                        className="w-full h-full object-contain"
+                      />
+                      {!qrCodeUrl && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50/95 backdrop-blur-sm gap-3 p-6 text-center">
+                            <Loader2 size={32} className="text-slate-300 animate-spin" />
+                            <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-relaxed">
+                              เตรียมข้อมูล QR Code...<br/>กรุณากดปุ่มด้านล่างเพื่อแสดง
+                            </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="text-center space-y-3 w-full">
+                    <div className="flex flex-col items-center gap-1">
+                      <p className="text-xs font-black text-slate-400 uppercase tracking-widest">ยอดเงินที่ต้องชำระ</p>
+                      <p className="text-4xl font-black text-[#1E293B] tracking-tighter">
+                        ฿{netPrice.toLocaleString()}
+                      </p>
+                    </div>
+                    
+                    <div className="pt-4 space-y-3">
+                      {!qrCodeUrl ? (
+                        <button
+                          onClick={handleConfirm}
+                          disabled={isSubmitting}
+                          className="w-full py-5 bg-[#1E293B] text-white rounded-2xl font-black text-sm uppercase tracking-[0.1em] hover:bg-slate-800 transition-all shadow-xl shadow-slate-900/20 disabled:opacity-50 flex items-center justify-center gap-3 active:scale-95"
+                        >
+                          {isSubmitting ? <Loader2 size={20} className="animate-spin" /> : <ScanQrCode size={20} />}
+                          แสดงคิวอาร์ (Get QR Code)
+                        </button>
+                      ) : (
+                        <button
+                          onClick={handleSyncStatus}
+                          disabled={isSyncing}
+                          className="w-full py-5 bg-emerald-600 text-white rounded-2xl font-black text-sm uppercase tracking-[0.1em] hover:bg-emerald-700 transition-all shadow-xl shadow-emerald-600/20 flex items-center justify-center gap-3 active:scale-95"
+                        >
+                          {isSyncing ? <Loader2 size={20} className="animate-spin" /> : <CheckCircle2 size={20} />}
+                          ฉันชำระเงินเรียบร้อยแล้ว
+                        </button>
+                      )}
+                    </div>
+
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pt-4">
+                      Ref: {currentBookingId?.slice(0, 8).toUpperCase() || 'REF-TTH'}
+                    </p>
+                  </div>
                 </div>
+
+                {process.env.NODE_ENV === "development" && (
+                  <div className="px-10 pb-8">
+                    <button
+                      onClick={handleSimulateSuccess}
+                      className="w-full py-3 bg-slate-50 text-slate-400 rounded-xl text-[9px] font-black uppercase tracking-widest hover:bg-slate-100 transition-colors border border-slate-100"
+                    >
+                      [DEV] Simulate Payment Success
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 
@@ -487,6 +729,11 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
                     <input
                       type="text"
                       placeholder="เลขบัตร 16 หลัก"
+                      value={card.number}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "").replace(/(.{4})/g, "$1 ").trim().slice(0, 19);
+                        setCard({ ...card, number: val });
+                      }}
                       className="w-full h-12 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none transition-all"
                     />
                     <CreditCard
@@ -498,19 +745,27 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
                     <input
                       type="text"
                       placeholder="MM/YY"
+                      value={card.expiry}
+                      onChange={(e) => {
+                        let val = e.target.value.replace(/\D/g, "");
+                        if (val.length >= 2) val = val.slice(0, 2) + "/" + val.slice(2, 4);
+                        setCard({ ...card, expiry: val.slice(0, 5) });
+                      }}
                       className="w-full h-12 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
                     <input
-                      type="text"
+                      type="password"
                       placeholder="CVV"
+                      value={card.cvv}
+                      onChange={(e) => setCard({ ...card, cvv: e.target.value.replace(/\D/g, "").slice(0, 3) })}
                       className="w-full h-12 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-4 text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
                   </div>
                 </div>
+                <TestCardSelector onSelect={(c) => setCard({ ...card, ...c })} />
               </div>
             )}
 
-            {/* Slip Upload Field */}
             {paymentMethod === "PROMPTPAY" && (
               <div className="space-y-4">
                 <label className="block text-xs font-black text-rose-500 uppercase tracking-widest ml-2">
@@ -607,7 +862,8 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
           type="button"
           onClick={handleConfirm}
           disabled={
-            isSubmitting || (paymentMethod === "PROMPTPAY" && !slipPreview)
+            !!(isSubmitting ||
+            (paymentMethod === "PROMPTPAY" && qrCodeUrl && !slipFile))
           }
           className="group relative px-16 py-6 bg-[#10B981] text-white rounded-[2rem] font-black text-xl uppercase tracking-widest shadow-2xl shadow-emerald-500/30 hover:bg-[#059669] transition-all active:scale-[0.98] disabled:opacity-50 overflow-hidden"
         >
@@ -616,7 +872,7 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
               ? "กำลังจอง..."
               : paymentMethod === "CREDIT"
                 ? "ชำระเงินและจองทัวร์"
-                : "ยืนยันการเเจ้งชำระเงิน"}
+                : qrCodeUrl ? "แจ้งชำระเงินแล้ว" : "ยืนยันการจองและแสดง QR"}
             {!isSubmitting && (
               <ChevronRight
                 size={22}

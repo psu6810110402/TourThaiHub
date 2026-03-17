@@ -4,13 +4,13 @@ import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authApi } from "@/lib/api";
 import { useAuthStore } from "@/stores/authStore";
-import { User, Phone, Loader2, ArrowRight } from "lucide-react";
+import { User, Loader2, ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function CompleteProfileForm() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [phone, setPhone] = useState("");
+
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -47,8 +47,7 @@ export default function CompleteProfileForm() {
       const response = await authApi.completeProfile(
         { 
           firstName: firstName.trim(),
-          lastName: lastName.trim(), 
-          phone: phone.trim() 
+          lastName: lastName.trim(),
         }, 
         regToken
       );
@@ -85,7 +84,7 @@ export default function CompleteProfileForm() {
           ยินดีต้อนรับสู่ TourThaiHub!
         </h2>
         <p className="text-xs text-slate-500 font-medium px-4">
-          อีกเพียงก้าวเดียว! กรุณาระบุเบอร์โทรศัพท์เพื่อเริ่มใช้งานระบบครับ
+          อีกเพียงก้าวเดียว! กรุณากรอกชื่อ-นามสกุลเพื่อเริ่มใช้งานระบบครับ
         </p>
       </motion.div>
 
@@ -144,28 +143,7 @@ export default function CompleteProfileForm() {
             </motion.div>
           </div>
 
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-          >
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              เบอร์โทรศัพท์
-            </label>
-            <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <Phone className="h-4 w-4 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
-              </div>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="block w-full pl-9 pr-3 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-sm bg-slate-50/50 focus:bg-white text-slate-900 placeholder:text-slate-400"
-                placeholder="0812345678"
-                required
-              />
-            </div>
-          </motion.div>
+
         </div>
 
         <motion.button

@@ -8,17 +8,28 @@ export default defineConfig({
   },
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: 0,
-  workers: 1,
-  reporter: 'html',
+  retries: process.env.CI ? 2 : 0,
+  workers: process.env.CI ? 1 : undefined,
+  reporter: [
+    ['html'],
+    ['list'],
+  ],
   use: {
     baseURL: 'http://localhost:3010',
     trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
   },
   projects: [
     {
-      name: 'chromium',
+      name: 'integration',
+      testDir: './test/integration',
       use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'e2e',
+      testDir: './test/e2e',
+      use: { ...devices['Desktop Chrome'] },
+      dependencies: ['integration'],
     },
   ],
   webServer: {

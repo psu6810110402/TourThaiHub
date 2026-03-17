@@ -264,54 +264,66 @@ export class AdminService {
     };
   }
 
-  // ── Schedule Attendee Details (Paginated, กัน N+1) ──────────
-  async getScheduleAttendees(scheduleId: string, page = 1, limit = 10) {
+  // ── Schedule Attendee Details (Flattened for Roster) ──────────
+  async getScheduleAttendees(scheduleId: string, page = 1, limit = 20) {
     const skip = (page - 1) * limit;
 
-    const [data, total] = await Promise.all([
-      this.prisma.booking.findMany({
+    const [attendees, total] = await Promise.all([
+      this.prisma.bookingAttendee.findMany({
         where: {
-          scheduleId,
-          status: { not: 'CANCELLED' },
+          booking: {
+            scheduleId,
+            status: { not: 'CANCELLED' },
+          },
         },
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
-        select: {
-          id: true,
-          bookingCode: true,
-          contactName: true,
-          contactPhone: true,
-          contactEmail: true,
-          totalPeople: true,
-          netPrice: true,
-          status: true,
-          paymentStatus: true,
-          bookedAt: true,
-          attendees: {
+        include: {
+          booking: {
             select: {
               id: true,
-              firstName: true,
-              lastName: true,
-              gender: true,
-              dateOfBirth: true,
-              allergy: {
-                select: { id: true, name: true },
-              },
+              bookingCode: true,
+              contactName: true,
+              contactPhone: true,
+              paymentStatus: true,
+              netPrice: true,
             },
+          },
+          allergy: {
+            select: { id: true, name: true },
           },
         },
       }),
-      this.prisma.booking.count({
+      this.prisma.bookingAttendee.count({
         where: {
-          scheduleId,
-          status: { not: 'CANCELLED' },
+          booking: {
+            scheduleId,
+            status: { not: 'CANCELLED' },
+          },
         },
       }),
     ]);
 
+    // Flatten and serialize Decimals as strings
+    const flattenedData = attendees.map((att) => ({
+      id: att.id,
+      firstName: att.firstName,
+      lastName: att.lastName,
+      gender: att.gender,
+      dateOfBirth: att.dateOfBirth,
+      allergy: att.allergy?.name || null,
+      bookingId: att.booking.id,
+      bookingCode: att.booking.bookingCode,
+      contactName: att.booking.contactName,
+      contactPhone: att.booking.contactPhone,
+      paymentStatus: att.booking.paymentStatus,
+      netPrice: att.booking.netPrice?.toString() || '0',
+      createdAt: att.createdAt,
+    }));
+
     return {
-      data,
+      data: flattenedData,
       meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     };
   }

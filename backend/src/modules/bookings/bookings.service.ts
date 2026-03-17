@@ -9,7 +9,7 @@ import {
 
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
-import { RejectBookingDto } from './dto/update-booking.dto';
+import { RejectBookingDto, RequestRefundDto } from './dto/update-booking.dto';
 import { Prisma, BookingStatus, PaymentStatus, ScheduleStatus } from '@prisma/client';
 
 import { InjectQueue } from '@nestjs/bullmq';
@@ -121,14 +121,21 @@ export class BookingsService {
               );
             }
 
+            // S5: Count payable people (Exclude infants if their first name contains '[เด็กทารก]')
+            const payablePeople = attendees.filter(a => !a.firstName.includes('[เด็กทารก]')).length;
+            
+            // Allow totalPeople to be passed as the number of payable people OR total including infants.
+            // But for seats and pricing, we strictly use payablePeople.
+            const totalPayablePeople = payablePeople > 0 ? payablePeople : totalPeople;
+
             // ── S6: Atomic Seat Reservation ──
             const seatResult = await tx.tourSchedule.updateMany({
               where: {
                 id: scheduleId,
-                bookedSeats: { lte: schedule.maxSeats - totalPeople },
+                bookedSeats: { lte: schedule.maxSeats - totalPayablePeople },
               },
               data: {
-                bookedSeats: { increment: totalPeople },
+                bookedSeats: { increment: totalPayablePeople },
                 version: { increment: 1 },
               },
             });
@@ -143,7 +150,7 @@ export class BookingsService {
             // ── S1: Server-side Price Calculation (Decimal-safe) ──
             // Use schedule-specific price if available, otherwise fall back to tour price
             const pricePerPerson: Decimal = schedule.price ?? schedule.tour.price;
-            const totalPrice: Decimal = pricePerPerson.mul(totalPeople).toDecimalPlaces(2);
+            const totalPrice: Decimal = pricePerPerson.mul(totalPayablePeople).toDecimalPlaces(2);
 
             // ── Apply Promotion (if provided) ──
             let discountAmount = new Decimal(0);
@@ -481,7 +488,72 @@ export class BookingsService {
     return result;
   }
 
-  // ─── Customer Cancel ───
+  // ── Customer: Request Refund ──
+  async requestRefund(id: string, dto: RequestRefundDto, userId: string) {
+    const { reason } = dto;
+    
+    return await this.withRetry(() =>
+      this.prisma.$transaction(async (tx) => {
+        const booking = await tx.booking.findUnique({
+          where: { id },
+          include: { user: true }
+        });
+
+        if (!booking) throw new NotFoundException('ไม่พบรายการจอง');
+        
+        // Owner check
+        if (booking.userId !== userId) {
+          throw new BadRequestException('คุณไม่มีสิทธิ์ทำรายการนี้');
+        }
+
+        // Status check: Only PAID (CONFIRMED) or COMPLETED bookings can request refund
+        // Note: For PENDING/UNPAID, they should simply CANCEL.
+        if (!['CONFIRMED', 'COMPLETED'].includes(booking.status)) {
+          throw new BadRequestException('ไม่สามารถขอคืนเงินได้ในสถานะนี้ (ต้องเป็นรายการที่ชำระเงินแล้ว)');
+        }
+
+        const updatedBooking = await tx.booking.update({
+          where: { id, version: booking.version },
+          data: {
+            status: 'REFUND_REQUESTED',
+            version: { increment: 1 }
+          }
+        });
+
+        await tx.bookingStatusHistory.create({
+          data: {
+            bookingId: id,
+            status: 'REFUND_REQUESTED',
+            changedBy: userId,
+            note: `User requested refund. Reason: ${reason}`
+          }
+        });
+
+        // Notify Admin via Telegram (if queue available)
+        try {
+          await this.telegramQueue.add('send-notification', {
+            type: 'REFUND_REQUESTED',
+            entityId: id,
+            entityType: 'BOOKING',
+            data: {
+              bookingCode: booking.bookingCode,
+              userName: `${booking.user.firstName} ${booking.user.lastName || ''}`,
+              reason,
+              amount: booking.netPrice,
+              currency: booking.currency,
+            },
+            triggerSource: 'API',
+          });
+        } catch (err) {
+          this.logger.error('Failed to queue refund notification', err);
+        }
+
+        return updatedBooking;
+      })
+    );
+  }
+
+  // ── Customer: Cancel Booking ──
   async customerCancel(id: string, userId: string): Promise<void> {
     // 1. Verify ownership & status
     const booking = await this.prisma.booking.findUnique({
@@ -1078,7 +1150,12 @@ export class BookingsService {
               tour: { select: { id: true, name: true } }
             }
           },
-          promotion: { select: { id: true, code: true } }
+          promotion: { select: { id: true, code: true } },
+          payments: {
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+            select: { method: true },
+          },
         },
       }),
     ]);

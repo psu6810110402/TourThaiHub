@@ -15,6 +15,7 @@ export default function ProtectedLayout({
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const hydrate = useAuthStore((state) => state.hydrate);
   const user = useAuthStore((state) => state.user);
+  const isHydrating = useAuthStore((state) => state.isHydrating);
   const router = useRouter();
 
   // ── Auth Hydration — ตรวจสอบ cookie ตอนเปิดแอป ──
@@ -23,14 +24,14 @@ export default function ProtectedLayout({
   }, [hydrate]);
 
   useEffect(() => {
+    if (isHydrating) return;
+
     if (!isAuthenticated) {
       router.push("/login");
-    } else if (user?.status === "INCOMPLETE") {
-      router.push("/complete-profile");
     }
-  }, [isAuthenticated, user, router]);
+  }, [isAuthenticated, user, router, isHydrating]);
 
-  if (!isAuthenticated || user?.status === "INCOMPLETE") return null;
+  if (isHydrating || !isAuthenticated) return null;
 
   return (
     <>
