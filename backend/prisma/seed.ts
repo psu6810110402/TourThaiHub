@@ -1,4 +1,5 @@
-import * as bcrypt from 'bcrypt';
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const bcrypt = require('bcrypt');
 import { PrismaClient, TourType, ThaiProvince, ThaiRegion, TourCategory, ScheduleStatus, BookingStatus, PaymentStatus, ContactStatus } from '@prisma/client';
 import { Queue } from 'bullmq';
 
