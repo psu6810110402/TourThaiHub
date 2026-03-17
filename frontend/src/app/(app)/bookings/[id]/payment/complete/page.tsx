@@ -11,7 +11,7 @@ export default function PaymentCompletePage() {
   const router = useRouter();
   const bookingId = params.id as string;
 
-  const [status, setStatus] = useState<"loading" | "success" | "failed" | "session-expired">("loading");
+  const [status, setStatus] = useState<"loading" | "success" | "failed" | "session-expired" | "pending">("loading");
   const [bookingData, setBookingData] = useState<any>(null);
   const [stillWaitingMessage, setStillWaitingMessage] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -36,7 +36,8 @@ export default function PaymentCompletePage() {
         // 2. Poll/Check booking status from backend
         // We give the webhook some time to process
         let attempts = 0;
-        const maxAttempts = 20;
+        const maxAttempts = 5; // ลดจำนวนครั้งเป็น 5 ครั้ง เพื่อไม่ให้เซิร์ฟเวอร์โหลดหนัก
+        let currentPaymentStatus = "";
         
         const checkStatus = async () => {
           try {
@@ -46,6 +47,7 @@ export default function PaymentCompletePage() {
             if (attempts < 2) await new Promise(r => setTimeout(r, 1000));
 
             const res = await api.get(`/bookings/${bookingId}`);
+            currentPaymentStatus = res.data.paymentStatus;
             console.log(`[Verify] API Response:`, {
               status: res.status,
               paymentStatus: res.data.paymentStatus,
@@ -83,13 +85,8 @@ export default function PaymentCompletePage() {
            const done = await checkStatus();
            attempts++;
            
-           // If we've been waiting for a while, we might want to update the UI message
-           // (Note: UI currently doesn't have a state for 'delayed', 
-           // but we can add a log or just let the loader keep spinning)
-           if (attempts > 5 && attempts < maxAttempts) { // After 5 attempts (15 seconds), before max attempts
+           if (attempts > 2 && attempts < maxAttempts) {
              setStillWaitingMessage("ยังคงตรวจสอบสถานะการชำระเงิน... อาจใช้เวลาสักครู่");
-           } else if (attempts >= maxAttempts) {
-             setStillWaitingMessage("การตรวจสอบใช้เวลานานกว่าปกติ กรุณาตรวจสอบรายการจองของคุณในภายหลัง");
            } else {
              setStillWaitingMessage(null); // Clear message if status changes or attempts reset
            }
@@ -98,11 +95,15 @@ export default function PaymentCompletePage() {
              clearInterval(interval);
              if (!done) {
                console.error(`[Verify] ⌛ Polling timed out after ${maxAttempts} attempts`);
-               setStatus("failed");
+               if (currentPaymentStatus === "PENDING_VERIFICATION" || currentPaymentStatus === "PENDING") {
+                 setStatus("pending");
+               } else {
+                 setStatus("failed");
+               }
                setStillWaitingMessage(null);
              }
            }
-        }, 3000); // 3s * 20 = 60s total
+        }, 5000); // เช็คทุกๆ 5 วินาทีแทน เพื่อเซฟเซิร์ฟเวอร์
 
       } catch (error) {
         console.error("Verification failed", error);
@@ -264,6 +265,41 @@ export default function PaymentCompletePage() {
                 className="w-full py-5 bg-[#1E293B] text-white rounded-2xl font-black uppercase tracking-widest hover:bg-slate-800 transition-all shadow-xl shadow-slate-900/20"
               >
                 เข้าสู่ระบบใหม่
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {status === "pending" && (
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.9 }} 
+            animate={{ opacity: 1, scale: 1 }}
+            className="space-y-6"
+          >
+            <div className="w-24 h-24 bg-amber-500 text-white rounded-[2.5rem] flex items-center justify-center mx-auto shadow-2xl shadow-amber-500/30">
+              <Loader2 size={48} className="animate-spin" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-3xl font-black text-[#1E293B]">ส่งให้แอดมินตรวจสอบ</h1>
+              <p className="text-amber-600 font-bold">เนื่องจากการตรวจสอบอัตโนมัติล่าช้า ระบบได้ส่งเรื่องให้แอดมินตรวจสอบยอดเงินของคุณแทน</p>
+            </div>
+            
+            <p className="text-slate-500 text-sm">
+              เมื่อตรวจสอบสำเร็จ (ใช้เวลาไม่นาน) สถานะในรายการจองของคุณจะกลายเป็น "ชำระเงินแล้ว" โดยอัตโนมัติ
+            </p>
+
+            <div className="flex flex-col gap-3 pt-4">
+              <button
+                onClick={() => router.push("/bookings")}
+                className="w-full py-5 bg-[#1E293B] text-white rounded-2xl font-black uppercase tracking-widest hover:bg-slate-800 transition-all shadow-xl shadow-slate-900/20"
+              >
+                ดูรายการจองของฉัน
+              </button>
+              <button
+                onClick={() => router.push("/")}
+                className="w-full py-5 bg-white text-slate-600 border-2 border-slate-200 rounded-2xl font-black uppercase tracking-widest hover:bg-slate-50 transition-all"
+              >
+                กลับไปหน้าหลัก
               </button>
             </div>
           </motion.div>

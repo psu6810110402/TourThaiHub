@@ -46,8 +46,8 @@ const SummaryBlock = ({
   onEdit?: () => void;
   children: React.ReactNode;
 }) => (
-  <div className="bg-[#F8FAFC] rounded-[2.5rem] border border-[#E2E8F0] overflow-hidden group hover:border-emerald-200 transition-colors shadow-sm">
-    <div className="px-8 py-5 flex justify-between items-center bg-[#F1F5F9]/50 transition-colors group-hover:bg-emerald-50/50">
+  <div className="bg-[#F8FAFC] rounded-2xl md:rounded-[2.5rem] border border-[#E2E8F0] overflow-hidden group hover:border-emerald-200 transition-colors shadow-sm">
+    <div className="px-5 md:px-8 py-4 md:py-5 flex justify-between items-center bg-[#F1F5F9]/50 transition-colors group-hover:bg-emerald-50/50">
       <h3 className="text-sm font-black text-[#475569] uppercase tracking-widest">
         {title}
       </h3>
@@ -61,7 +61,7 @@ const SummaryBlock = ({
         </button>
       )}
     </div>
-    <div className="p-8">{children}</div>
+    <div className="p-5 md:p-8">{children}</div>
   </div>
 );
 
@@ -568,8 +568,8 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
         </SummaryBlock>
 
         <SummaryBlock title="ทัวร์ที่เลือก" onEdit={() => setStep(2)}>
-          <div className="flex gap-6">
-            <div className="w-24 h-24 bg-slate-200 rounded-2xl flex items-center justify-center text-[#94A3B8] font-black text-xs shrink-0 border-2 border-white shadow-sm overflow-hidden">
+          <div className="flex flex-col sm:flex-row gap-4 md:gap-6">
+            <div className="w-full sm:w-24 h-48 sm:h-24 bg-slate-200 rounded-2xl flex items-center justify-center text-[#94A3B8] font-black text-xs shrink-0 border-2 border-white shadow-sm overflow-hidden">
               <img
                 src={getImageUrl(tour.images || tour.image)}
                 alt={tour.name}
@@ -607,8 +607,8 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
         </SummaryBlock>
 
         <SummaryBlock title="เลือกช่องทางการชำระเงิน">
-          <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-2 gap-4">
+          <div className="flex flex-col gap-4 md:gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {paymentMethods.map((method) => (
                 <button
                   key={method.id}
@@ -636,8 +636,8 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
             </div>
 
             {paymentMethod === "PROMPTPAY" && (
-              <div className="bg-white rounded-[2.5rem] border-2 border-slate-100 overflow-hidden shadow-sm">
-                <div className="bg-[#1E293B] p-6 text-center text-white relative">
+              <div className="bg-white rounded-2xl md:rounded-[2.5rem] border-2 border-slate-100 overflow-hidden shadow-sm">
+                <div className="bg-[#1E293B] p-4 md:p-6 text-center text-white relative">
                    <div className="absolute top-0 right-0 p-4 opacity-10">
                       <ScanQrCode size={80} />
                    </div>
@@ -651,10 +651,10 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
                    </p>
                 </div>
 
-                <div className="p-10 flex flex-col items-center gap-8">
+                <div className="p-5 md:p-10 flex flex-col items-center gap-6 md:gap-8">
                   <div className="relative group">
-                    <div className="absolute -inset-4 bg-emerald-500/5 rounded-[2.5rem] blur-2xl group-hover:bg-emerald-500/10 transition-all duration-700" />
-                    <div className="w-64 h-64 bg-white rounded-3xl overflow-hidden border-4 border-white shadow-2xl flex items-center justify-center relative z-10">
+                    <div className="absolute -inset-4 bg-emerald-500/5 rounded-2xl md:rounded-[2.5rem] blur-2xl group-hover:bg-emerald-500/10 transition-all duration-700" />
+                    <div className="w-56 h-56 md:w-64 md:h-64 bg-white rounded-2xl md:rounded-3xl overflow-hidden border-4 border-white shadow-2xl flex items-center justify-center relative z-10">
                       <img
                         src={qrCodeUrl || "https://placehold.co/400x400/f8fafc/334155?text=PROMPTPAY+QR"}
                         alt="Scan to pay via PromptPay"
@@ -721,7 +721,7 @@ export const Step3Confirmation = ({ tour }: { tour: any }) => {
             )}
 
             {paymentMethod === "CREDIT" && (
-              <div className="bg-white p-8 rounded-3xl border-2 border-[#F1F5F9] space-y-4">
+              <div className="bg-white p-5 md:p-8 rounded-2xl md:rounded-3xl border-2 border-[#F1F5F9] space-y-4">
                 <p className="text-xs font-black text-[#64748B] uppercase tracking-widest mb-2">
                   ข้อมูลบัตรเครดิต
                 </p>
