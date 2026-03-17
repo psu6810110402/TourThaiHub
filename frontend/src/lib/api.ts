@@ -23,10 +23,14 @@ api.interceptors.response.use(
     }
 
     if (error.response?.status === 401) {
-      // Avoid using store directly on server if possible, but keep current logic
+      // Only redirect if NOT already on login/register page to prevent loops
       if (typeof window !== 'undefined') {
-        useAuthStore.getState().logout();
-        window.location.href = '/login';
+        const currentPath = window.location.pathname;
+        if (currentPath !== '/login' && currentPath !== '/register') {
+          // Clear local auth state without calling the guarded logout API
+          useAuthStore.setState({ user: null, isAuthenticated: false });
+          window.location.href = '/login';
+        }
       }
     }
     return Promise.reject(error);

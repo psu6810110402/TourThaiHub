@@ -21,14 +21,20 @@ export function PriceRangeSlider({
   onValueChange,
   className,
 }: PriceRangeSliderProps) {
-  const [localValue, setLocalValue] = React.useState<number[]>(value);
+  const [localValue, setLocalValue] = React.useState<number[]>(() => {
+    if (value && !isNaN(value[0]) && !isNaN(value[1])) return value;
+    return [min || 0, max || 100000];
+  });
 
   // Sync internal state with external value (e.g., on reset)
   React.useEffect(() => {
-    setLocalValue(value);
-  }, [value]);
+    if (value && !isNaN(value[0]) && !isNaN(value[1])) {
+      setLocalValue(value);
+    }
+  }, [value[0], value[1]]);
 
   const handleValueChange = (newVal: number[]) => {
+    if (!newVal || isNaN(newVal[0]) || isNaN(newVal[1])) return;
     setLocalValue(newVal);
     onValueChange(newVal as [number, number]);
   };
@@ -47,11 +53,11 @@ export function PriceRangeSlider({
           <SliderPrimitive.Range className="absolute bg-[#00A99D] rounded-full h-full" />
         </SliderPrimitive.Track>
         <SliderPrimitive.Thumb
-          className="block w-5 h-5 bg-white border-2 border-[#00A99D] shadow-lg rounded-full hover:scale-110 focus:outline-none transition-transform cursor-grab active:cursor-grabbing"
+          className="block w-5 h-5 bg-white border-2 border-[#00A99D] shadow-lg rounded-full hover:scale-110 focus:outline-none cursor-grab active:cursor-grabbing"
           aria-label="Minimum price"
         />
         <SliderPrimitive.Thumb
-          className="block w-5 h-5 bg-white border-2 border-[#00A99D] shadow-lg rounded-full hover:scale-110 focus:outline-none transition-transform cursor-grab active:cursor-grabbing"
+          className="block w-5 h-5 bg-white border-2 border-[#00A99D] shadow-lg rounded-full hover:scale-110 focus:outline-none cursor-grab active:cursor-grabbing"
           aria-label="Maximum price"
         />
       </SliderPrimitive.Root>

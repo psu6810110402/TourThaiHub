@@ -48,7 +48,13 @@ export default function ToursPage() {
     let minPrice = Infinity;
     let maxPrice = -Infinity;
 
+    console.log("allTours:", allTours);
+    console.log("min/max prices raw:", allTours.map(t => t.price));
+    
     allTours.forEach(tour => {
+      // Convert price to number once safely
+      const price = typeof tour.price === 'number' ? tour.price : Number(tour.price);
+      
       // Region counts
       if (tour.region) {
         counts.regions[tour.region] = (counts.regions[tour.region] || 0) + 1;
@@ -62,14 +68,17 @@ export default function ToursPage() {
         counts.types[tour.type] = (counts.types[tour.type] || 0) + 1;
       }
       // Price bounds
-      if (tour.price < minPrice) minPrice = tour.price;
-      if (tour.price > maxPrice) maxPrice = tour.price;
+      if (!isNaN(price)) {
+        if (price < minPrice) minPrice = price;
+        if (price > maxPrice) maxPrice = price;
+      }
     });
 
     // Default bounds if no tours
     if (minPrice === Infinity) minPrice = 0;
     if (maxPrice === -Infinity) maxPrice = 100000;
 
+    console.log("Calculated stats:", { counts, priceBounds: [minPrice, maxPrice] });
     return { counts, priceBounds: [minPrice, maxPrice] as [number, number] };
   }, [allTours]);
 
@@ -99,9 +108,14 @@ export default function ToursPage() {
       result = result.filter((t) => (t.averageRating || 0) >= filters.rating);
     }
 
-    // price
-    if (filters.minPrice > stats.priceBounds[0] || filters.maxPrice < stats.priceBounds[1]) {
-      result = result.filter(t => t.price >= filters.minPrice && t.price <= filters.maxPrice);
+    // price - filter if user changed from total bounds or if explicitly set
+    const pMin = Number(filters.minPrice);
+    const pMax = Number(filters.maxPrice);
+    if (!isNaN(pMin) && !isNaN(pMax)) {
+      result = result.filter(t => {
+        const p = Number(t.price);
+        return p >= pMin && p <= pMax;
+      });
     }
 
     // sort
