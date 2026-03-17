@@ -294,7 +294,7 @@ export default function AdminBookingsPage() {
       </motion.div>
 
       {/* Filters */}
-      <motion.div variants={itemVariants} className="bg-white p-4 md:p-6 rounded-3xl md:rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row gap-4 items-center z-20 relative">
+      <motion.div variants={itemVariants} className="bg-white p-3 md:p-6 rounded-2xl md:rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row gap-3 md:gap-4 items-center z-20 relative">
         <div className="relative flex-1 w-full group">
           <Search className="w-4 h-4 md:w-5 md:h-5 absolute left-4 md:left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
           <input
@@ -345,7 +345,7 @@ export default function AdminBookingsPage() {
       </motion.div>
 
       {/* Table & Card Container */}
-      <motion.div variants={itemVariants} className="bg-white rounded-3xl md:rounded-[2.5rem] shadow-[0_4px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden">
+      <motion.div variants={itemVariants} className="bg-white rounded-2xl md:rounded-[2.5rem] shadow-[0_4px_40px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden">
         {/* Desktop Table */}
         <div className="hidden md:block overflow-x-auto min-h-[500px]">
           <table className="w-full text-sm text-left whitespace-nowrap">
@@ -535,18 +535,18 @@ export default function AdminBookingsPage() {
           ) : (
             <div className="flex flex-col">
               {data?.data?.map((booking: any) => (
-                <div key={booking.id} className="p-3.5 space-y-3 hover:bg-slate-50/50 transition-colors">
-                  <div className="flex justify-between items-start">
-                    <div className="flex flex-col">
-                      <span className="text-[9px] font-black text-teal-600 mb-0.5 tracking-wider uppercase bg-teal-50 px-1.5 py-0.5 rounded w-fit">
+                <div key={booking.id} className="p-3 md:p-4 space-y-2.5 hover:bg-slate-50/50 transition-colors">
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <span className="text-[8px] font-black text-teal-600 mb-0.5 tracking-wider uppercase bg-teal-50 px-1.5 py-0.5 rounded w-fit shrink-0">
                         #{booking.bookingCode}
                       </span>
-                      <span className="font-bold text-slate-900 text-[15px] leading-tight">
+                      <span className="font-bold text-slate-900 text-[13px] md:text-sm leading-tight truncate">
                         {booking.user?.firstName && booking.user?.lastName
                           ? `${booking.user.firstName} ${booking.user.lastName}`
                           : booking.contactName || "ไม่ระบุชื่อ"}
                       </span>
-                      <span className="text-[10px] font-medium text-slate-400">
+                      <span className="text-[9px] md:text-[10px] font-medium text-slate-400 truncate">
                         {booking.user?.email || booking.contactEmail}
                       </span>
                     </div>
@@ -555,7 +555,7 @@ export default function AdminBookingsPage() {
                         setSelectedBooking(booking);
                         setModalType("DETAILS");
                       }}
-                      className={`px-2 py-1 rounded-md text-[8px] font-black uppercase tracking-wider border border-white/20 ${statusColors[booking.status]}`}
+                      className={`px-2 py-1 shrink-0 rounded-md text-[8px] font-black uppercase tracking-wider border border-white/20 ${statusColors[booking.status]}`}
                     >
                       {statusLabels[booking.status]}
                     </button>

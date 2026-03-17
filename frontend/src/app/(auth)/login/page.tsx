@@ -5,6 +5,7 @@ import Link from "next/link";
 import LoginForm from "@/components/features/auth/LoginForm";
 import { ArrowLeft } from "lucide-react";
 import { motion } from "framer-motion";
+import { Suspense } from "react";
 
 const Login: React.FC = () => {
   return (
@@ -77,7 +78,9 @@ const Login: React.FC = () => {
         <div className="absolute bottom-[-10%] left-[-5%] w-96 h-96 bg-blue-400/10 blur-[100px] rounded-full pointer-events-none"></div>
 
         <div className="w-full max-w-md relative z-10">
-          <LoginForm />
+          <Suspense fallback={<div className="flex justify-center p-8"><span className="animate-pulse text-teal-600 font-bold">กำลังโหลด...</span></div>}>
+            <LoginForm />
+          </Suspense>
         </div>
       </div>
     </div>

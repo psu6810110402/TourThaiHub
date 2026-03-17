@@ -122,7 +122,7 @@ export const Step1Contact = () => {
             <div className="w-2 h-8 bg-emerald-500 rounded-full" />
             ข้อมูลผู้ติดต่อหลัก
           </h2>
-          <div className="grid md:grid-cols-12 gap-6 bg-[#F8FAFC] p-8 border border-[#E2E8F0] rounded-[2rem]">
+          <div className="grid md:grid-cols-12 gap-4 md:gap-6 bg-[#F8FAFC] p-5 md:p-8 border border-[#E2E8F0] rounded-2xl md:rounded-[2rem]">
             {/* Title */}
             <div className="space-y-2 col-span-12 md:col-span-3">
               <label className="flex items-center gap-2 text-xs font-bold text-[#64748B] ml-1 uppercase tracking-widest">
@@ -208,9 +208,9 @@ export const Step1Contact = () => {
               const label = currentType === "INFANT" ? "เด็กทารก (0-2 ปี)" : currentType === "CHILD" ? "เด็ก (2-11 ปี)" : "ผู้ใหญ่";
 
               return (
-                <div key={field.id} className="bg-white rounded-[2rem] border-2 border-[#E2E8F0] overflow-hidden shadow-sm hover:border-[#10B981] transition-colors relative">
-                  <div className="bg-[#F8FAFC] px-8 py-5 flex justify-between items-center border-b border-[#E2E8F0]">
-                    <div className="flex items-center gap-3">
+                <div key={field.id} className="bg-white rounded-2xl md:rounded-[2rem] border-2 border-[#E2E8F0] overflow-hidden shadow-sm hover:border-[#10B981] transition-colors relative">
+                  <div className="bg-[#F8FAFC] px-5 md:px-8 py-4 md:py-5 flex justify-between items-center border-b border-[#E2E8F0]">
+                    <div className="flex items-center gap-2 md:gap-3">
                       <span className="text-2xl">{emoji}</span>
                       <span className="text-sm font-black text-[#1E293B] tracking-wide">ผู้เดินทางคนที่ {index + 1} ({label})</span>
                     </div>
@@ -226,7 +226,7 @@ export const Step1Contact = () => {
                     )}
                   </div>
 
-                  <div className="p-8 grid md:grid-cols-12 gap-6">
+                  <div className="p-5 md:p-8 grid md:grid-cols-12 gap-4 md:gap-6">
                     {/* Hidden Type Input */}
                     <input type="hidden" {...register(`attendees.${index}.type`)} />
 
@@ -301,8 +301,8 @@ export const Step1Contact = () => {
         </div>
 
         {/* Add Passenger Controls */}
-        <div className="bg-[#F8FAFC] p-6 rounded-[2rem] flex flex-wrap gap-4 items-center justify-center border border-[#E2E8F0]">
-          <span className="text-xs font-black text-[#94A3B8] uppercase tracking-[0.2em] mr-2">เพิ่มผู้เดินทาง:</span>
+        <div className="bg-[#F8FAFC] p-4 md:p-6 rounded-2xl md:rounded-[2rem] flex flex-wrap gap-2 md:gap-4 items-center justify-center border border-[#E2E8F0]">
+          <span className="text-xs font-black text-[#94A3B8] uppercase tracking-[0.2em] mr-0 md:mr-2 w-full text-center md:w-auto">เพิ่มผู้เดินทาง:</span>
           <button
             type="button"
             onClick={() => handleAddPassenger("ADULT")}
@@ -338,7 +338,7 @@ export const Step1Contact = () => {
       <div className="flex justify-end items-center pt-10 border-t border-[#F1F5F9]">
         <button
           type="submit"
-          className="flex items-center gap-3 px-12 py-5 bg-[#10B981] text-white rounded-2xl font-black text-lg uppercase tracking-widest hover:bg-[#059669] transition-all shadow-xl shadow-emerald-500/20 group"
+          className="flex items-center justify-center gap-3 px-12 py-4 md:py-5 bg-[#10B981] text-white rounded-2xl font-black text-lg uppercase tracking-widest hover:bg-[#059669] transition-all shadow-xl shadow-emerald-500/20 group w-full md:w-auto"
         >
           ถัดไป
           <ChevronRight size={20} className="group-hover:translate-x-1 transition-transform" />
