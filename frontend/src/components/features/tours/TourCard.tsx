@@ -33,17 +33,54 @@ export interface Tour {
 }
 
 interface TourCardProps {
-  tour: Tour;
+  tour?: Tour;
+  isLoading?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
 }
 
-export function TourCard({ tour }: TourCardProps) {
+export function TourCard({ tour, isLoading, isError, onRetry }: TourCardProps) {
   const [imgSrc, setImgSrc] = useState<string>(() => {
     const defaultUrl = "https://images.unsplash.com/photo-1537953391147-f459c0ec2ad1";
-    const parsed = getImageUrl(tour.images);
+    const parsed = tour ? getImageUrl(tour.images) : null;
     return parsed && parsed !== "" && parsed !== "https://images.unsplash.com/photo-1501179691627-eeaa65ea017c"
       ? parsed
       : defaultUrl;
   });
+
+  if (isLoading) {
+    return (
+      <div className="group bg-white rounded-[2.5rem] p-4 border border-gray-100 shadow-sm h-full flex flex-col min-h-[300px] animate-pulse">
+        <div className="w-full h-44 bg-slate-200 rounded-[2rem] mb-4"></div>
+        <div className="px-2 flex flex-col flex-1">
+          <div className="w-3/4 h-6 bg-slate-200 rounded-md mb-3"></div>
+          <div className="w-1/2 h-4 bg-slate-200 rounded-md mb-4"></div>
+          <div className="mt-auto space-y-2">
+            <div className="w-full h-4 bg-slate-200 rounded-md"></div>
+            <div className="w-2/3 h-4 bg-slate-200 rounded-md"></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="group bg-rose-50 rounded-[2.5rem] p-4 border border-rose-100 shadow-sm h-full flex flex-col items-center justify-center min-h-[300px] text-center space-y-4">
+        <div className="w-16 h-16 bg-rose-100 text-rose-500 rounded-full flex items-center justify-center mb-2">
+          <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        </div>
+        <p className="text-sm font-bold text-rose-600">เกิดข้อผิดพลาดในการโหลดข้อมูลทัวร์</p>
+        {onRetry && (
+          <button onClick={onRetry} className="px-6 py-2 bg-rose-500 text-white text-xs font-black rounded-full hover:bg-rose-600 transition-colors shadow-sm active:scale-95">
+            ลองใหม่
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  if (!tour) return null;
 
   const rating = tour.averageRating || 0;
   const reviewCount = tour.reviewCount || 0;

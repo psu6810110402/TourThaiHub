@@ -13,6 +13,8 @@ files.txt
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+/test/booking-flow-ui.spec.ts
+/frontend/src/app/(public)/test-ui/
 MASTER_IMPLEMENTATION_PLAN_TH.md
 tmp-check-db.js
 tmp-check-db.ts

@@ -41,8 +41,9 @@ export default async function TourDetailPage({
         <TourDetails tour={tour} />
       </main>
     );
-  } catch (error) {
-    console.error("Failed to fetch tour details:", error);
+  } catch (error: any) {
+    const message = error.response?.data?.message || error.message || "Unknown error";
+    console.error("Failed to fetch tour details:", message);
     return notFound();
   }
 }

@@ -68,87 +68,148 @@ export function PremiumTimePicker({
   };
 
   const ClockFace = ({ type }: { type: "hours" | "minutes" }) => {
-    const itemsOuter = type === "hours" 
-      ? [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] 
-      : [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
-    
-    // Add inner ring for 24-hour support
-    const itemsInner = type === "hours" ? [0, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] : [];
+    const r1 = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]; // AM / Normal
+    const r2 = [0, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]; // PM / 24h
     
     const h = parseInt(selectedHour);
     const m = parseInt(selectedMinute);
     
-    // Determine which ring is active
-    const isInner = type === "hours" && (h > 12 || h === 0);
-    const displayValue = type === "hours" ? (isInner ? h : h) : m;
+    // Logic for dynamic swapping: Which group is "outer"?
+    const isR2Active = h === 0 || h > 12;
     
-    const angle = ((type === "hours" ? (h % 12) : m) / (type === "hours" ? 12 : 60)) * 360;
-    const handLength = type === "hours" ? (isInner ? "25%" : "35%") : "45%";
+    // Hand angles
+    const hourAngle = ((h % 12) / 12) * 360 + (m / 60) * 30;
+    const minuteAngle = (m / 60) * 360;
+
+    // Radius constants
+    const RAD_OUTER = 110;
+    const RAD_INNER = 72;
 
     return (
-      <div className="relative w-64 h-64 bg-slate-50/50 rounded-full mx-auto flex items-center justify-center border border-slate-100 shadow-inner group">
-        {/* Clock center */}
-        <div className="absolute w-2 h-2 bg-teal-500 rounded-full z-20" />
-        
+      <div className="relative w-72 h-72 bg-white rounded-full mx-auto flex items-center justify-center border-4 border-slate-900/5 shadow-[0_20px_50px_rgba(0,0,0,0.1),inset_0_2px_15px_rgba(0,0,0,0.05)] group">
+        {/* Minute Ticks (Physical clock look) */}
+        {[...Array(60)].map((_, i) => (
+          <div 
+            key={`tick-${i}`}
+            className={`absolute w-0.5 rounded-full ${i % 5 === 0 ? "h-3 bg-slate-300" : "h-1.5 bg-slate-200"}`}
+            style={{
+              transform: `rotate(${i * 6}deg) translateY(-132px)`
+            }}
+          />
+        ))}
+
+        {/* Separator Ring */}
+        <div className="absolute w-[176px] h-[176px] border border-slate-100 rounded-full z-0" />
+
         {/* Hands */}
+        {/* Hour Hand (Thicker, Shorter) */}
         <motion.div 
-          className="absolute bottom-1/2 left-1/2 w-1 bg-teal-500 origin-bottom z-10 rounded-full"
-          style={{ height: handLength }}
-          animate={{ rotate: angle }}
-          transition={{ type: "spring", stiffness: 300, damping: 30 }}
-        >
-          <div className="absolute -top-1 left-1/2 -translate-x-1/2 w-4 h-4 bg-teal-500 rounded-full shadow-lg shadow-teal-500/30" />
-        </motion.div>
+          className={`absolute bottom-1/2 left-1/2 -translate-x-1/2 w-2 origin-bottom z-10 rounded-full transition-colors duration-300
+            ${mode === "hours" ? "bg-teal-500 shadow-[0_0_15px_rgba(20,184,166,0.3)]" : "bg-slate-300 opacity-40"}
+          `}
+          style={{ height: "30%" }}
+          animate={{ rotate: hourAngle }}
+          transition={{ type: "spring", stiffness: 150, damping: 20 }}
+        />
 
-        {/* Numbers Outer */}
-        {itemsOuter.map((num, i) => {
-          const rotation = (i * 30);
-          const active = (type === "hours" && !isInner && h === num) || 
-                         (type === "minutes" && m === num);
+        {/* Minute Hand (Thinner, Longer) */}
+        <motion.div 
+          className={`absolute bottom-1/2 left-1/2 -translate-x-1/2 w-1 origin-bottom z-10 rounded-full transition-colors duration-300
+            ${mode === "minutes" ? "bg-teal-500 shadow-[0_0_15px_rgba(20,184,166,0.3)]" : "bg-slate-300 opacity-40"}
+          `}
+          style={{ height: "42%" }}
+          animate={{ rotate: minuteAngle }}
+          transition={{ type: "spring", stiffness: 150, damping: 20 }}
+        />
+
+        {/* Center Pin */}
+        <div className="absolute w-3 h-3 bg-slate-800 rounded-full z-30 shadow-md flex items-center justify-center">
+            <div className="w-1 h-1 bg-white rounded-full opacity-50" />
+        </div>
+
+        {/* Hours Numbers */}
+        {type === "hours" && (
+          <>
+            {/* AM Range (1-12) */}
+            {r1.map((num, i) => {
+              const rotation = i * 30;
+              const radius = isR2Active ? RAD_INNER : RAD_OUTER;
+              const active = h === num;
+              
+              return (
+                <motion.button
+                  key={`r1-${num}`}
+                  type="button"
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => {
+                    handleTimeChange(num.toString(), selectedMinute, true);
+                    setMode("minutes");
+                  }}
+                  animate={{ 
+                    transform: `rotate(${rotation}deg) translateY(-${radius}px) rotate(-${rotation}deg)`,
+                    scale: active ? 1.25 : (radius === RAD_OUTER ? 1 : 0.85)
+                  }}
+                  className="absolute w-10 h-10 flex items-center justify-center rounded-full z-20 transition-colors"
+                >
+                  <span className={`font-bold transition-all duration-300 ${
+                    active ? "text-teal-600 font-black" : 
+                    (radius === RAD_OUTER ? "text-slate-800 text-base" : "text-slate-300 text-xs")
+                  }`}>
+                    {num}
+                  </span>
+                </motion.button>
+              );
+            })}
+
+            {/* PM Range (0, 13-23) */}
+            {r2.map((num, i) => {
+              const rotation = i * 30;
+              const radius = isR2Active ? RAD_OUTER : RAD_INNER;
+              const active = h === num;
+              
+              return (
+                <motion.button
+                  key={`r2-${num}`}
+                  type="button"
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => {
+                    handleTimeChange(num.toString(), selectedMinute, true);
+                    setMode("minutes");
+                  }}
+                  animate={{ 
+                    transform: `rotate(${rotation}deg) translateY(-${radius}px) rotate(-${rotation}deg)`,
+                    scale: active ? 1.25 : (radius === RAD_OUTER ? 1 : 0.8)
+                  }}
+                  className="absolute w-10 h-10 flex items-center justify-center rounded-full z-20 transition-colors"
+                >
+                  <span className={`font-bold transition-all duration-300 ${
+                    active ? "text-teal-600 font-black" : 
+                    (radius === RAD_OUTER ? "text-slate-800 text-base" : "text-slate-300 text-xs")
+                  }`}>
+                    {num.toString().padStart(2, "0")}
+                  </span>
+                </motion.button>
+              );
+            })}
+          </>
+        )}
+
+        {/* Minutes Numbers */}
+        {type === "minutes" && [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55].map((num, i) => {
+          const rotation = i * 30;
+          const active = m === num;
           
           return (
             <button
-              key={`outer-${num}`}
+              key={`min-${num}`}
               type="button"
-              onClick={() => {
-                if (type === "hours") {
-                  handleTimeChange(num.toString(), selectedMinute, true);
-                  setMode("minutes");
-                } else {
-                  handleTimeChange(selectedHour, num.toString(), true);
-                }
-              }}
-              className="absolute w-10 h-10 flex items-center justify-center rounded-full transition-all z-20"
+              onClick={() => handleTimeChange(selectedHour, num.toString(), true)}
+              className="absolute w-10 h-10 flex items-center justify-center rounded-full z-20"
               style={{
-                transform: `rotate(${rotation}deg) translateY(-102px) rotate(-${rotation}deg)`
+                transform: `rotate(${rotation}deg) translateY(-${RAD_OUTER}px) rotate(-${rotation}deg)`
               }}
             >
-              <span className={`text-[13px] font-bold transition-all ${active ? "text-teal-600 scale-125" : "text-slate-400 group-hover:text-slate-600"}`}>
-                {num.toString().padStart(2, "0")}
-              </span>
-            </button>
-          );
-        })}
-
-        {/* Numbers Inner (Hours Only) */}
-        {type === "hours" && itemsInner.map((num, i) => {
-          const rotation = (i * 30);
-          const active = isInner && h === num;
-          
-          return (
-            <button
-              key={`inner-${num}`}
-              type="button"
-              onClick={() => {
-                handleTimeChange(num.toString(), selectedMinute);
-                setMode("minutes");
-              }}
-              className="absolute w-9 h-9 flex items-center justify-center rounded-full transition-all z-20"
-              style={{
-                transform: `rotate(${rotation}deg) translateY(-70px) rotate(-${rotation}deg)`
-              }}
-            >
-              <span className={`text-[11px] font-bold transition-all ${active ? "text-teal-600 scale-125 font-black" : "text-slate-300 group-hover:text-slate-500"}`}>
+              <span className={`font-bold transition-all ${active ? "text-teal-600 scale-125 font-black text-lg" : "text-slate-600"}`}>
                 {num.toString().padStart(2, "0")}
               </span>
             </button>
@@ -268,7 +329,7 @@ export function PremiumTimePicker({
                   handleTimeChange(localH, localM, true);
                   setIsOpen(false);
                 }}
-                className="w-full py-4.5 bg-slate-900 text-white rounded-[1.5rem] text-[13px] font-bold hover:bg-teal-600 transition-all shadow-xl shadow-slate-900/10 active:scale-[0.98]"
+                className="w-full py-4.5 bg-slate-900 text-white rounded-[1.5rem] text-[13px] font-bold hover:bg-teal-600 hover:shadow-2xl hover:shadow-teal-500/20 hover:-translate-y-0.5 transition-all shadow-xl shadow-slate-900/10 active:scale-[0.98]"
               >
                 ยืนยันเวลา
               </button>

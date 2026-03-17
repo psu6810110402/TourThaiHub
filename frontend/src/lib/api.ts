@@ -15,9 +15,17 @@ const api = axios.create({
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Log cleaner error on server to avoid Next.js serialization issues
+    if (typeof window === 'undefined') {
+      const status = error.response?.status;
+      const message = error.response?.data?.message || error.message;
+      console.error(`[API Error] ${error.config?.method?.toUpperCase()} ${error.config?.url}: ${status} - ${message}`);
+    }
+
     if (error.response?.status === 401) {
-      useAuthStore.getState().logout();
+      // Avoid using store directly on server if possible, but keep current logic
       if (typeof window !== 'undefined') {
+        useAuthStore.getState().logout();
         window.location.href = '/login';
       }
     }

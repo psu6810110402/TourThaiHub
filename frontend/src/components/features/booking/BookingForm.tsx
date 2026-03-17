@@ -20,6 +20,25 @@ export default function BookingForm({ tour }: { tour: Tour }) {
   const { step, setStep, scheduleId, initBooking, reset } = useBookingStore();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
+  useEffect(() => {
+    if (!scheduleId && tour?.schedules?.length > 0) {
+      const firstSch = tour.schedules[0];
+      initBooking(firstSch.id, {
+        id: firstSch.id,
+        startDate: firstSch.startDate,
+        price: firstSch.price || 0,
+        maxSeats: firstSch.maxSeats || 20,
+        availableSeats:
+          firstSch.availableSeats ??
+          firstSch.maxSeats - (firstSch.bookedSeats || 0),
+      });
+    }
+  }, [tour?.schedules, scheduleId, initBooking]);
+
+  useEffect(() => {
+    return () => reset();
+  }, [reset]);
+
   // ── Login Gate ──
   if (!isAuthenticated) {
     return (
@@ -55,24 +74,6 @@ export default function BookingForm({ tour }: { tour: Tour }) {
     );
   }
 
-  useEffect(() => {
-    if (!scheduleId && tour.schedules?.length > 0) {
-      const firstSch = tour.schedules[0];
-      initBooking(firstSch.id, {
-        id: firstSch.id,
-        startDate: firstSch.startDate,
-        price: firstSch.price || 0,
-        maxSeats: firstSch.maxSeats || 20,
-        availableSeats:
-          firstSch.availableSeats ??
-          firstSch.maxSeats - (firstSch.bookedSeats || 0),
-      });
-    }
-  }, [tour.schedules, scheduleId, initBooking]);
-
-  useEffect(() => {
-    return () => reset();
-  }, [reset]);
 
   const steps = [
     { num: 1, label: "ข้อมูลติดต่อ" },

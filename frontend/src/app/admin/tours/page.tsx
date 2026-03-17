@@ -50,7 +50,7 @@ export default function AdminToursPage() {
   const [expandedTour, setExpandedTour] = useState<string | null>(null);
   const [tourSearch, setTourSearch] = useState("");
   const [debouncedTourSearch, setDebouncedTourSearch] = useState("");
-  
+
   // Filter state
   const [selectedType, setSelectedType] = useState<string>("");
   const [selectedSort, setSelectedSort] = useState<string>("newest");
@@ -77,7 +77,7 @@ export default function AdminToursPage() {
     isOpen: false,
     title: "",
     description: "",
-    onConfirm: () => {},
+    onConfirm: () => { },
     type: "info",
   });
 
@@ -161,7 +161,7 @@ export default function AdminToursPage() {
   };
 
   return (
-    <motion.div 
+    <motion.div
       initial="hidden"
       animate="visible"
       variants={containerVariants}
@@ -217,7 +217,6 @@ export default function AdminToursPage() {
               { label: "🆕 ใหม่ที่สุด", value: "newest" },
               { label: "💰 ราคา: ต่ำ - สูง", value: "price_asc" },
               { label: "💎 ราคา: สูง - ต่ำ", value: "price_desc" },
-              { label: "⭐ เรตติ้งสูงสุด", value: "rating_desc" },
             ]}
           />
 
@@ -254,8 +253,8 @@ export default function AdminToursPage() {
                   <div className="flex items-center gap-6 flex-1 min-w-0">
                     <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center shadow-inner border border-slate-100 shrink-0 overflow-hidden relative group/img">
                       {tour.images && tour.images.length > 0 ? (
-                        <img 
-                          src={tour.images[0]} 
+                        <img
+                          src={tour.images[0]}
                           alt={tour.name}
                           className="w-full h-full object-cover transition-transform duration-500 group-hover/img:scale-110"
                         />
@@ -290,7 +289,7 @@ export default function AdminToursPage() {
                     >
                       <div className={`w-2 h-2 rounded-full ${tour.isActive ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
                     </button>
-                    
+
                     <div className="w-px h-6 bg-slate-100 mx-1" />
 
                     <button
@@ -345,7 +344,7 @@ export default function AdminToursPage() {
 
                 <AnimatePresence>
                   {expandedTour === tour.id && (
-                    <motion.div 
+                    <motion.div
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
