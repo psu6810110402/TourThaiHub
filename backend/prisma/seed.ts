@@ -20,21 +20,20 @@ async function main() {
   });
 
   await prisma.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `AuditLog`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Review`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Refund`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Review`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Wishlist`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `BookingStatusHistory`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `BookingAttendee`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `PromotionEvent`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Promotion`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Payment`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Booking`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `TourSchedule`;');
-  await prisma.$executeRawUnsafe('TRUNCATE TABLE `Tour`;');
-  // We skip truncating the User table to preserve sessions and dev account IDs
-  // await prisma.$executeRawUnsafe('TRUNCATE TABLE `User`;');
+  await prisma.$executeRawUnsafe('DELETE FROM `AuditLog`;');
+  await prisma.$executeRawUnsafe('DELETE FROM `Review`;');
+  await prisma.$executeRawUnsafe('DELETE FROM `Refund`;');
+  await prisma.$executeRawUnsafe('DELETE FROM `Wishlist`;');
+  await prisma.$executeRawUnsafe('DELETE FROM `BookingStatusHistory`;');
+  await prisma.$executeRawUnsafe('DELETE FROM `BookingAttendee`;');
+  await prisma.$executeRawUnsafe('DELETE FROM `PromotionEvent`;');
+  await prisma.$executeRawUnsafe('DELETE FROM `Promotion`;');
+  await prisma.$executeRawUnsafe('DELETE FROM `Payment`;');
+  await prisma.$executeRawUnsafe('DELETE FROM `Booking`;');
+  await prisma.$executeRawUnsafe('DELETE FROM `TourSchedule`;');
+  await prisma.$executeRawUnsafe('DELETE FROM `Tour`;');
+  // We skip deleting from the User table to preserve sessions and dev account IDs
+  // await prisma.$executeRawUnsafe('DELETE FROM `User`;');
   await prisma.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1;');
 
   const adminHash = await bcrypt.hash(ADMIN_PASSWORD, SALT_ROUNDS);
