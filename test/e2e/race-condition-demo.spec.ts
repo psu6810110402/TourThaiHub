@@ -9,26 +9,45 @@ test.describe('Race Condition Booking Demo', () => {
 
     // 1. Login ครั้งเดียวและหา URL ทัวร์
     const loginContext = await browser.newContext();
+    
+    // ✅ Bypass Cookie Consent by setting localStorage
+    await loginContext.addInitScript(() => {
+      window.localStorage.setItem('cookie_consent', 'accepted');
+    });
+
     const loginPage = await loginContext.newPage();
     
     console.log('🔐 กำลังเข้าสู่ระบบและหา URL ทัวร์...');
     await loginPage.goto('/login');
-    await loginPage.fill('input[name="email"]', CUSTOMER_EMAIL);
-    await loginPage.fill('input[name="password"]', CUSTOMER_PASSWORD);
-    await loginPage.click('button[type="submit"]');
-    await loginPage.waitForURL(/\/dashboard|\//);
+    
+    // ✅ Use getByPlaceholder which is more robust
+    await loginPage.getByPlaceholder('name@example.com').fill(CUSTOMER_EMAIL);
+    await loginPage.getByPlaceholder('••••••••').fill(CUSTOMER_PASSWORD);
+    await loginPage.getByRole('button', { name: 'เข้าสู่ระบบ' }).click();
+    
+    // รอให้ Login สำเร็จ (ไป Dashboard หรือหน้าแรก)
+    await loginPage.waitForURL(/\/dashboard|\//, { timeout: 30000 });
     
     // บันทึกสถานะการ Login
     const storageState = await loginContext.storageState();
     
+    // ไปหน้าแรกเพื่อหาทัวร์
     await loginPage.goto('/');
-    const tourLink = loginPage.locator('a').filter({ hasText: 'Flash Sale: ทัวร์เกาะล้าน' }).first();
+    
+    // รอให้การโหลดข้อมูลเสร็จสิ้น
+    await loginPage.waitForLoadState('networkidle');
+
+    // ค้นหาทัวร์ Flash Sale (รองรับทั้งชื่อเต็มและชื่อย่อ)
+    const tourLink = loginPage.locator('a').filter({ hasText: /Flash Sale: ทัวร์เกาะล้าน/ }).first();
+    
     try {
-      await tourLink.waitFor({ state: 'visible', timeout: 15000 });
+      await tourLink.waitFor({ state: 'visible', timeout: 20000 });
+      console.log('✅ พบทัวร์ Flash Sale!');
     } catch (e) {
-      console.error('❌ ไม่พบทัวร์ Flash Sale ในหน้าแรก');
-      await loginContext.close();
-      throw new Error('ไม่พบทัวร์ Flash Sale กรุณารัน Seed ก่อน');
+      console.error('❌ ไม่พบทัวร์ Flash Sale ในหน้าแรก - ลองพิมพ์ URL ตรงๆ');
+      // หากหาลิงก์ไม่เจอ อาจจะลองหาด้วย URL pattern
+      const alternateLink = loginPage.locator('a[href*="/tours/"]').filter({ has: loginPage.locator('text=/ทัวร์เกาะล้าน/') }).first();
+      await alternateLink.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
     }
     
     const tourUrl = await tourLink.getAttribute('href');

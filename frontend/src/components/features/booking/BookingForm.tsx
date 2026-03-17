@@ -132,7 +132,7 @@ export default function BookingForm({ tour }: { tour: Tour }) {
         </div>
 
         {/* Modern Form Container */}
-        <div className="bg-white rounded-[3rem] p-12 shadow-2xl shadow-slate-200/30 border border-slate-50 min-h-[600px] flex flex-col justify-between overflow-visible">
+        <div className="bg-white rounded-3xl md:rounded-[3rem] p-6 md:p-12 shadow-2xl shadow-slate-200/30 border border-slate-50 min-h-[600px] flex flex-col justify-between overflow-visible">
           <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 flex-1">
             {step === 1 && <Step1Contact />}
             {step === 2 && <Step2TourSelection tour={tour} />}

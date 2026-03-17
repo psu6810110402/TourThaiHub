@@ -224,26 +224,26 @@ export default function AdminDashboardPage() {
       </motion.div>
 
       {/* ── KPI Cards ── */}
-      <motion.div variants={itemVariants} className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
+      <motion.div variants={itemVariants} className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-6">
         {statCards.map((card, idx) => (
           <motion.div
             key={idx}
             whileHover={{ y: -5 }}
-            className={`relative overflow-hidden bg-gradient-to-br ${card.color} p-4 md:p-6 rounded-[1.8rem] md:rounded-[2.5rem] text-white shadow-xl ${card.shadow}/30 transition-all`}
+            className={`relative overflow-hidden bg-gradient-to-br ${card.color} p-3 md:p-6 rounded-[1.2rem] md:rounded-[2.5rem] text-white shadow-xl ${card.shadow}/30 transition-all`}
           >
-            <div className="absolute -right-4 -top-4 w-16 h-16 md:w-24 md:h-24 bg-white/10 rounded-full blur-xl" />
+            <div className="absolute -right-4 -top-4 w-12 h-12 md:w-24 md:h-24 bg-white/10 rounded-full blur-xl" />
             <div className="relative z-10">
-              <div className="flex items-center justify-between mb-3 md:mb-6">
-                <div className="p-2 md:p-3 bg-white/20 backdrop-blur-md rounded-xl md:rounded-2xl">
-                  <card.icon className="w-4 h-4 md:w-5 md:h-5 text-white" />
+              <div className="flex items-center justify-between mb-2 md:mb-6">
+                <div className="p-1.5 md:p-3 bg-white/20 backdrop-blur-md rounded-lg md:rounded-2xl">
+                  <card.icon className="w-3.5 h-3.5 md:w-5 md:h-5 text-white" />
                 </div>
-                <div className="flex items-center gap-0.5 md:gap-1 text-[8px] md:text-[10px] font-bold bg-black/10 px-1.5 md:px-2 py-0.5 md:py-1 rounded-full uppercase tracking-wider backdrop-blur-sm">
-                  <ArrowUpRight className="w-2.5 h-2.5 md:w-3 md:h-3" />
+                <div className="flex items-center gap-0.5 md:gap-1 text-[7px] md:text-[10px] font-bold bg-black/10 px-1.5 md:px-2 py-0.5 md:py-1 rounded-full uppercase tracking-wider backdrop-blur-sm">
+                  <ArrowUpRight className="w-2 h-2 md:w-3 md:h-3" />
                   {card.trend}
                 </div>
               </div>
-              <p className="text-white/70 text-[8px] md:text-[10px] font-bold uppercase tracking-wider mb-0.5 md:mb-1">{card.title}</p>
-              <h3 className="text-xl md:text-3xl font-black truncate tracking-tight">{card.value}</h3>
+              <p className="text-white/70 text-[7px] md:text-[10px] font-bold uppercase tracking-wider mb-0 md:mb-1">{card.title}</p>
+              <h3 className="text-lg md:text-3xl font-black truncate tracking-tight">{card.value}</h3>
             </div>
           </motion.div>
         ))}

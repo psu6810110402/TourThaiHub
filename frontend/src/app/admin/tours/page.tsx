@@ -221,7 +221,7 @@ function AdminToursContent() {
         </Link>
       </motion.div>
 
-      <motion.div variants={itemVariants} className="bg-white p-4 md:p-6 rounded-3xl md:rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row gap-4 items-center z-20 relative">
+      <motion.div variants={itemVariants} className="bg-white p-3 md:p-6 rounded-2xl md:rounded-[2rem] shadow-[0_2px_40px_rgba(0,0,0,0.02)] border border-slate-100 flex flex-col md:flex-row gap-3 md:gap-4 items-center z-20 relative">
         <div className="relative flex-1 w-full group">
           <Search className="w-4 h-4 md:w-5 md:h-5 absolute left-4 md:left-5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-teal-500 transition-colors" />
           <input
@@ -287,9 +287,9 @@ function AdminToursContent() {
             {tours?.data?.map((tour: any) => (
               <div
                 key={tour.id}
-                className="bg-white rounded-3xl md:rounded-[2.5rem] shadow-[0_4px_30px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden group hover:border-teal-100 transition-all duration-500"
+                className="bg-white rounded-2xl md:rounded-[2.5rem] shadow-[0_4px_30px_rgba(0,0,0,0.03)] border border-slate-100 overflow-hidden group hover:border-teal-100 transition-all duration-500"
               >
-                <div className="flex flex-col md:flex-row md:items-center justify-between px-5 md:px-8 py-5 md:py-6 gap-4 md:gap-6">
+                <div className="flex flex-col md:flex-row md:items-center justify-between p-4 md:px-8 py-5 md:py-6 gap-3 md:gap-6">
                   <div className="flex items-center gap-3.5 md:gap-6 flex-1 min-w-0">
                     <div className="w-12 h-12 md:w-16 md:h-16 bg-slate-50 rounded-lg md:rounded-2xl flex items-center justify-center shadow-inner border border-slate-100 shrink-0 overflow-hidden relative group/img">
                       {tour.images && tour.images.length > 0 ? (
@@ -321,7 +321,7 @@ function AdminToursContent() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-1 md:gap-2">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5 md:gap-2 mt-1 md:mt-0">
                     <button
                       onClick={() => toggleStatusMutation.mutate({ id: tour.id, isActive: !tour.isActive })}
                       className={`w-8 h-8 md:w-10 md:h-10 flex items-center justify-center rounded-full transition-all border ${tour.isActive ? 'bg-emerald-50 border-emerald-100 text-emerald-600 shadow-sm' : 'bg-slate-50 border-slate-200 text-slate-400'}`}
