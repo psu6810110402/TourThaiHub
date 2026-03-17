@@ -29,11 +29,19 @@ api.interceptors.response.use(
       if (typeof window !== 'undefined') {
         console.error(`🔴 Unauthorized (401) at ${url}:`, error.response?.data);
         const currentPath = window.location.pathname;
-        // Only redirect if NOT already on login/register page to prevent loops
-        if (currentPath !== '/login' && currentPath !== '/register') {
-          // Clear local auth state without calling the guarded logout API (to avoid 401 loops)
+        
+        // Prevent aggressive redirect for background tasks or specific endpoints
+        const isAuthEndpoint = url?.includes('/users/me') || url?.includes('/auth/login');
+        const isPolling = url?.includes('/bookings/') || url?.includes('/payments/');
+        
+        // Clear local auth state if we know for sure token is invalid
+        if (!isPolling) {
           useAuthStore.setState({ user: null, isAuthenticated: false });
-          window.location.href = '/login';
+          // Only redirect if it was a core auth check failing, avoiding sudden UX drops
+          if (isAuthEndpoint && currentPath !== '/login' && currentPath !== '/register') {
+             // Let the app handle it instead of a hard reload, or dispatch an event
+             window.dispatchEvent(new CustomEvent('auth:unauthorized'));
+          }
         }
       }
     } else if (status) {

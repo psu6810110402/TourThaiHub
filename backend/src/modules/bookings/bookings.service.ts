@@ -792,8 +792,9 @@ export class BookingsService {
         verification,
         booking.netPrice.toDecimalPlaces(2).toNumber(),
       );
+      this.logger.log(`[Payment Upload] Slip verification result: autoApprove=${autoApprove}, confidence=${verification?.confidence}`);
     } catch (error) {
-      this.logger.error('[Payment Upload] OCR verification failed, falling back to manual review:', error.message);
+      this.logger.error(`[Payment Upload] OCR/Verification failed for booking ${bookingId}: ${error.message}`, error.stack);
       autoApprove = false;
     }
 

@@ -77,8 +77,8 @@ export const Step2TourSelection = ({ tour }: { tour: any }) => {
         </h2>
 
         {/* Modern Calendar Section */}
-        <div className="bg-[#F8FAFC] p-8 rounded-[3rem] border border-[#E2E8F0] shadow-inner space-y-6">
-          <div className="flex items-center justify-between px-4">
+        <div className="bg-[#F8FAFC] p-4 md:p-8 rounded-3xl md:rounded-[3rem] border border-[#E2E8F0] shadow-inner space-y-4 md:space-y-6">
+          <div className="flex items-center justify-between px-2 md:px-4">
             <button type="button" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} className="p-2 hover:bg-white rounded-xl transition-all shadow-sm">
               <ChevronLeft size={20} className="text-[#64748B]" />
             </button>
@@ -190,7 +190,7 @@ export const Step2TourSelection = ({ tour }: { tour: any }) => {
                   type="button"
                   onClick={() => initBooking(sch.id, sch)}
                   className={`
-                     p-6 rounded-[2rem] border-2 transition-all flex items-center justify-between group
+                     p-4 md:p-6 rounded-2xl md:rounded-[2rem] border-2 transition-all flex items-center justify-between group
                      ${scheduleId === sch.id
                       ? 'border-[#10B981] bg-emerald-50/50 ring-4 ring-emerald-500/5'
                       : 'border-[#F1F5F9] bg-[#F8FAFC] hover:border-emerald-200'}
@@ -238,7 +238,7 @@ export const Step2TourSelection = ({ tour }: { tour: any }) => {
         <button
           type="button"
           onClick={() => setStep(1)}
-          className="flex items-center gap-3 px-8 py-5 bg-[#64748B] text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-[#475569] transition-all"
+          className="flex items-center justify-center gap-3 px-6 md:px-8 py-4 md:py-5 bg-[#64748B] text-white rounded-xl md:rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-[#475569] transition-all w-full sm:w-auto"
         >
           <ChevronLeft size={18} />
           ย้อนกลับ
@@ -250,7 +250,7 @@ export const Step2TourSelection = ({ tour }: { tour: any }) => {
             else alert("กรุณาเลือกวันเดินทาง");
           }}
           className={`
-             flex items-center gap-3 px-12 py-5 rounded-2xl font-black text-lg uppercase tracking-widest transition-all
+             flex items-center justify-center gap-3 px-8 md:px-12 py-4 md:py-5 rounded-xl md:rounded-2xl font-black text-sm md:text-lg uppercase tracking-widest transition-all w-full sm:w-auto
              ${scheduleId ? 'bg-[#10B981] text-white shadow-xl shadow-emerald-500/20 hover:bg-[#059669]' : 'bg-slate-100 text-[#94A3B8] pointer-events-none'}
           `}
         >

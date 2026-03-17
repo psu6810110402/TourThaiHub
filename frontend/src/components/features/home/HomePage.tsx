@@ -204,9 +204,9 @@ export default function HomePage() {
 
           {/* 4 Cards Grid Component (Data Fetching with React Query) */}
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="flex overflow-x-auto snap-x snap-mandatory sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-hide">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm flex flex-col h-72 animate-pulse">
+                <div key={i} className="min-w-[85vw] sm:min-w-0 snap-center shrink-0 bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm flex flex-col h-72 animate-pulse">
                   <div className="h-44 bg-gray-200 rounded-2xl mb-4 w-full"></div>
                   <div className="h-4 bg-gray-200 w-3/4 mb-3 rounded"></div>
                   <div className="h-3 bg-gray-200 w-1/2 mb-4 rounded"></div>
@@ -226,7 +226,7 @@ export default function HomePage() {
               ยังไม่มีแพ็กเกจทัวร์เปิดให้บริการในขณะนี้
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="flex overflow-x-auto snap-x snap-mandatory sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-hide">
               {tours.slice(0, 4).map((tour: Tour) => {
                 const mainImage = tour.img || tour.images?.[0] || "https://placehold.co/600x400?text=No+Image";
                 const schedules = (tour as any).schedules || [];
@@ -250,7 +250,7 @@ export default function HomePage() {
                   <Link
                     href={`/tours/${tour.id}`}
                     key={`dest-${tour.id}`}
-                    className="bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col h-full"
+                    className="min-w-[85vw] sm:min-w-0 snap-center shrink-0 bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col h-full"
                   >
                     <div className="relative h-44 rounded-2xl overflow-hidden mb-4">
                       <Image
@@ -418,7 +418,7 @@ export default function HomePage() {
         </div>
 
         {/* 4 Cards Grid Component - Real API Data */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="flex overflow-x-auto snap-x snap-mandatory sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-hide">
           {tours.slice(4, 8).map((tour: Tour) => {
             const mainImage = tour.img || (tour.images as string[])?.[0] || "https://placehold.co/600x400?text=No+Image";
             const schedules = (tour as any).schedules || [];
@@ -442,7 +442,7 @@ export default function HomePage() {
               <Link
                 href={`/tours/${tour.id}`}
                 key={`more-${tour.id}`}
-                className="bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col h-full"
+                className="min-w-[85vw] sm:min-w-0 snap-center shrink-0 bg-white rounded-[1.5rem] p-3.5 border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 group cursor-pointer flex flex-col h-full"
               >
                 <div className="relative h-44 rounded-2xl overflow-hidden mb-4">
                   <Image
