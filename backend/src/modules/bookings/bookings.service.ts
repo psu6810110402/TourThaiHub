@@ -1139,7 +1139,12 @@ export class BookingsService {
               tour: { select: { id: true, name: true } }
             }
           },
-          promotion: { select: { id: true, code: true } }
+          promotion: { select: { id: true, code: true } },
+          payments: {
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+            select: { method: true },
+          },
         },
       }),
     ]);
