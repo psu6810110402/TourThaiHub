@@ -43,7 +43,7 @@ Running 6 tests using 1 worker
   - Data Integrity (Admin -> User Sync)      [PASS]
   - Delete Tour (Secure Deletion)            [PASS]
 
-결과: 6 passed (1.1m)
+result : 6 passed (1.1m)
 ```
 
 ## 5. ภาคผนวก: ซอร์สโค้ดการทดสอบ (Appendix: Test Source Code)
