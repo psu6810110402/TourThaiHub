@@ -46,5 +46,85 @@ Running 6 tests using 1 worker
 결과: 6 passed (1.1m)
 ```
 
+## 5. ภาคผนวก: ซอร์สโค้ดการทดสอบ (Appendix: Test Source Code)
+ด้านล่างนี้คือโค้ด Playwright ทั้งหมดที่ใช้ในการทดสอบกระบวนการ Admin Flow:
+
+```typescript
+import { test, expect, Page } from '@playwright/test';
+import path from 'path';
+
+// Helper: login as admin
+async function loginAsAdmin(page: Page) {
+  await page.goto('/login');
+  try {
+    const cookieButton = page.locator('button:has-text("ยอมรับทั้งหมด")');
+    if (await cookieButton.isVisible({ timeout: 2000 })) await cookieButton.click();
+  } catch (e) {}
+  await page.locator('[data-testid="login-email"]').fill('admin@tourthaihub.com');
+  await page.locator('[data-testid="login-password"]').fill('Admin@1234');
+  await page.locator('[data-testid="login-submit"]').click();
+  await page.waitForURL('**/admin/**', { timeout: 20000 });
+}
+
+test.describe('Admin Flow (Admin Management System)', () => {
+  test.describe.configure({ mode: 'serial' });
+  const UNIQUE = Date.now();
+  const TOUR_NAME = `E2E ทัวร์ทดสอบ ${UNIQUE}`;
+  const UPDATED_NAME = `E2E ทัวร์แก้ไข ${UNIQUE}`;
+
+  test('Admin Access: ทดสอบสิทธิ์การเข้าถึงหน้า Dashboard', async ({ page }) => {
+    await page.goto('/admin/bookings');
+    await expect(page.locator('h1').first()).toContainText('การจองวันนี้');
+  });
+
+  test('Create Tour: ทดสอบการเพิ่มทัวร์ใหม่ พร้อมภาพประกอบ', async ({ page }) => {
+    await page.goto('/admin/tours');
+    await page.getByRole('link', { name: 'เพิ่มทัวร์ใหม่' }).click();
+    await page.locator('input[name="name"]').fill(TOUR_NAME);
+    await page.locator('textarea[name="description"]').fill('E2E Test Tour');
+    await page.locator('input[name="location"]').fill('Bangkok');
+    await page.getByRole('button', { name: 'เลือกจังหวัด' }).click();
+    await page.locator('text=กรุงเทพมหานคร').last().click();
+    await page.locator('input[name="price"]').fill('1500');
+    await page.locator('input[name="duration"]').fill('1 Day');
+    await page.locator('input[name="minPeople"]').fill('2');
+    await page.locator('input[name="maxPeople"]').fill('10');
+    const imagePath = path.join(__dirname, 'fixture.png');
+    await page.locator('input[type="file"]').setInputFiles(imagePath);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('text=สร้างทัวร์สำเร็จ').first()).toBeVisible({ timeout: 20000 });
+  });
+
+  test('Edit Tour: ทดสอบการแก้ไขชื่อและราคาทัวร์', async ({ page }) => {
+    await page.goto('/admin/tours');
+    await page.getByPlaceholder('ค้นหาชื่อ หรือสถานที่...').fill(TOUR_NAME);
+    await page.locator(`a[href*="/admin/tours/edit/"]`).first().click();
+    await page.locator('input[name="name"]').clear();
+    await page.locator('input[name="name"]').fill(UPDATED_NAME);
+    await page.locator('input[name="price"]').clear();
+    await page.locator('input[name="price"]').fill('2500');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('text=อัปเดตเรียบร้อย').first()).toBeVisible({ timeout: 20000 });
+  });
+
+  test('Data Integrity: ตรวจสอบความถูกต้องระหว่าง Admin และ User View', async ({ page }) => {
+    await page.goto('/admin/tours');
+    await page.getByPlaceholder('ค้นหาชื่อ หรือสถานที่...').fill(UPDATED_NAME);
+    await expect(page.locator('text=2,500').first()).toBeVisible();
+    await page.goto('/tours');
+    await expect(page.getByRole('heading', { name: UPDATED_NAME }).first()).toBeVisible({ timeout: 20000 });
+  });
+
+  test('Delete Tour: ทดสอบระบบลบทัวร์แบบปลอดภัย (Secure Delete)', async ({ page }) => {
+    await page.goto('/admin/tours');
+    await page.getByPlaceholder('ค้นหาชื่อ หรือสถานที่...').fill(UPDATED_NAME);
+    await page.getByRole('button', { name: 'ลบ' }).first().click();
+    await page.getByPlaceholder(/พิมพ์รหัส/).fill(UPDATED_NAME);
+    await page.getByRole('button', { name: 'ยืนยันการลบ' }).click();
+    await expect(page.locator('text=ลบข้อมูลทัวร์เรียบร้อยแล้ว').first()).toBeVisible();
+  });
+});
+```
+
 ---
 *ดำเนินการและตรวจสอบความถูกต้องโดย นายอภิชาติ จะหย่อ (6810110402)*
