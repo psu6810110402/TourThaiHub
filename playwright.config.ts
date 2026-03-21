@@ -31,6 +31,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
       dependencies: ['integration'],
     },
+    {
+      name: 'custom',
+      testDir: './tests',
+      use: { ...devices['Desktop Chrome'] },
+    },
   ],
   webServer: {
     command: 'npm run dev',
