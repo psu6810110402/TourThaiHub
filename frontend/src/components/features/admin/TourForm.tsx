@@ -255,8 +255,14 @@ export default function TourForm({ initialData, isEdit = false }: TourFormProps)
         toast.success("อัปเดตเรียบร้อย!");
       } else {
         const formData = new FormData();
-        Object.entries(data).forEach(([key, val]) => formData.append(key, String(val)));
-        formData.set("province", finalProvince || "");
+        Object.entries(data).forEach(([key, val]) => {
+          if (val !== undefined && val !== null && val !== "") {
+            formData.append(key, String(val));
+          }
+        });
+        if (finalProvince) {
+          formData.set("province", finalProvince);
+        }
         formData.append("highlights", JSON.stringify(highlights));
         formData.append("included", JSON.stringify(included));
         formData.append("excluded", JSON.stringify(excluded));
@@ -407,6 +413,16 @@ export default function TourForm({ initialData, isEdit = false }: TourFormProps)
                     <label className="text-xs font-black text-slate-500 uppercase">ระยะเวลา</label>
                     <Input {...register("duration")} placeholder="เช่น 3 วัน 2 คืน" className="h-14 rounded-2xl bg-slate-50 border-none font-bold px-6" />
                     {errors.duration && <p className="text-rose-500 text-xs font-bold mt-1">{errors.duration.message}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-black text-slate-500 uppercase">จำนวนคนขั้นต่ำ</label>
+                    <Input type="number" {...register("minPeople")} className="h-14 rounded-2xl bg-slate-50 border-none font-bold px-6" />
+                    {errors.minPeople && <p className="text-rose-500 text-xs font-bold mt-1">{errors.minPeople.message}</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-xs font-black text-slate-500 uppercase">จำนวนคนสูงสุด</label>
+                    <Input type="number" {...register("maxPeople")} className="h-14 rounded-2xl bg-slate-50 border-none font-bold px-6" />
+                    {errors.maxPeople && <p className="text-rose-500 text-xs font-bold mt-1">{errors.maxPeople.message}</p>}
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <Controller
