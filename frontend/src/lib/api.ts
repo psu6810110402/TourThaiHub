@@ -27,7 +27,13 @@ api.interceptors.response.use(
 
     if (status === 401) {
       if (typeof window !== 'undefined') {
-        console.error(`🔴 Unauthorized (401) at ${url}:`, error.response?.data);
+        // Suppress console error for endpoints expected to be called by unauthenticated users
+        const silentEndpoints = ['/users/me', '/wishlist', '/bookings', '/reviews'];
+        const shouldSilence = silentEndpoints.some(endpoint => url?.includes(endpoint));
+        
+        if (!shouldSilence) {
+          console.error(`🔴 Unauthorized (401) at ${url}:`, error.response?.data);
+        }
         const currentPath = window.location.pathname;
         
         // Prevent aggressive redirect for background tasks or specific endpoints

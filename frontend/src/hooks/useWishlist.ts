@@ -3,6 +3,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
+import { useAuthStore } from '@/stores/authStore';
 import { Tour } from '@/components/features/tours/TourCard';
 
 export interface WishlistItem extends Tour {
@@ -12,8 +13,9 @@ export interface WishlistItem extends Tour {
 
 export function useWishlist() {
   const queryClient = useQueryClient();
+  const { isAuthenticated } = useAuthStore();
 
-  // Fetch wishlist
+  // Fetch wishlist — only if user is authenticated
   const { data: wishlist = [], isLoading: loading, error } = useQuery<WishlistItem[]>({
     queryKey: ['wishlist'],
     queryFn: async () => {
@@ -21,6 +23,7 @@ export function useWishlist() {
       return (response.data?.data || response.data) as WishlistItem[];
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
+    enabled: isAuthenticated, // ✅ Only fetch if authenticated
   });
 
   // Add to wishlist

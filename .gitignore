@@ -20,3 +20,4 @@ tmp-check-db.js
 tmp-check-db.ts
 tmp-list-s3.js
 tmp-check-redis.js
+/videos/

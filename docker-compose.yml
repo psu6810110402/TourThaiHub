@@ -6,7 +6,6 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: rootpassword
       MYSQL_DATABASE: tourthaihub
-      AWS_S3_ENDPOINT: http://tourthaihub-s3:4566
     ports:
       - "3306:3306"
     volumes:
@@ -42,12 +41,73 @@ services:
       - "4566:4566"
     volumes:
       - localstack_data:/var/lib/localstack
-      - ./scripts/localstack-init.sh:/etc/localstack/init/ready.d/init.sh
     healthcheck:
       test: [ "CMD", "curl", "-f", "http://localhost:4566/_localstack/health" ]
       interval: 15s
       timeout: 10s
       retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: development
+    container_name: tourthaihub-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      PORT: 8000
+      DATABASE_URL: "mysql://root:rootpassword@db:3306/tourthaihub"
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_URL: "redis://redis:6379"
+      AWS_REGION: ap-southeast-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_BUCKET_NAME: tourthaihub-uploads
+      AWS_S3_ENDPOINT: http://localstack:4566
+      CORS_ORIGIN: "http://localhost:3010"
+      JWT_SECRET: "supersecret_jwt_key_please_change"
+      OMISE_PUBLIC_KEY: "pkey_test_66r3sewxfkyydxglnze"
+      OMISE_SECRET_KEY: "skey_test_66r3sexnxkri4mgw6cl"
+      GOOGLE_CLIENT_ID: "334905263578-3qjtpus06i3qorpd19p3of8i0606liaa.apps.googleusercontent.com"
+      GOOGLE_CLIENT_SECRET: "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"
+      GOOGLE_CALLBACK_URL: "http://localhost:8000/api/auth/google/callback"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app/backend
+      - ./packages:/app/packages
+      - /app/backend/node_modules
+      - /app/packages/types/node_modules
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      target: development
+    container_name: tourthaihub-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_URL: "http://localhost:8000/api"
+      NEXT_PUBLIC_S3_URL: "http://localhost:4566/tourthaihub-uploads"
+    ports:
+      - "3010:3010"
+    volumes:
+      - ./frontend:/app/frontend
+      - ./packages:/app/packages
+      - /app/frontend/node_modules
+      - /app/packages/types/node_modules
 
 volumes:
   db_data:

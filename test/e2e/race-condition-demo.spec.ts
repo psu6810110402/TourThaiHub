@@ -1,116 +1,163 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Race Condition Booking Demo', () => {
-  const CUSTOMER_EMAIL = 'somchai@gmail.com';
-  const CUSTOMER_PASSWORD = 'User@1234';
+/**
+ * 🏁 Race Condition Demo — ทัวร์ดูไดโนเสาร์ (เหลือ 1 ที่นั่ง)
+ *
+ * สคริปต์นี้จะ:
+ * 1. เปิดเบราว์เซอร์ 2 หน้าต่าง (User A + User B)
+ * 2. ทั้งคู่ Login → เข้าหน้าจองทัวร์ → กรอกข้อมูล → เลือกวัน → ถึงหน้าชำระเงิน
+ * 3. กด "แสดงคิวอาร์ (GET QR CODE)" พร้อมกัน → เกิด Race Condition
+ * 4. คนหนึ่งจะได้ QR สำเร็จ อีกคนจะเจอ Error (ที่นั่งไม่พอ)
+ * 5. บันทึกวิดีโอ 2 ไฟล์เพื่อเอาไปประกอบการนำเสนอ
+ */
 
-  test('จำลองการจองพร้อมกัน 12 รายการเพื่อทดสอบระบบป้องกันการจองเกิน (Race Condition)', async ({ browser }) => {
-    test.setTimeout(300000);
+const BASE_URL = 'http://localhost:3010';
+const TOUR_ID = 'f8b11c99-8a81-4215-bf70-dede73a9f634'; // ทัวร์ดูไดโนเสาร์
 
-    // 1. Login ครั้งเดียวและหา URL ทัวร์
-    const loginContext = await browser.newContext();
-    
-    // ✅ Bypass Cookie Consent by setting localStorage
-    await loginContext.addInitScript(() => {
-      window.localStorage.setItem('cookie_consent', 'accepted');
+test.describe('Race Condition Demo', () => {
+  test.setTimeout(180000); // 3 minutes for the whole demo
+
+  test('Two users try to book the last seat simultaneously', async ({ browser }) => {
+    // ──────── 1. สร้าง Context แยก 2 ตัว พร้อมอัดวิดีโอ ────────
+    const contextA = await browser.newContext({
+      recordVideo: { dir: 'videos/race-condition/user-a', size: { width: 1280, height: 720 } },
+    });
+    const contextB = await browser.newContext({
+      recordVideo: { dir: 'videos/race-condition/user-b', size: { width: 1280, height: 720 } },
     });
 
-    const loginPage = await loginContext.newPage();
-    
-    console.log('🔐 กำลังเข้าสู่ระบบและหา URL ทัวร์...');
-    await loginPage.goto('/login');
-    
-    // ✅ Use getByPlaceholder which is more robust
-    await loginPage.getByPlaceholder('name@example.com').fill(CUSTOMER_EMAIL);
-    await loginPage.getByPlaceholder('••••••••').fill(CUSTOMER_PASSWORD);
-    await loginPage.getByRole('button', { name: 'เข้าสู่ระบบ' }).click();
-    
-    // รอให้ Login สำเร็จ (ไป Dashboard หรือหน้าแรก)
-    await loginPage.waitForURL(/\/dashboard|\//, { timeout: 30000 });
-    
-    // บันทึกสถานะการ Login
-    const storageState = await loginContext.storageState();
-    
-    // ไปหน้าแรกเพื่อหาทัวร์
-    await loginPage.goto('/');
-    
-    // รอให้การโหลดข้อมูลเสร็จสิ้น
-    await loginPage.waitForLoadState('networkidle');
+    const pageA = await contextA.newPage();
+    const pageB = await contextB.newPage();
 
-    // ค้นหาทัวร์ Flash Sale (รองรับทั้งชื่อเต็มและชื่อย่อ)
-    const tourLink = loginPage.locator('a').filter({ hasText: /Flash Sale: ทัวร์เกาะล้าน/ }).first();
-    
-    try {
-      await tourLink.waitFor({ state: 'visible', timeout: 20000 });
-      console.log('✅ พบทัวร์ Flash Sale!');
-    } catch (e) {
-      console.error('❌ ไม่พบทัวร์ Flash Sale ในหน้าแรก - ลองพิมพ์ URL ตรงๆ');
-      // หากหาลิงก์ไม่เจอ อาจจะลองหาด้วย URL pattern
-      const alternateLink = loginPage.locator('a[href*="/tours/"]').filter({ has: loginPage.locator('text=/ทัวร์เกาะล้าน/') }).first();
-      await alternateLink.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {});
-    }
-    
-    const tourUrl = await tourLink.getAttribute('href');
-    await loginContext.close();
+    // ──────── 2. Helper: Login ────────
+    const login = async (page: any, email: string, password: string, label: string) => {
+      console.log(`[${label}] Navigating to login...`);
+      await page.goto(`${BASE_URL}/login`);
+      await page.waitForSelector('input[name="email"]', { timeout: 10000 });
 
-    if (!tourUrl) throw new Error('ไม่พบลิงก์ไปยังหน้าทัวร์ Flash Sale');
-    console.log(`✅ เตรียมการสำเร็จ! URL: ${tourUrl}`);
+      await page.fill('input[name="email"]', email);
+      await page.fill('input[name="password"]', password);
+      await page.click('button:has-text("เข้าสู่ระบบ")');
+      await page.waitForTimeout(3000);
+      console.log(`[${label}] ✅ Logged in`);
+    };
 
-    // 2. จำลองการจองพร้อมกันโดยใช้ Storage State เดิม
-    const numRequests = 12; 
-    console.log(`⚡ กำลังเริ่มจำลองการจอง ${numRequests} รายการพร้อมกัน (Reusing Login State)...`);
+    // ──────── 3. Helper: กรอก Step 1 (ข้อมูลผู้ติดต่อ + ผู้เดินทาง) ────────
+    const fillStep1 = async (page: any, label: string) => {
+      console.log(`[${label}] Navigating to booking page...`);
+      await page.goto(`${BASE_URL}/tours/${TOUR_ID}/book`);
+      await page.waitForTimeout(2000);
 
-    const results = await Promise.all(
-      Array.from({ length: numRequests }).map(async (_, i) => {
-        // สร้าง Context ใหม่โดยใช้สถานะการ Login เดิม
-        const newContext = await browser.newContext({ storageState });
-        const newPage = await newContext.newPage();
-        const logPrefix = `[ชุดที่ ${i + 1}]`;
-        
-        try {
-          await newPage.goto(tourUrl);
-          
-          // ── กดจอง ──
-          const bookingBtn = newPage.getByRole('button', { name: 'จองเลย' }).or(newPage.locator('text=จองเลย')).first();
-          await bookingBtn.waitFor({ state: 'visible', timeout: 20000 });
-          await bookingBtn.scrollIntoViewIfNeeded();
-          await bookingBtn.click();
-          
-          // รอหน้ายืนยัน
-          const confirmBtn = newPage.getByRole('button', { name: 'ยืนยันการจอง' }).or(newPage.locator('text=ยืนยันการจอง')).first();
-          await confirmBtn.waitFor({ state: 'visible', timeout: 20000 });
-          await confirmBtn.click();
+      // เลือกคำนำหน้า (Main Contact)
+      await page.selectOption('select >> nth=0', { index: 1 }); // นาย
 
-          // ตรวจสอบผลลัพธ์
-          const successMsg = newPage.locator('text=จองสำเร็จ');
-          const errorMsg = newPage.locator('text=ขออภัย ที่นั่งเต็มแล้ว');
+      // กรอกชื่อ-นามสกุลผู้ติดต่อ
+      const firstNameInputs = page.locator('input[placeholder="สมชาย"]');
+      const lastNameInputs = page.locator('input[placeholder="ใจดี"]');
+      await firstNameInputs.fill(`เทสเตอร์${label}`);
+      await lastNameInputs.fill('ทดสอบ');
 
-          const result = await Promise.race([
-            successMsg.waitFor({ timeout: 30000 }).then(() => 'SUCCESS'),
-            errorMsg.waitFor({ timeout: 30000 }).then(() => 'FULL'),
-          ]);
+      // กรอกเบอร์โทร + อีเมล
+      await page.locator('input[placeholder="0812345678"]').fill('0812345678');
+      await page.locator('input[placeholder="email@example.com"]').fill(`user${label}@test.com`);
 
-          console.log(`${logPrefix} ผลลัพธ์: ${result}`);
-          return result;
-        } catch (e: any) {
-          console.error(`${logPrefix} เกิดข้อผิดพลาด: ${e.message}`);
-          return 'ERROR';
-        } finally {
-          if (!newPage.isClosed()) {
-            await newPage.waitForTimeout(2000);
-            await newPage.close();
-          }
-          await newContext.close();
-        }
-      })
-    );
+      // เลือกคำนำหน้า (Attendee 1)
+      await page.selectOption('select >> nth=1', { index: 1 }); // นาย
 
-    const successCount = results.filter(r => r === 'SUCCESS').length;
-    const fullCount = results.filter(r => r === 'FULL').length;
+      // กรอกชื่อ-นามสกุลผู้เดินทาง
+      const attendeeFirst = page.locator('input[placeholder="ชื่อไทย"]');
+      const attendeeLast = page.locator('input[placeholder="นามสกุลไทย"]');
+      await attendeeFirst.fill(`เทสเตอร์${label}`);
+      await attendeeLast.fill('ทดสอบ');
 
-    console.log('\n📊 --- สรุปผลการทดสอบผ่าน Browser ---');
-    console.log(`✅ จองสำเร็จ: ${successCount}`);
-    console.log(`❌ ที่นั่งเต็ม: ${fullCount}`);
-    console.log('-----------------------------------');
+      console.log(`[${label}] ✅ Step 1: Contact info filled`);
+
+      // กดปุ่ม "ถัดไป"
+      await page.click('button:has-text("ถัดไป")');
+      await page.waitForTimeout(2000);
+      console.log(`[${label}] ✅ Step 1 → Step 2`);
+    };
+
+    // ──────── 4. Helper: Step 2 (เลือกวันและรอบ) ────────
+    const fillStep2 = async (page: any, label: string) => {
+      // วันที่ 25 ถูก pre-select อยู่แล้ว (เจอจาก screenshot)
+      // ลองคลิกวันที่ที่มี schedule ว่าง
+      // ปฏิทินอาจจะแสดงวัน 25 เป็น default
+      await page.waitForTimeout(1000);
+
+      // เลือก schedule (คลิกที่ card ราคา ฿555 ที่เจอ)
+      const scheduleCard = page.locator('text=PRICE PER PERSON').first();
+      if (await scheduleCard.isVisible()) {
+        await scheduleCard.click();
+        console.log(`[${label}] ✅ Schedule selected`);
+      }
+
+      await page.waitForTimeout(500);
+
+      // กดปุ่ม "ถัดไป" เพื่อไป Step 3
+      const nextBtn = page.locator('button:has-text("ถัดไป")');
+      if (await nextBtn.isVisible()) {
+        await nextBtn.click();
+      }
+      await page.waitForTimeout(2000);
+      console.log(`[${label}] ✅ Step 2 → Step 3 (Confirmation)`);
+    };
+
+    // ──────── 5. ดำเนินการ: Login ทั้ง 2 คนพร้อมกัน ────────
+    console.log('========== 🔑 LOGGING IN ==========');
+    await Promise.all([
+      login(pageA, 'userA@test.com', 'password123', 'A'),
+      login(pageB, 'userB@test.com', 'password123', 'B'),
+    ]);
+
+    // ──────── 6. ดำเนินการ: กรอกฟอร์ม Step 1 ทั้ง 2 คน ────────
+    console.log('========== 📝 FILLING STEP 1 ==========');
+    await Promise.all([
+      fillStep1(pageA, 'A'),
+      fillStep1(pageB, 'B'),
+    ]);
+
+    // ──────── 7. ดำเนินการ: เลือกวัน Step 2 ทั้ง 2 คน ────────
+    console.log('========== 📅 SELECTING DATE ==========');
+    await Promise.all([
+      fillStep2(pageA, 'A'),
+      fillStep2(pageB, 'B'),
+    ]);
+
+    // ──────── 8. ตรวจสอบว่าอยู่หน้า Payment แล้ว ────────
+    console.log('========== 💳 READY TO PAY ==========');
+    await pageA.waitForTimeout(2000);
+    await pageB.waitForTimeout(2000);
+
+    // ──────── 9. 🚀 THE RACE CONDITION — กด GET QR CODE พร้อมกัน ────────
+    console.log('========== 🚀🚀🚀 FIRING CONCURRENT BOOKING REQUESTS 🚀🚀🚀 ==========');
+
+    // PromptPay ถูกเลือกเป็นค่า default แล้ว ไม่ต้องคลิกเลือกเพิ่ม
+    // กด "แสดงคิวอาร์ (GET QR CODE)" หรือ "[DEV] Simulate Payment Success" พร้อมกัน
+    const payBtnA = pageA.locator('button:has-text("แสดงคิวอาร์")').or(pageA.locator('button:has-text("GET QR CODE")'));
+    const payBtnB = pageB.locator('button:has-text("แสดงคิวอาร์")').or(pageB.locator('button:has-text("GET QR CODE")'));
+
+    const [resultA, resultB] = await Promise.allSettled([
+      payBtnA.click({ timeout: 10000 }).catch(e => console.log('[A] Pay button click error:', e.message)),
+      payBtnB.click({ timeout: 10000 }).catch(e => console.log('[B] Pay button click error:', e.message)),
+    ]);
+
+    console.log('[A] Result:', resultA.status);
+    console.log('[B] Result:', resultB.status);
+
+    // ──────── 10. รอให้เห็นผลลัพธ์ (QR Code หรือ Error) ────────
+    console.log('========== ⏳ WAITING FOR RESULTS ==========');
+    await pageA.waitForTimeout(8000);
+    await pageB.waitForTimeout(8000);
+
+    // ──────── 11. จับภาพผลลัพธ์ก่อนปิด ────────
+    await pageA.screenshot({ path: 'videos/race-condition/user-a/result.png' });
+    await pageB.screenshot({ path: 'videos/race-condition/user-b/result.png' });
+
+    console.log('========== 🎬 DONE — Videos saved to videos/race-condition/ ==========');
+
+    // ──────── 12. ปิด Context เพื่อบันทึกวิดีโอ ────────
+    await contextA.close();
+    await contextB.close();
   });
 });
